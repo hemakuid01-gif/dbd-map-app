@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, provinces, regencies, dbdCases, InsertDBDCase } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -87,6 +87,135 @@ export async function getUserByOpenId(openId: string) {
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
 
   return result.length > 0 ? result[0] : undefined;
+}
+
+/**
+ * Get all provinces
+ */
+export async function getAllProvinces() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(provinces).orderBy(provinces.name);
+}
+
+/**
+ * Get all regencies for a specific province
+ */
+export async function getRegenciesByProvince(provinceId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(regencies).where(eq(regencies.provinceId, provinceId)).orderBy(regencies.name);
+}
+
+/**
+ * Get all DBD cases with optional filters
+ */
+export async function getDBDCases(filters?: {
+  provinceId?: number;
+  regencyId?: number;
+  startDate?: Date;
+  endDate?: Date;
+  severity?: string;
+}) {
+  const db = await getDb();
+  if (!db) return [];
+
+  let conditions = [];
+
+  if (filters?.provinceId) {
+    conditions.push(eq(dbdCases.provinceId, filters.provinceId));
+  }
+  if (filters?.regencyId) {
+    conditions.push(eq(dbdCases.regencyId, filters.regencyId));
+  }
+  if (filters?.severity) {
+    conditions.push(eq(dbdCases.severity, filters.severity as any));
+  }
+
+  const query = db.select().from(dbdCases);
+  if (conditions.length === 0) {
+    return query.orderBy(dbdCases.reportDate);
+  }
+
+  return query.where(conditions.length === 1 ? conditions[0] : sql`${conditions.join(' AND ')}`).orderBy(dbdCases.reportDate);
+}
+
+/**
+ * Get case statistics
+ */
+export async function getCaseStatistics() {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.select({
+    totalCases: sql`SUM(${dbdCases.casesCount})`,
+    totalDeaths: sql`SUM(${dbdCases.deathsCount})`,
+    affectedRegencies: sql`COUNT(DISTINCT ${dbdCases.regencyId})`,
+    affectedProvinces: sql`COUNT(DISTINCT ${dbdCases.provinceId})`,
+  }).from(dbdCases);
+
+  return result[0] || null;
+}
+
+/**
+ * Get weekly trend data
+ */
+export async function getWeeklyTrend(weeks: number = 12) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const result = await db.select({
+    week: sql<string>`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W')`,
+    totalCases: sql<number>`SUM(${dbdCases.casesCount})`,
+    totalDeaths: sql<number>`SUM(${dbdCases.deathsCount})`,
+  }).from(dbdCases)
+    .groupBy(sql`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W')`)
+    .orderBy(sql`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W') DESC`)
+    .limit(weeks) as any;
+
+  return result || [];
+}
+
+/**
+ * Create a new DBD case
+ */
+export async function createDBDCase(caseData: InsertDBDCase) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(dbdCases).values(caseData);
+  return result;
+}
+
+/**
+ * Update a DBD case
+ */
+export async function updateDBDCase(id: number, updates: Partial<InsertDBDCase>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.update(dbdCases).set(updates).where(eq(dbdCases.id, id));
+}
+
+/**
+ * Delete a DBD case
+ */
+export async function deleteDBDCase(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.delete(dbdCases).where(eq(dbdCases.id, id));
+}
+
+/**
+ * Get single DBD case by ID
+ */
+export async function getDBDCaseById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.select().from(dbdCases).where(eq(dbdCases.id, id)).limit(1);
+  return result[0] || null;
 }
 
 // TODO: add feature queries here as your schema grows.

@@ -43,16 +43,17 @@
 }
 
 :root {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-600);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
+  /* DBD-themed color palette: Deep teal primary with red accent for severity */
+  --primary: oklch(0.45 0.15 200);  /* Deep teal */
+  --primary-foreground: oklch(0.98 0.001 0);
+  --sidebar-primary: oklch(0.48 0.14 200);
+  --sidebar-primary-foreground: oklch(0.98 0.001 0);
+  --chart-1: oklch(0.65 0.15 200);  /* Light teal */
+  --chart-2: oklch(0.55 0.16 200);  /* Medium teal */
+  --chart-3: oklch(0.45 0.15 200);  /* Dark teal */
+  --chart-4: oklch(0.65 0.12 25);   /* Orange for medium severity */
+  --chart-5: oklch(0.55 0.18 25);   /* Red for high severity */
+  --radius: 0.5rem;  /* 8px - elegant rounded corners */
   --background: oklch(1 0 0);
   --foreground: oklch(0.235 0.015 65);
   --card: oklch(1 0 0);
@@ -79,10 +80,11 @@
 }
 
 .dark {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-500);
-  --sidebar-primary-foreground: var(--color-blue-50);
+  /* Dark mode: Lighter teal with enhanced contrast */
+  --primary: oklch(0.55 0.16 200);
+  --primary-foreground: oklch(0.98 0.001 0);
+  --sidebar-primary: oklch(0.52 0.15 200);
+  --sidebar-primary-foreground: oklch(0.98 0.001 0);
   --background: oklch(0.141 0.005 285.823);
   --foreground: oklch(0.85 0.005 65);
   --card: oklch(0.21 0.006 285.885);
@@ -117,8 +119,26 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply scroll-smooth;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+  }
+  h1 {
+    @apply text-4xl md:text-5xl;
+  }
+  h2 {
+    @apply text-3xl md:text-4xl;
+  }
+  h3 {
+    @apply text-2xl md:text-3xl;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -155,9 +175,70 @@
     padding-right: 1rem;
   }
 
+  /* Elegant card styling */
+  .card-elegant {
+    @apply rounded-lg border border-border bg-card text-card-foreground shadow-sm transition-all duration-200;
+  }
+
+  .card-elegant:hover {
+    @apply shadow-md;
+  }
+
+  /* Stat card for dashboard */
+  .stat-card {
+    @apply p-6 space-y-2;
+  }
+
+  /* Severity badge colors */
+  .severity-low {
+    @apply bg-emerald-100 text-emerald-800;
+  }
+
+  .dark .severity-low {
+    @apply bg-emerald-900 text-emerald-100;
+  }
+
+  .severity-medium {
+    @apply bg-yellow-100 text-yellow-800;
+  }
+
+  .dark .severity-medium {
+    @apply bg-yellow-900 text-yellow-100;
+  }
+
+  .severity-high {
+    @apply bg-orange-100 text-orange-800;
+  }
+
+  .dark .severity-high {
+    @apply bg-orange-900 text-orange-100;
+  }
+
+  .severity-critical {
+    @apply bg-red-100 text-red-800;
+  }
+
+  .dark .severity-critical {
+    @apply bg-red-900 text-red-100;
+  }
+
   .flex {
     min-height: 0;
     min-width: 0;
+  }
+
+  /* Smooth transitions */
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
   }
 
   @media (min-width: 640px) {
@@ -173,5 +254,23 @@
       padding-right: 2rem;
       max-width: 1280px; /* Standard content width */
     }
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-background;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted;
   }
 }
