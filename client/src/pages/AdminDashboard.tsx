@@ -3,11 +3,12 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, BarChart3, Table2 } from "lucide-react";
+import { Plus, BarChart3, Table2, Brain } from "lucide-react";
 import CaseForm from "@/components/admin/CaseForm";
 import CaseTable from "@/components/admin/CaseTable";
 import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
+import PredictionAnalytics from "@/components/admin/PredictionAnalytics";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -40,7 +41,7 @@ export default function AdminDashboard() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="overview" className="gap-2">
               <BarChart3 className="w-4 h-4" />
               Overview
@@ -51,7 +52,11 @@ export default function AdminDashboard() {
             </TabsTrigger>
             <TabsTrigger value="analytics" className="gap-2">
               <BarChart3 className="w-4 h-4" />
-              Analytics
+              Trends
+            </TabsTrigger>
+            <TabsTrigger value="prediction" className="gap-2">
+              <Brain className="w-4 h-4" />
+              Prediction
             </TabsTrigger>
           </TabsList>
 
@@ -65,10 +70,11 @@ export default function AdminDashboard() {
           </TabsContent>
 
           <TabsContent value="analytics" className="space-y-6">
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold text-foreground mb-4">Advanced Analytics</h3>
-              <p className="text-muted-foreground">Analytics features coming soon...</p>
-            </Card>
+            <TrendChart />
+          </TabsContent>
+
+          <TabsContent value="prediction" className="space-y-6">
+            <PredictionAnalytics />
           </TabsContent>
         </Tabs>
       </div>

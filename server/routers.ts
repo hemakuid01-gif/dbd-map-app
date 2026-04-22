@@ -130,6 +130,31 @@ export const appRouter = router({
       .input(z.number())
       .query(({ input }) => getRegenciesByProvince(input)),
   }),
+
+  // Prediction Analytics (Apriori + K-Means)
+  prediction: router({
+    jeparaAnalysis: publicProcedure.query(async () => {
+      try {
+        const fs = await import('fs/promises');
+        const path = await import('path');
+        const analysisPath = path.join(process.cwd(), 'data', 'jepara-analysis.json');
+        const data = await fs.readFile(analysisPath, 'utf-8');
+        return JSON.parse(data);
+      } catch (error) {
+        console.error('Failed to load analysis data:', error);
+        return {
+          total_cases: 0,
+          monthly_distribution: {},
+          clustering: { n_clusters: 0, cluster_distribution: {} },
+          frequent_items: {},
+          district_distribution: {},
+        };
+      }
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
+
+// Type exports for client
+export type PredictionRouter = typeof appRouter.prediction;

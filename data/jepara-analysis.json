@@ -1,0 +1,69 @@
+{
+  "total_cases": 701,
+  "extraction_date": "2026-04-22T13:13:31.130644",
+  "monthly_distribution": {
+    "Januari": 146,
+    "Pebruari": 97,
+    "April": 87,
+    "Maret": 77,
+    "Desember": 53,
+    "Juni": 45,
+    "Oktober": 44,
+    "Mei": 42,
+    "Nopember": 34,
+    "Juli": 31,
+    "September": 29,
+    "Agustus": 16
+  },
+  "district_distribution": {
+    "MAYONG": 105,
+    "PECANGAAN": 78,
+    "WELAHAN": 63,
+    "KEMBANG": 61,
+    "KEDUNG": 55,
+    "DONOROJO": 51,
+    "KALINYAMATAN": 51,
+    "NALUMSARI": 42,
+    "KELING": 42,
+    "BANGSRI": 38
+  },
+  "frequent_items": {
+    "District_PECANGAAN": 78,
+    "Month_Januari": 146,
+    "District_WELAHAN": 63,
+    "District_BANGSRI": 38,
+    "District_JEPARA": 36,
+    "District_MAYONG": 105,
+    "District_BATEALIT": 18,
+    "District_KEMBANG": 61,
+    "District_NALUMSARI": 42,
+    "District_KELING": 42,
+    "District_DONOROJO": 51,
+    "District_KALINYAMATAN": 51,
+    "District_KEDUNG": 55,
+    "District_TAHUNAN": 35,
+    "District_MLONGGO": 20,
+    "Month_Pebruari": 97,
+    "Month_Maret": 77,
+    "Month_April": 87,
+    "Month_Mei": 42,
+    "Month_Juni": 45,
+    "Month_Juli": 31,
+    "Month_Agustus": 16,
+    "Month_September": 29,
+    "Month_Oktober": 44,
+    "Month_Nopember": 34,
+    "Month_Desember": 53
+  },
+  "association_rules": [],
+  "clustering": {
+    "n_clusters": 5,
+    "cluster_distribution": {
+      "4": 102,
+      "0": 268,
+      "2": 150,
+      "1": 38,
+      "3": 143
+    }
+  }
+}
