@@ -4,19 +4,14 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import {
-  getAllProvinces,
-  getRegenciesByProvince,
   getDBDCases,
   getCaseStatistics,
   getWeeklyTrend,
-  createDBDCase,
-  updateDBDCase,
-  deleteDBDCase,
-  getDBDCaseById,
+  getAllProvinces,
+  getRegenciesByProvince,
 } from "./db";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -29,73 +24,52 @@ export const appRouter = router({
     }),
   }),
 
-  // DBD Cases API
   cases: router({
-    // Public: Get all cases with optional filters
     list: publicProcedure
       .input(
         z.object({
           provinceId: z.number().optional(),
           regencyId: z.number().optional(),
-          severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+          severity: z.string().optional(),
+          limit: z.number().default(100),
+          offset: z.number().default(0),
         })
       )
-      .query(({ input }) =>
-        getDBDCases({
-          provinceId: input.provinceId,
-          regencyId: input.regencyId,
-          severity: input.severity,
-        })
-      ),
+      .query(({ input }) => getDBDCases(input)),
 
-    // Public: Get case by ID
-    getById: publicProcedure
-      .input(z.number())
-      .query(({ input }) => getDBDCaseById(input)),
+    stats: publicProcedure.query(() => getCaseStatistics()),
 
-    // Public: Get statistics
-    statistics: publicProcedure.query(() => getCaseStatistics()),
+    weeklyTrend: publicProcedure.query(() => getWeeklyTrend()),
 
-    // Public: Get weekly trend
-    weeklyTrend: publicProcedure
-      .input(z.number().optional())
-      .query(({ input }) => getWeeklyTrend(input || 12)),
-
-    // Admin: Create case
     create: protectedProcedure
       .input(
         z.object({
-          regencyId: z.number(),
           provinceId: z.number(),
-          latitude: z.string(),
-          longitude: z.string(),
+          regencyId: z.number(),
           casesCount: z.number().min(1),
           deathsCount: z.number().min(0),
           severity: z.enum(["low", "medium", "high", "critical"]),
+          latitude: z.string(),
+          longitude: z.string(),
           reportDate: z.date(),
           description: z.string().optional(),
+          reportedBy: z.number(),
         })
       )
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") {
           throw new Error("Only admins can create cases");
         }
-        return createDBDCase({
-          ...input,
-          latitude: input.latitude as any,
-          longitude: input.longitude as any,
-          reportedBy: ctx.user.id,
-          isVerified: false,
-        });
+        const { createDBDCase } = await import("./db");
+        return createDBDCase(input);
       }),
 
-    // Admin: Update case
     update: protectedProcedure
       .input(
         z.object({
           id: z.number(),
-          casesCount: z.number().min(1).optional(),
-          deathsCount: z.number().min(0).optional(),
+          casesCount: z.number().optional(),
+          deathsCount: z.number().optional(),
           severity: z.enum(["low", "medium", "high", "critical"]).optional(),
           description: z.string().optional(),
           isVerified: z.boolean().optional(),
@@ -105,27 +79,25 @@ export const appRouter = router({
         if (ctx.user?.role !== "admin") {
           throw new Error("Only admins can update cases");
         }
+        const { updateDBDCase } = await import("./db");
         const { id, ...updates } = input;
         return updateDBDCase(id, updates);
       }),
 
-    // Admin: Delete case
     delete: protectedProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") {
           throw new Error("Only admins can delete cases");
         }
+        const { deleteDBDCase } = await import("./db");
         return deleteDBDCase(input);
       }),
   }),
 
-  // Locations API
-  locations: router({
-    // Public: Get all provinces
-    provinces: publicProcedure.query(() => getAllProvinces()),
+  provinces: router({
+    list: publicProcedure.query(() => getAllProvinces()),
 
-    // Public: Get regencies by province
     regencies: publicProcedure
       .input(z.number())
       .query(({ input }) => getRegenciesByProvince(input)),
@@ -135,13 +107,17 @@ export const appRouter = router({
   prediction: router({
     jeparaAnalysis: publicProcedure.query(async () => {
       try {
-        const fs = await import('fs/promises');
-        const path = await import('path');
-        const analysisPath = path.join(process.cwd(), 'data', 'jepara-analysis.json');
-        const data = await fs.readFile(analysisPath, 'utf-8');
+        const fs = await import("fs/promises");
+        const path = await import("path");
+        const analysisPath = path.join(
+          process.cwd(),
+          "data",
+          "jepara-analysis.json"
+        );
+        const data = await fs.readFile(analysisPath, "utf-8");
         return JSON.parse(data);
       } catch (error) {
-        console.error('Failed to load analysis data:', error);
+        console.error("Failed to load analysis data:", error);
         return {
           total_cases: 0,
           monthly_distribution: {},
@@ -152,9 +128,58 @@ export const appRouter = router({
       }
     }),
   }),
+
+  // Alerts & Notifications
+  alerts: router({
+    getActive: publicProcedure.query(async () => {
+      const { getActiveAlerts } = await import("./db-alerts");
+      return getActiveAlerts();
+    }),
+
+    getRecentNotifications: publicProcedure.query(async () => {
+      const { getRecentNotifications } = await import("./db-alerts");
+      return getRecentNotifications(20);
+    }),
+
+    getUnreadCount: publicProcedure.query(async () => {
+      const { getUnreadNotificationCount } = await import("./db-alerts");
+      return getUnreadNotificationCount();
+    }),
+
+    markAsRead: protectedProcedure
+      .input(z.number())
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") {
+          throw new Error("Only admins can mark notifications as read");
+        }
+        const { markNotificationAsRead } = await import("./db-alerts");
+        return markNotificationAsRead(input);
+      }),
+
+    setThreshold: protectedProcedure
+      .input(
+        z.object({
+          regencyId: z.number(),
+          regencyName: z.string(),
+          thresholdCases: z.number().min(1),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") {
+          throw new Error("Only admins can set alert thresholds");
+        }
+        const { upsertAlert } = await import("./db-alerts");
+        return upsertAlert(
+          input.regencyId,
+          input.regencyName,
+          input.thresholdCases
+        );
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
 
 // Type exports for client
 export type PredictionRouter = typeof appRouter.prediction;
+export type AlertsRouter = typeof appRouter.alerts;

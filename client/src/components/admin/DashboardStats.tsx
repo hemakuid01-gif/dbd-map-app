@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { Users, AlertTriangle, MapPin, TrendingUp, Loader2 } from "lucide-react";
 
 export default function DashboardStats() {
-  const { data: stats, isLoading } = trpc.cases.statistics.useQuery();
+  const { data: stats, isLoading } = trpc.cases.stats.useQuery();
 
   if (isLoading) {
     return (

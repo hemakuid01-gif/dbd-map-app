@@ -15,6 +15,13 @@
       "when": 1776796270451,
       "tag": "0001_misty_stingray",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1776878823104,
+      "tag": "0002_bright_chat",
+      "breakpoints": true
     }
   ]
 }

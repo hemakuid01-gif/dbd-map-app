@@ -4,7 +4,7 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, L
 import { Loader2 } from "lucide-react";
 
 export default function TrendChart() {
-  const { data: trendData, isLoading } = trpc.cases.weeklyTrend.useQuery(12);
+  const { data: trendData, isLoading } = trpc.cases.weeklyTrend.useQuery();
 
   if (isLoading) {
     return (

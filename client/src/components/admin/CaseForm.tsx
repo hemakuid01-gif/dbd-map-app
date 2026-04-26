@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
@@ -13,6 +14,7 @@ interface CaseFormProps {
 }
 
 export default function CaseForm({ onSuccess }: CaseFormProps) {
+  const { user } = useAuth();
   const [provinceId, setProvinceId] = useState<number | null>(null);
   const [regencyId, setRegencyId] = useState<number | null>(null);
   const [casesCount, setCasesCount] = useState("");
@@ -20,8 +22,8 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   const [severity, setSeverity] = useState("medium");
   const [reportDate, setReportDate] = useState(new Date().toISOString().split("T")[0]);
 
-  const { data: provinces } = trpc.locations.provinces.useQuery();
-  const { data: regencies } = trpc.locations.regencies.useQuery(provinceId || 0, {
+  const { data: provinces } = trpc.provinces.list.useQuery();
+  const { data: regencies } = trpc.provinces.regencies.useQuery(provinceId || 0, {
     enabled: !!provinceId,
   });
 
@@ -64,6 +66,8 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
       deathsCount: parseInt(deathsCount),
       severity: severity as "low" | "medium" | "high" | "critical",
       reportDate: new Date(reportDate),
+      reportedBy: user?.id || 1,
+      description: undefined,
     });
   };
 
@@ -78,7 +82,7 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
             <Label htmlFor="province" className="text-sm font-medium">
               Province *
             </Label>
-            <Select value={provinceId?.toString() || ""} onValueChange={(v) => {
+            <Select value={provinceId?.toString() || ""} onValueChange={(v: string) => {
               setProvinceId(v ? parseInt(v) : null);
               setRegencyId(null);
             }}>
@@ -100,7 +104,7 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
             <Label htmlFor="regency" className="text-sm font-medium">
               Regency/City *
             </Label>
-            <Select value={regencyId?.toString() || ""} onValueChange={(v) => setRegencyId(v ? parseInt(v) : null)}>
+            <Select value={regencyId?.toString() || ""} onValueChange={(v: string) => setRegencyId(v ? parseInt(v) : null)}>
               <SelectTrigger disabled={!provinceId}>
                 <SelectValue placeholder="Select regency" />
               </SelectTrigger>
