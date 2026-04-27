@@ -182,3 +182,31 @@
 ## Final Status: ✅ COMPLETE AND READY FOR DEPLOYMENT
 
 All features implemented, tested, and optimized for production use.
+
+
+## Phase 12: Refactor untuk Jepara-Only Focus
+
+### Database & Data
+- [ ] Update database schema - hanya Jepara province + 13 kecamatan
+- [ ] Seed data 13 kecamatan Jepara (Mayong, Pecangaan, Welahan, dll)
+- [ ] Import data dari Excel Jepara ke database
+- [ ] Hapus semua data provinces/regencies lain
+
+### UI & Frontend
+- [ ] Update Home page text fokus ke DBD Jepara
+- [ ] Update MapView - dropdown Province tetap, ganti dengan Kecamatan dropdown
+- [ ] Update Map focus/zoom ke area Jepara
+- [ ] Add Jepara boundary/polygon ke map
+- [ ] Update admin form - hanya pilih kecamatan Jepara
+
+### Backend
+- [ ] Update tRPC procedures untuk Jepara-only queries
+- [ ] Update statistics untuk Jepara region
+- [ ] Update prediction analytics untuk Jepara data
+- [ ] Update alerts threshold untuk Jepara context
+
+### Testing & Polish
+- [ ] Test semua flows dengan Jepara data
+- [ ] Verify map zoom dan boundaries
+- [ ] Test dropdown filters
+- [ ] Final UI polish

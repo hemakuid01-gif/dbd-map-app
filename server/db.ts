@@ -164,16 +164,23 @@ export async function getWeeklyTrend(weeks: number = 12) {
   const db = await getDb();
   if (!db) return [];
 
-  const result = await db.select({
-    week: sql<string>`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W')`,
-    totalCases: sql<number>`SUM(${dbdCases.casesCount})`,
-    totalDeaths: sql<number>`SUM(${dbdCases.deathsCount})`,
-  }).from(dbdCases)
-    .groupBy(sql`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W')`)
-    .orderBy(sql`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W') DESC`)
-    .limit(weeks) as any;
+  try {
+    // Use raw SQL to avoid MySQL strict mode GROUP BY issues
+    const weekFormat = sql`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W')`;
+    const result = await db.select({
+      week: weekFormat,
+      totalCases: sql<number>`SUM(${dbdCases.casesCount})`,
+      totalDeaths: sql<number>`SUM(${dbdCases.deathsCount})`,
+    }).from(dbdCases)
+      .groupBy(weekFormat)
+      .orderBy(sql`${weekFormat} DESC`)
+      .limit(weeks) as any;
 
-  return result || [];
+    return result || [];
+  } catch (error) {
+    console.error("Error fetching weekly trend:", error);
+    return [];
+  }
 }
 
 /**

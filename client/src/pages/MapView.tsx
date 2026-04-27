@@ -278,12 +278,12 @@ export default function MapView() {
         {/* Controls */}
         <div className="flex gap-4 mb-6 flex-wrap">
           <div className="flex-1 min-w-[200px]">
-            <Select value={selectedProvince?.toString() || ""} onValueChange={(v: string) => setSelectedProvince(v ? parseInt(v) : null)}>
+            <Select value={selectedProvince?.toString() || "all"} onValueChange={(v: string) => setSelectedProvince(v !== "all" && v ? parseInt(v) : null)}>
               <SelectTrigger className="bg-white">
                 <SelectValue placeholder="Select Province" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Provinces</SelectItem>
+                <SelectItem value="all">All Provinces</SelectItem>
                 {provinces && Array.isArray(provinces) && provinces.map((p: any) => (
                   <SelectItem key={p.id} value={p.id.toString()}>
                     {p.name || 'Unknown'}
@@ -294,12 +294,12 @@ export default function MapView() {
           </div>
 
           <div className="flex-1 min-w-[200px]">
-            <Select value={selectedSeverity || ""} onValueChange={(v) => setSelectedSeverity(v || null)}>
+            <Select value={selectedSeverity || "all"} onValueChange={(v: string) => setSelectedSeverity(v !== "all" ? v : null)}>
               <SelectTrigger className="bg-white">
                 <SelectValue placeholder="Select Severity" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Severities</SelectItem>
+                <SelectItem value="all">All Severities</SelectItem>
                 <SelectItem value="low">Low</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
                 <SelectItem value="high">High</SelectItem>

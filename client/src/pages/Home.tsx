@@ -54,11 +54,11 @@ export default function Home() {
       <section className="container py-20">
         <div className="max-w-3xl mx-auto text-center mb-16">
           <h2 className="text-5xl md:text-6xl font-bold text-foreground mb-6">
-            Real-time DBD Surveillance System
+            DBD Jepara Surveillance System
           </h2>
           <p className="text-xl text-muted-foreground mb-8">
-            Monitor and track Dengue Hemorrhagic Fever cases across Indonesia with interactive maps, 
-            real-time data, and comprehensive analytics.
+            Monitor and track Dengue Hemorrhagic Fever cases in Kabupaten Jepara with interactive maps, 
+            real-time data, and comprehensive analytics across all 13 kecamatan.
           </p>
           <div className="flex gap-4 justify-center">
             <Link href="/map">
@@ -87,7 +87,7 @@ export default function Home() {
             {
               icon: MapPin,
               title: "Interactive Map",
-              description: "Visualize DBD case distribution across Indonesian provinces and regencies with real-time markers.",
+              description: "Visualize DBD case distribution across all 13 kecamatan in Jepara with real-time markers and heatmap.",
             },
             {
               icon: TrendingUp,
@@ -102,7 +102,7 @@ export default function Home() {
             {
               icon: Users,
               title: "Data Management",
-              description: "Admin users can input, edit, and verify DBD case data with role-based access control.",
+              description: "Admin users can input, edit, and verify DBD case data for Jepara kecamatan with role-based access.",
             },
             {
               icon: AlertTriangle,
@@ -133,12 +133,12 @@ export default function Home() {
           <h3 className="text-3xl font-bold text-foreground mb-8">Real-time Surveillance</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-              <div className="text-4xl font-bold text-primary mb-2">34</div>
-              <p className="text-muted-foreground">Provinces Monitored</p>
+              <div className="text-4xl font-bold text-primary mb-2">1</div>
+              <p className="text-muted-foreground">Kabupaten (Jepara)</p>
             </div>
             <div>
-              <div className="text-4xl font-bold text-primary mb-2">500+</div>
-              <p className="text-muted-foreground">Regencies Covered</p>
+              <div className="text-4xl font-bold text-primary mb-2">13</div>
+              <p className="text-muted-foreground">Kecamatan Covered</p>
             </div>
             <div>
               <div className="text-4xl font-bold text-primary mb-2">24/7</div>
@@ -152,8 +152,8 @@ export default function Home() {
       <section className="container py-16 text-center">
         <h3 className="text-3xl font-bold text-foreground mb-6">Get Started Today</h3>
         <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-          Access the comprehensive DBD surveillance map to monitor disease spread in real-time. 
-          Sign in to unlock admin features for data management and reporting.
+          Access the comprehensive DBD surveillance map for Kabupaten Jepara to monitor disease spread in real-time. 
+          Sign in to unlock admin features for data management and reporting across all 13 kecamatan.
         </p>
         <div className="flex gap-4 justify-center">
           <Link href="/map">
@@ -179,7 +179,7 @@ export default function Home() {
             <div>
               <h4 className="font-semibold text-foreground mb-4">About</h4>
               <p className="text-sm text-muted-foreground">
-                DBD Surveillance System provides real-time monitoring of Dengue cases across Indonesia.
+                DBD Jepara Surveillance System provides real-time monitoring of Dengue cases across Kabupaten Jepara.
               </p>
             </div>
             <div>
