@@ -1,0 +1,33 @@
+# DBD Jepara - Environment Variables Template
+# Copy this content to .env.local file in project root
+
+# ===== DATABASE =====
+DATABASE_URL=mysql://root:root123@localhost:3306/dbd_jepara
+
+# ===== JWT SECRET (untuk development, bisa apa saja) =====
+JWT_SECRET=your-secret-key-development-only-12345
+
+# ===== OAUTH (untuk development, gunakan dummy values) =====
+VITE_APP_ID=dev-app-id
+OAUTH_SERVER_URL=http://localhost:3000
+VITE_OAUTH_PORTAL_URL=http://localhost:3000
+
+# ===== OWNER INFO =====
+OWNER_NAME=Admin
+OWNER_OPEN_ID=admin-dev-id
+
+# ===== MANUS APIS (untuk development, gunakan dummy values) =====
+BUILT_IN_FORGE_API_URL=http://localhost:3000
+BUILT_IN_FORGE_API_KEY=dev-key
+VITE_FRONTEND_FORGE_API_URL=http://localhost:3000
+VITE_FRONTEND_FORGE_API_KEY=dev-key
+
+# ===== ANALYTICS (optional) =====
+VITE_ANALYTICS_ENDPOINT=http://localhost:3000
+VITE_ANALYTICS_WEBSITE_ID=dev-site-id
+
+# ===== NOTES =====
+# 1. Ganti "root123" dengan password MySQL Anda
+# 2. Ganti "localhost" jika MySQL di server lain
+# 3. Ganti "3306" jika MySQL menggunakan port berbeda
+# 4. Untuk production, gunakan values yang lebih aman
