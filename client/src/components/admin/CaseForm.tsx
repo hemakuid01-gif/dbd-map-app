@@ -17,9 +17,13 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   const { user } = useAuth();
   const [provinceId, setProvinceId] = useState<number | null>(null);
   const [regencyId, setRegencyId] = useState<number | null>(null);
+  const [patientName, setPatientName] = useState("");
   const [casesCount, setCasesCount] = useState("");
   const [deathsCount, setDeathsCount] = useState("");
   const [severity, setSeverity] = useState("medium");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [description, setDescription] = useState("");
   const [reportDate, setReportDate] = useState(new Date().toISOString().split("T")[0]);
 
   const { data: provinces } = trpc.provinces.list.useQuery();
@@ -30,9 +34,13 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   const createCaseMutation = trpc.cases.create.useMutation({
     onSuccess: () => {
       toast.success("Case reported successfully");
+      setPatientName("");
       setCasesCount("");
       setDeathsCount("");
       setSeverity("medium");
+      setLatitude("");
+      setLongitude("");
+      setDescription("");
       setReportDate(new Date().toISOString().split("T")[0]);
       onSuccess?.();
     },
@@ -57,17 +65,22 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
       return;
     }
 
+    // Use custom coordinates if provided, otherwise use regency center
+    const finalLat = latitude ? latitude : regency.latitude.toString();
+    const finalLng = longitude ? longitude : regency.longitude.toString();
+
     await createCaseMutation.mutateAsync({
       provinceId,
       regencyId,
-      latitude: regency.latitude.toString(),
-      longitude: regency.longitude.toString(),
+      latitude: finalLat,
+      longitude: finalLng,
       casesCount: parseInt(casesCount),
       deathsCount: parseInt(deathsCount),
       severity: severity as "low" | "medium" | "high" | "critical",
       reportDate: new Date(reportDate),
       reportedBy: user?.id || 1,
-      description: undefined,
+      description: description || undefined,
+      patientName: patientName || undefined,
     });
   };
 
@@ -116,6 +129,35 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Patient Name */}
+          <div>
+            <Label htmlFor="patientName" className="text-sm font-medium">
+              Patient Name (Optional)
+            </Label>
+            <Input
+              id="patientName"
+              type="text"
+              value={patientName}
+              onChange={(e) => setPatientName(e.target.value)}
+              placeholder="Enter patient name"
+              className="mt-1"
+            />
+          </div>
+
+          {/* Report Date */}
+          <div>
+            <Label htmlFor="reportDate" className="text-sm font-medium">
+              Report Date *
+            </Label>
+            <Input
+              id="reportDate"
+              type="date"
+              value={reportDate}
+              onChange={(e) => setReportDate(e.target.value)}
+              className="mt-1"
+            />
           </div>
 
           {/* Cases Count */}
@@ -168,19 +210,52 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
             </Select>
           </div>
 
-          {/* Report Date */}
+          {/* Latitude */}
           <div>
-            <Label htmlFor="reportDate" className="text-sm font-medium">
-              Report Date *
+            <Label htmlFor="latitude" className="text-sm font-medium">
+              Latitude (Optional - uses regency center if empty)
             </Label>
             <Input
-              id="reportDate"
-              type="date"
-              value={reportDate}
-              onChange={(e) => setReportDate(e.target.value)}
+              id="latitude"
+              type="number"
+              step="0.0001"
+              value={latitude}
+              onChange={(e) => setLatitude(e.target.value)}
+              placeholder="e.g., -6.8667"
               className="mt-1"
             />
           </div>
+
+          {/* Longitude */}
+          <div>
+            <Label htmlFor="longitude" className="text-sm font-medium">
+              Longitude (Optional - uses regency center if empty)
+            </Label>
+            <Input
+              id="longitude"
+              type="number"
+              step="0.0001"
+              value={longitude}
+              onChange={(e) => setLongitude(e.target.value)}
+              placeholder="e.g., 110.6667"
+              className="mt-1"
+            />
+          </div>
+        </div>
+
+        {/* Description */}
+        <div>
+          <Label htmlFor="description" className="text-sm font-medium">
+            Description (Optional)
+          </Label>
+          <textarea
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Enter additional details about the case"
+            className="mt-1 w-full p-2 border border-input rounded-md bg-background text-foreground"
+            rows={4}
+          />
         </div>
 
         {/* Submit Button */}
@@ -189,6 +264,7 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
             {createCaseMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
             {createCaseMutation.isPending ? "Submitting..." : "Submit Report"}
           </Button>
+          <p className="text-xs text-slate-500 self-center">* Required fields</p>
         </div>
       </form>
     </Card>

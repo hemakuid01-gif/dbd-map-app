@@ -107,9 +107,11 @@ export const dbdCases = mysqlTable("dbd_cases", {
   deathsCount: int("deathsCount").notNull().default(0),
   severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).notNull(),
   reportDate: date("reportDate").notNull(),
+  patientName: varchar("patientName", { length: 255 }),
   description: text("description"),
   reportedBy: int("reportedBy").notNull(),
   isVerified: boolean("isVerified").default(false).notNull(),
+  riskLevel: mysqlEnum("riskLevel", ["very_low", "low", "medium", "high", "critical"]).default("medium"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -133,3 +135,26 @@ export const caseHistory = mysqlTable("case_history", {
 
 export type CaseHistory = typeof caseHistory.$inferSelect;
 export type InsertCaseHistory = typeof caseHistory.$inferInsert;
+
+/**
+ * Risk assessment table for K-Means clustering results.
+ * Stores regency-level risk scores based on prediction algorithms.
+ */
+export const riskAssessments = mysqlTable("risk_assessments", {
+  id: int("id").autoincrement().primaryKey(),
+  regencyId: int("regencyId").notNull(),
+  regencyName: varchar("regencyName", { length: 255 }).notNull(),
+  riskCluster: int("riskCluster").notNull(), // 0-4 from K-Means
+  riskLevel: mysqlEnum("riskLevel", ["very_low", "low", "medium", "high", "critical"]).notNull(),
+  riskScore: decimal("riskScore", { precision: 5, scale: 2 }).notNull(), // 0-100
+  casesCount: int("casesCount").notNull(),
+  deathsCount: int("deathsCount").notNull(),
+  affectedAreas: int("affectedAreas").notNull(),
+  frequentItems: text("frequentItems"), // JSON string of Apriori frequent items
+  predictedTrend: varchar("predictedTrend", { length: 50 }), // "increasing", "stable", "decreasing"
+  lastUpdated: timestamp("lastUpdated").defaultNow().onUpdateNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type RiskAssessment = typeof riskAssessments.$inferSelect;
+export type InsertRiskAssessment = typeof riskAssessments.$inferInsert;

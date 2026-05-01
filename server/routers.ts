@@ -52,6 +52,7 @@ export const appRouter = router({
           latitude: z.string(),
           longitude: z.string(),
           reportDate: z.date(),
+          patientName: z.string().optional(),
           description: z.string().optional(),
           reportedBy: z.number(),
         })

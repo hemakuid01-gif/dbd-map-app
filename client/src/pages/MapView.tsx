@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, MapPin, AlertTriangle, Users, Zap, Download } from "lucide-react";
+import { MapView } from "@/components/Map";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { usePolling } from "@/hooks/usePolling";
@@ -18,7 +19,7 @@ interface CaseMarker {
   provinceId: number;
 }
 
-export default function MapView() {
+export default function MapViewPage() {
   const [selectedProvince, setSelectedProvince] = useState<number | null>(null);
   const [selectedSeverity, setSelectedSeverity] = useState<string | null>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
@@ -53,100 +54,66 @@ export default function MapView() {
     }
   );
 
-  // Initialize map
-  useEffect(() => {
-    const mapElement = document.getElementById("map");
-    if (!mapElement) return;
-
-    const newMap = new google.maps.Map(mapElement, {
-      zoom: 5,
-      center: { lat: -2.5489, lng: 113.9213 },
-      mapTypeId: google.maps.MapTypeId.ROADMAP,
-      styles: [
-        {
-          featureType: "water",
-          elementType: "geometry",
-          stylers: [{ color: "#e9e9e9" }, { lightness: 17 }],
-        },
-        {
-          featureType: "landscape",
-          elementType: "geometry",
-          stylers: [{ color: "#f3f3f3" }, { lightness: 20 }],
-        },
-        {
-          featureType: "road",
-          elementType: "geometry",
-          stylers: [{ color: "#ffffff" }, { lightness: 29 }],
-        },
-      ],
-    });
-
-    setMap(newMap);
+  // Handle map ready callback
+  const handleMapReady = (googleMap: google.maps.Map) => {
+    setMap(googleMap);
 
     // Initialize heatmap layer
     const heatmap = new google.maps.visualization.HeatmapLayer({
       data: [],
-      map: newMap,
+      map: googleMap,
       radius: 25,
       opacity: 0.7,
     });
     setHeatmapLayer(heatmap);
+  };
 
-    return () => {
-      setMap(null);
-      setHeatmapLayer(null);
-    };
-  }, []);
-
-  // Update markers and heatmap when cases data changes
+  // Update map markers and heatmap when cases change
   useEffect(() => {
-    if (!map || !cases || cases.length === 0) return;
+    if (!map || !cases || !Array.isArray(cases)) return;
 
     // Clear existing markers
     markers.forEach(marker => marker.setMap(null));
     setMarkers([]);
 
-    // Create heatmap data
+    // Prepare heatmap data
     const heatmapData: google.maps.LatLng[] = [];
     const newMarkers: google.maps.Marker[] = [];
 
     cases.forEach((caseData: any) => {
       const lat = parseFloat(caseData.latitude);
       const lng = parseFloat(caseData.longitude);
-      const latlng = new google.maps.LatLng(lat, lng);
 
-      heatmapData.push(latlng);
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      const position = { lat, lng };
+
+      // Add to heatmap
+      heatmapData.push(new google.maps.LatLng(lat, lng));
 
       // Create marker with color based on severity
       const severityColors: Record<string, string> = {
-        low: "#10b981",
-        medium: "#f59e0b",
-        high: "#ef4444",
-        critical: "#7c2d12",
+        low: "http://maps.google.com/mapfiles/ms/icons/green-dot.png",
+        medium: "http://maps.google.com/mapfiles/ms/icons/yellow-dot.png",
+        high: "http://maps.google.com/mapfiles/ms/icons/red-dot.png",
+        critical: "http://maps.google.com/mapfiles/ms/icons/maroon-dot.png",
       };
 
       const marker = new google.maps.Marker({
-        position: latlng,
+        position,
         map,
-        title: `${caseData.casesCount} cases`,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: severityColors[caseData.severity] || "#3b82f6",
-          fillOpacity: 0.8,
-          strokeColor: "#ffffff",
-          strokeWeight: 2,
-        },
+        icon: severityColors[caseData.severity] || severityColors.low,
+        title: `${caseData.casesCount} cases, ${caseData.deathsCount} deaths`,
       });
 
-      // Add info window
+      // Add click listener for info window
       const infoWindow = new google.maps.InfoWindow({
         content: `
-          <div class="p-3 bg-white rounded-lg shadow-lg">
-            <h3 class="font-semibold text-sm">${caseData.casesCount} Cases</h3>
-            <p class="text-xs text-gray-600">Deaths: ${caseData.deathsCount}</p>
-            <p class="text-xs text-gray-600">Severity: ${caseData.severity}</p>
-            <p class="text-xs text-gray-600">Date: ${new Date(caseData.reportDate).toLocaleDateString()}</p>
+          <div style="padding: 8px; font-size: 12px;">
+            <strong>Cases: ${caseData.casesCount}</strong><br/>
+            Deaths: ${caseData.deathsCount}<br/>
+            Severity: ${caseData.severity}<br/>
+            Date: ${caseData.reportDate}
           </div>
         `,
       });
@@ -158,47 +125,43 @@ export default function MapView() {
       newMarkers.push(marker);
     });
 
+    setMarkers(newMarkers);
+
     // Update heatmap
     if (heatmapLayer) {
       heatmapLayer.setData(heatmapData);
     }
+  }, [map, cases]);
 
-    setMarkers(newMarkers);
-  }, [cases, map, heatmapLayer]);
-
-  const handleExport = async () => {
-    try {
-      if (!cases || cases.length === 0) {
-        toast.error("No data to export");
-        return;
-      }
-
-      const csvData = cases.map((c: any) => ({
-        id: c.id,
-        province: c.provinceId,
-        regency: c.regencyId,
-        cases: c.casesCount,
-        deaths: c.deathsCount,
-        severity: c.severity,
-        date: c.reportDate,
-      }));
-
-      const csvContent = [
-        "id,province,regency,cases,deaths,severity,date",
-        ...csvData.map((row: any) =>
-          `${row.id},${row.province},${row.regency},${row.cases},${row.deaths},${row.severity},${row.date}`
-        ),
-      ].join("\n");
-
-      const link = document.createElement("a");
-      link.setAttribute("href", "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent));
-      link.setAttribute("download", `dbd-cases-${new Date().toISOString().split("T")[0]}.csv`);
-      link.click();
-      toast.success("Data exported successfully");
-    } catch (error) {
-      console.error("Export error:", error);
-      toast.error("Failed to export data");
+  const handleExport = () => {
+    if (!cases || !Array.isArray(cases)) {
+      toast.error("No data to export");
+      return;
     }
+
+    const csvContent = [
+      ["ID", "Latitude", "Longitude", "Cases", "Deaths", "Severity", "Report Date"],
+      ...cases.map((c: any) => [
+        c.id,
+        c.latitude,
+        c.longitude,
+        c.casesCount,
+        c.deathsCount,
+        c.severity,
+        c.reportDate,
+      ]),
+    ]
+      .map(row => row.join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dbd-cases-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    toast.success("Data exported successfully");
   };
 
   return (
@@ -206,8 +169,8 @@ export default function MapView() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">DBD Surveillance Map</h1>
-          <p className="text-slate-600">Real-time monitoring of Dengue Hemorrhagic Fever cases across Indonesia</p>
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">DBD Jepara Surveillance Map</h1>
+          <p className="text-slate-600">Real-time monitoring of Dengue Hemorrhagic Fever cases across Kabupaten Jepara</p>
           <p className="text-xs text-slate-500 mt-2">Last updated: {lastUpdate.toLocaleTimeString()}</p>
         </div>
 
@@ -329,7 +292,12 @@ export default function MapView() {
               </div>
             </div>
           ) : (
-            <div id="map" className="w-full h-full" />
+            <MapView
+              initialCenter={{ lat: -6.8667, lng: 110.6667 }}
+              initialZoom={11}
+              onMapReady={handleMapReady}
+              className="h-full"
+            />
           )}
         </Card>
 
