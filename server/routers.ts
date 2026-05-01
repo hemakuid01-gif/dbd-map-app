@@ -130,6 +130,32 @@ export const appRouter = router({
     }),
   }),
 
+  // Risk Assessment (K-Means Clustering & Apriori)
+  risk: router({
+    assessments: publicProcedure.query(async () => {
+      try {
+        const { getRiskAssessments } = await import("./db-risk");
+        return await getRiskAssessments();
+      } catch (error) {
+        console.error("Error fetching risk assessments:", error);
+        return [];
+      }
+    }),
+
+    generate: publicProcedure.mutation(async () => {
+      try {
+        const { generateRiskAssessments } = await import("./db-risk");
+        return await generateRiskAssessments();
+      } catch (error) {
+        console.error("Error generating risk assessments:", error);
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : "Unknown error",
+        };
+      }
+    }),
+  }),
+
   // Alerts & Notifications
   alerts: router({
     getActive: publicProcedure.query(async () => {

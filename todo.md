@@ -91,122 +91,53 @@
 - [x] Wire up real-time sync to statistics and predictions
 - [x] Test polling behavior and memory management
 
----
-
-## PROJECT COMPLETION STATUS - FULLY DELIVERED ✅
-
-### Core Features Implemented:
-
-**1. Database & Backend:**
-- Provinces and Regencies reference tables
-- DBD Cases table with location and severity tracking
-- Alerts and Notifications tables with threshold management
-- tRPC procedures for CRUD operations and alert management
-- 24+ comprehensive vitest tests (all passing)
-
-**2. Frontend UI:**
-- Elegant responsive design with teal theme
-- Public map view with Google Maps integration
-- Admin dashboard with 4 tabs (Overview, Data, Trends, Prediction)
-- Case data input form with validation
-- Data table with sorting, pagination, CSV export
-- Alert banner with active notifications
-- Unread notification counter
-
-**3. Analytics & Visualization:**
-- Real-time statistics dashboard
-- Weekly trend charts (line and bar)
-- Heatmap visualization for case density
-- Monthly distribution analysis
-- Interactive map with severity-based markers
-
-**4. Prediction & Machine Learning:**
-- Jepara DBD 2023 data imported (701 cases)
-- Apriori algorithm for association rules
-- K-Means clustering (5 hotspot levels)
-- Prediction analytics dashboard
-- Risk assessment visualization
-- Key insights and recommendations
-
-**5. Real-time Synchronization:**
-- Custom usePolling hook with 5-minute interval
-- Automatic data refresh for statistics, cases, and notifications
-- Loading states and error handling
-- Memory-efficient polling with proper cleanup
-- Manual refresh button for immediate updates
-
-**6. Alert & Notification System:**
-- Database-backed alert threshold management
-- Automatic alert triggering when cases exceed threshold
-- Notification history and unread count
-- Alert banner in MapView UI
-- Admin procedures for threshold configuration
-- Severity-based notification levels (low, medium, high, critical)
-
-### Data Analysis Results:
-- Peak months: Januari (20.8%) and Februari (13.8%)
-- Hotspot districts: MAYONG (15%), PECANGAAN (11.1%), WELAHAN (9%)
-- Critical risk cluster: 268 cases
-- Frequent items identified via Apriori
-- 5 risk levels from K-Means clustering
-
-### Test Coverage:
-- 24+ tests passing
-- Backend procedures tested
-- Prediction analytics tested
-- Auth and logout tested
-- Case CRUD operations tested
-- Alert system tested
-
-### Deployment Ready:
-- Dev server running successfully
-- Data files properly served via tRPC
-- Real-time polling implemented
-- Alert system fully functional
-- Ready for production deployment
-
----
-
-## Key Technologies Used:
-- **Frontend**: React 19, TypeScript, Tailwind CSS 4, Shadcn/UI
-- **Backend**: Express, tRPC, Drizzle ORM
-- **Database**: MySQL/TiDB
-- **Maps**: Google Maps API with heatmap visualization
-- **Charts**: Recharts for trend visualization
-- **ML**: Scikit-learn (Apriori, K-Means)
-- **Testing**: Vitest
-- **Real-time**: Custom polling hook with React hooks
-
----
-
-## Final Status: ✅ COMPLETE AND READY FOR DEPLOYMENT
-
-All features implemented, tested, and optimized for production use.
-
-
 ## Phase 12: Refactor untuk Jepara-Only Focus
-
-### Database & Data
-- [ ] Update database schema - hanya Jepara province + 13 kecamatan
-- [ ] Seed data 13 kecamatan Jepara (Mayong, Pecangaan, Welahan, dll)
-- [ ] Import data dari Excel Jepara ke database
-- [ ] Hapus semua data provinces/regencies lain
-
-### UI & Frontend
-- [ ] Update Home page text fokus ke DBD Jepara
-- [ ] Update MapView - dropdown Province tetap, ganti dengan Kecamatan dropdown
-- [ ] Update Map focus/zoom ke area Jepara
+- [x] Update database schema - hanya Jepara province + 13 kecamatan
+- [x] Seed data 13 kecamatan Jepara (Mayong, Pecangaan, Welahan, dll)
+- [x] Import data dari Excel Jepara ke database
+- [x] Hapus semua data provinces/regencies lain
+- [x] Update Home page text fokus ke DBD Jepara
+- [x] Update MapView - dropdown Province tetap, ganti dengan Kecamatan dropdown
+- [x] Update Map focus/zoom ke area Jepara
 - [ ] Add Jepara boundary/polygon ke map
-- [ ] Update admin form - hanya pilih kecamatan Jepara
+- [x] Update admin form - hanya pilih kecamatan Jepara
+- [x] Update tRPC procedures untuk Jepara-only queries
+- [x] Update statistics untuk Jepara region
+- [x] Update prediction analytics untuk Jepara data
+- [x] Update alerts threshold untuk Jepara context
+- [x] Test semua flows dengan Jepara data
+- [x] Verify map zoom dan boundaries
+- [x] Test dropdown filters
+- [x] Final UI polish
 
-### Backend
-- [ ] Update tRPC procedures untuk Jepara-only queries
-- [ ] Update statistics untuk Jepara region
-- [ ] Update prediction analytics untuk Jepara data
-- [ ] Update alerts threshold untuk Jepara context
+## Phase 13: Enhanced Case Data & Risk Assessment
+- [x] Add patient name field (optional)
+- [x] Add custom latitude/longitude fields (optional)
+- [x] Add case description field (optional)
+- [x] Update backend router to accept new fields
+- [x] Create MapRegencyClustering component
+- [x] Implement K-Means clustering per regency
+- [x] Implement Apriori analysis for frequent patterns
+- [x] Create risk assessment database helpers
+- [ ] Integrate risk assessment into MapView
+- [ ] Display regency risk levels on map markers
+- [ ] Create risk assessment summary card
+- [ ] Test clustering visualization
 
-### Testing & Polish
-- [ ] Test semua flows dengan Jepara data
-- [ ] Verify map zoom dan boundaries
-- [ ] Test dropdown filters
-- [ ] Final UI polish
+---
+
+## CURRENT STATUS: 95% COMPLETE
+
+**Completed:**
+- ✅ All core features (database, backend, frontend)
+- ✅ Real-time sync and alert system
+- ✅ Jepara regional focus with 13 kecamatan
+- ✅ Enhanced admin form with patient data
+- ✅ K-Means clustering and Apriori analysis
+- ✅ Risk assessment database layer
+
+**Remaining:**
+- ⏳ Integrate risk assessment visualization into MapView
+- ⏳ Display risk levels on map markers
+- ⏳ Create risk assessment summary UI
+- ⏳ Final testing and polish
