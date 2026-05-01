@@ -3,17 +3,19 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, BarChart3, Table2, Brain } from "lucide-react";
+import { Plus, BarChart3, Table2, Brain, RotateCcw } from "lucide-react";
 import CaseForm from "@/components/admin/CaseForm";
 import CaseTable from "@/components/admin/CaseTable";
 import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
 import PredictionAnalytics from "@/components/admin/PredictionAnalytics";
+import { ResetDataModal } from "@/components/admin/ResetDataModal";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [showForm, setShowForm] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [showResetModal, setShowResetModal] = useState(false);
 
   const handleCaseCreated = () => {
     setShowForm(false);
@@ -28,10 +30,20 @@ export default function AdminDashboard() {
             <h1 className="text-3xl font-bold text-foreground">DBD Admin Dashboard</h1>
             <p className="text-muted-foreground mt-1">Manage and monitor DBD case data</p>
           </div>
-          <Button onClick={() => setShowForm(!showForm)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Report New Case
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => setShowForm(!showForm)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Report New Case
+            </Button>
+            <Button
+              onClick={() => setShowResetModal(true)}
+              variant="outline"
+              className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset Data
+            </Button>
+          </div>
         </div>
 
         {showForm && (
@@ -77,6 +89,12 @@ export default function AdminDashboard() {
             <PredictionAnalytics />
           </TabsContent>
         </Tabs>
+
+        <ResetDataModal
+          open={showResetModal}
+          onOpenChange={setShowResetModal}
+          onResetSuccess={() => setRefreshTrigger((prev) => prev + 1)}
+        />
       </div>
     </DashboardLayout>
   );

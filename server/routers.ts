@@ -156,6 +156,79 @@ export const appRouter = router({
     }),
   }),
 
+  // Data Reset & Management
+  admin: router({
+    resetData: protectedProcedure
+      .input(
+        z.object({
+          confirmText: z.string(),
+          includeBackup: z.boolean().default(true),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== 'admin') {
+          throw new Error('Only admins can reset data');
+        }
+
+        if (input.confirmText !== 'RESET_ALL_DATA') {
+          throw new Error('Invalid confirmation text');
+        }
+
+        try {
+          const { deleteAllCases, getCasesCount } = await import('./db-reset');
+          const currentCount = await getCasesCount();
+          const result = await deleteAllCases();
+
+          return {
+            success: true,
+            deletedCount: result.deletedCount,
+            message: `Successfully deleted ${result.deletedCount} DBD cases`,
+          };
+        } catch (error) {
+          console.error('Error resetting data:', error);
+          throw new Error(
+            error instanceof Error ? error.message : 'Failed to reset data'
+          );
+        }
+      }),
+
+    getCasesCount: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user?.role !== 'admin') {
+        throw new Error('Only admins can view data count');
+      }
+
+      try {
+        const { getCasesCount } = await import('./db-reset');
+        const count = await getCasesCount();
+        return { count };
+      } catch (error) {
+        console.error('Error getting cases count:', error);
+        return { count: 0 };
+      }
+    }),
+
+    exportData: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user?.role !== 'admin') {
+        throw new Error('Only admins can export data');
+      }
+
+      try {
+        const { exportCasesAsCSV } = await import('./db-reset');
+        const csv = await exportCasesAsCSV();
+        return {
+          success: true,
+          data: csv,
+          filename: `dbd-jepara-backup-${new Date().toISOString().split('T')[0]}.csv`,
+        };
+      } catch (error) {
+        console.error('Error exporting data:', error);
+        throw new Error(
+          error instanceof Error ? error.message : 'Failed to export data'
+        );
+      }
+    }),
+  }),
+
   // Alerts & Notifications
   alerts: router({
     getActive: publicProcedure.query(async () => {
