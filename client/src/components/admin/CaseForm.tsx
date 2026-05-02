@@ -14,6 +14,7 @@ interface CaseFormProps {
 }
 
 export default function CaseForm({ onSuccess }: CaseFormProps) {
+  const utils = trpc.useUtils();
   const { user } = useAuth();
   const [provinceId, setProvinceId] = useState<number | null>(null);
   const [regencyId, setRegencyId] = useState<number | null>(null);
@@ -32,7 +33,7 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   });
 
   const createCaseMutation = trpc.cases.create.useMutation({
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Case reported successfully");
       setPatientName("");
       setCasesCount("");
@@ -42,6 +43,13 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
       setLongitude("");
       setDescription("");
       setReportDate(new Date().toISOString().split("T")[0]);
+      
+      // Invalidate all related queries to trigger refetch
+      await utils.cases.list.invalidate();
+      await utils.cases.stats.invalidate();
+      await utils.cases.weeklyTrend.invalidate();
+      await utils.prediction.getAnalytics.invalidate();
+      await utils.risk.getAssessments.invalidate();
       onSuccess?.();
     },
     onError: (error) => {

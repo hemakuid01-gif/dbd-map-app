@@ -92,69 +92,90 @@ export async function getUserByOpenId(openId: string) {
 /**
  * Get all provinces
  */
-export async function getAllProvinces() {
+export async function getProvinces() {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(provinces).orderBy(provinces.name);
+
+  try {
+    const result = await db.select().from(provinces);
+    return result || [];
+  } catch (error) {
+    console.error("Error fetching provinces:", error);
+    return [];
+  }
 }
 
 /**
- * Get all regencies for a specific province
+ * Get regencies by province
  */
 export async function getRegenciesByProvince(provinceId: number) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(regencies).where(eq(regencies.provinceId, provinceId)).orderBy(regencies.name);
+
+  try {
+    const result = await db.select().from(regencies).where(eq(regencies.provinceId, provinceId));
+    return result || [];
+  } catch (error) {
+    console.error("Error fetching regencies:", error);
+    return [];
+  }
 }
 
 /**
- * Get all DBD cases with optional filters
+ * Get DBD cases with optional filtering
  */
 export async function getDBDCases(filters?: {
   provinceId?: number;
   regencyId?: number;
+  severity?: string;
   startDate?: Date;
   endDate?: Date;
-  severity?: string;
+  limit?: number;
+  offset?: number;
 }) {
   const db = await getDb();
   if (!db) return [];
 
-  let conditions = [];
+  try {
+    let query = db.select().from(dbdCases);
 
-  if (filters?.provinceId) {
-    conditions.push(eq(dbdCases.provinceId, filters.provinceId));
-  }
-  if (filters?.regencyId) {
-    conditions.push(eq(dbdCases.regencyId, filters.regencyId));
-  }
-  if (filters?.severity) {
-    conditions.push(eq(dbdCases.severity, filters.severity as any));
-  }
+    if (filters?.provinceId) {
+      query = query.where(eq(dbdCases.provinceId, filters.provinceId)) as any;
+    }
+    if (filters?.regencyId) {
+      query = query.where(eq(dbdCases.regencyId, filters.regencyId)) as any;
+    }
+    if (filters?.severity) {
+      query = query.where(eq(dbdCases.severity, filters.severity)) as any;
+    }
 
-  const query = db.select().from(dbdCases);
-  if (conditions.length === 0) {
-    return query.orderBy(dbdCases.reportDate);
+    const result = await query.limit(filters?.limit || 100).offset(filters?.offset || 0);
+    return result || [];
+  } catch (error) {
+    console.error("Error fetching DBD cases:", error);
+    return [];
   }
-
-  return query.where(conditions.length === 1 ? conditions[0] : sql`${conditions.join(' AND ')}`).orderBy(dbdCases.reportDate);
 }
 
 /**
- * Get case statistics
+ * Get DBD case statistics
  */
-export async function getCaseStatistics() {
+export async function getDBDStats() {
   const db = await getDb();
-  if (!db) return null;
+  if (!db) return { totalCases: 0, totalDeaths: 0, affectedRegencies: 0 };
 
-  const result = await db.select({
-    totalCases: sql`SUM(${dbdCases.casesCount})`,
-    totalDeaths: sql`SUM(${dbdCases.deathsCount})`,
-    affectedRegencies: sql`COUNT(DISTINCT ${dbdCases.regencyId})`,
-    affectedProvinces: sql`COUNT(DISTINCT ${dbdCases.provinceId})`,
-  }).from(dbdCases);
+  try {
+    const result = await db.select({
+      totalCases: sql<number>`SUM(${dbdCases.casesCount})`,
+      totalDeaths: sql<number>`SUM(${dbdCases.deathsCount})`,
+      affectedRegencies: sql<number>`COUNT(DISTINCT ${dbdCases.regencyId})`,
+    }).from(dbdCases);
 
-  return result[0] || null;
+    return result[0] || { totalCases: 0, totalDeaths: 0, affectedRegencies: 0 };
+  } catch (error) {
+    console.error("Error fetching DBD stats:", error);
+    return { totalCases: 0, totalDeaths: 0, affectedRegencies: 0 };
+  }
 }
 
 /**
@@ -165,18 +186,19 @@ export async function getWeeklyTrend(weeks: number = 12) {
   if (!db) return [];
 
   try {
-    // Use raw SQL to avoid MySQL strict mode GROUP BY issues
-    const weekFormat = sql`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%W')`;
-    const result = await db.select({
-      week: weekFormat,
-      totalCases: sql<number>`SUM(${dbdCases.casesCount})`,
-      totalDeaths: sql<number>`SUM(${dbdCases.deathsCount})`,
-    }).from(dbdCases)
-      .groupBy(weekFormat)
-      .orderBy(sql`${weekFormat} DESC`)
-      .limit(weeks) as any;
+    // Use raw SQL to handle MySQL strict mode GROUP BY
+    const result = await db.execute(sql.raw(`
+      SELECT 
+        DATE_FORMAT(reportDate, '%Y-%W') as week,
+        SUM(casesCount) as totalCases,
+        SUM(deathsCount) as totalDeaths
+      FROM dbd_cases
+      GROUP BY DATE_FORMAT(reportDate, '%Y-%W')
+      ORDER BY DATE_FORMAT(reportDate, '%Y-%W') DESC
+      LIMIT ${weeks}
+    `)) as any;
 
-    return result || [];
+    return result[0] || [];
   } catch (error) {
     console.error("Error fetching weekly trend:", error);
     return [];
@@ -201,7 +223,8 @@ export async function updateDBDCase(id: number, updates: Partial<InsertDBDCase>)
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  return db.update(dbdCases).set(updates).where(eq(dbdCases.id, id));
+  const result = await db.update(dbdCases).set(updates).where(eq(dbdCases.id, id));
+  return result;
 }
 
 /**
@@ -211,18 +234,17 @@ export async function deleteDBDCase(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  return db.delete(dbdCases).where(eq(dbdCases.id, id));
+  const result = await db.delete(dbdCases).where(eq(dbdCases.id, id));
+  return result;
 }
 
 /**
- * Get single DBD case by ID
+ * Delete all DBD cases (for data reset)
  */
-export async function getDBDCaseById(id: number) {
+export async function deleteAllDBDCases() {
   const db = await getDb();
-  if (!db) return null;
+  if (!db) throw new Error("Database not available");
 
-  const result = await db.select().from(dbdCases).where(eq(dbdCases.id, id)).limit(1);
-  return result[0] || null;
+  const result = await db.delete(dbdCases);
+  return result;
 }
-
-// TODO: add feature queries here as your schema grows.

@@ -5,9 +5,9 @@ import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import {
   getDBDCases,
-  getCaseStatistics,
+  getDBDStats,
   getWeeklyTrend,
-  getAllProvinces,
+  getProvinces,
   getRegenciesByProvince,
 } from "./db";
 
@@ -37,7 +37,7 @@ export const appRouter = router({
       )
       .query(({ input }) => getDBDCases(input)),
 
-    stats: publicProcedure.query(() => getCaseStatistics()),
+    stats: publicProcedure.query(() => getDBDStats()),
 
     weeklyTrend: publicProcedure.query(() => getWeeklyTrend()),
 
@@ -97,7 +97,7 @@ export const appRouter = router({
   }),
 
   provinces: router({
-    list: publicProcedure.query(() => getAllProvinces()),
+    list: publicProcedure.query(() => getProvinces()),
 
     regencies: publicProcedure
       .input(z.number())
