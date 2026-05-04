@@ -1,9 +1,23 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, MapPin, AlertTriangle, Users, Zap, Download } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Loader2,
+  MapPin,
+  AlertTriangle,
+  Users,
+  Zap,
+  Download,
+} from "lucide-react";
 import { MapView } from "@/components/Map";
+import { HeatmapLayer } from "@/components/HeatmapLayer";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { usePolling } from "@/hooks/usePolling";
@@ -22,29 +36,34 @@ interface CaseMarker {
 export default function MapViewPage() {
   const [selectedProvince, setSelectedProvince] = useState<number | null>(null);
   const [selectedSeverity, setSelectedSeverity] = useState<string | null>(null);
-  const [map, setMap] = useState<google.maps.Map | null>(null);
-  const [heatmapLayer, setHeatmapLayer] = useState<google.maps.visualization.HeatmapLayer | null>(null);
-  const [markers, setMarkers] = useState<google.maps.Marker[]>([]);
+  const [map, setMap] = useState<any>(null);
+  const [markers, setMarkers] = useState<any[]>([]);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
+  const [showHeatmap, setShowHeatmap] = useState(true);
 
   // Fetch data with real-time polling (every 5 minutes)
-  const { data: provinces, isLoading: provincesLoading, refetch: refetchProvinces } = trpc.provinces.list.useQuery();
-  const { data: cases, isLoading: casesLoading, refetch: refetchCases } = trpc.cases.list.useQuery({
+  const {
+    data: provinces,
+    isLoading: provincesLoading,
+    refetch: refetchProvinces,
+  } = trpc.provinces.list.useQuery();
+  const {
+    data: cases,
+    isLoading: casesLoading,
+    refetch: refetchCases,
+  } = trpc.cases.list.useQuery({
     provinceId: selectedProvince || undefined,
     severity: (selectedSeverity as any) || undefined,
   });
   const { data: stats, refetch: refetchStats } = trpc.cases.stats.useQuery();
-  const { data: notifications, refetch: refetchNotifications } = trpc.alerts.getRecentNotifications.useQuery();
+  const { data: notifications, refetch: refetchNotifications } =
+    trpc.alerts.getRecentNotifications.useQuery();
   const { data: unreadCount } = trpc.alerts.getUnreadCount.useQuery();
 
   // Real-time polling hook
   const { refetch: pollData } = usePolling(
     async () => {
-      await Promise.all([
-        refetchCases(),
-        refetchStats(),
-        refetchNotifications(),
-      ]);
+      await Promise.all([refetchCases(), refetchStats(), refetchNotifications()]);
       setLastUpdate(new Date());
       toast.info("Data updated", { duration: 2000 });
     },
@@ -55,30 +74,19 @@ export default function MapViewPage() {
   );
 
   // Handle map ready callback
-  const handleMapReady = (googleMap: google.maps.Map) => {
+  const handleMapReady = (googleMap: any) => {
     setMap(googleMap);
-
-    // Initialize heatmap layer
-    const heatmap = new google.maps.visualization.HeatmapLayer({
-      data: [],
-      map: googleMap,
-      radius: 25,
-      opacity: 0.7,
-    });
-    setHeatmapLayer(heatmap);
   };
 
-  // Update map markers and heatmap when cases change
+  // Update map markers when cases change
   useEffect(() => {
     if (!map || !cases || !Array.isArray(cases)) return;
 
     // Clear existing markers
-    markers.forEach(marker => marker.setMap(null));
+    markers.forEach((marker) => marker.setMap(null));
     setMarkers([]);
 
-    // Prepare heatmap data
-    const heatmapData: google.maps.LatLng[] = [];
-    const newMarkers: google.maps.Marker[] = [];
+    const newMarkers: any[] = [];
 
     cases.forEach((caseData: any) => {
       const lat = parseFloat(caseData.latitude);
@@ -88,9 +96,6 @@ export default function MapViewPage() {
 
       const position = { lat, lng };
 
-      // Add to heatmap
-      heatmapData.push(new google.maps.LatLng(lat, lng));
-
       // Create marker with color based on severity
       const severityColors: Record<string, string> = {
         low: "http://maps.google.com/mapfiles/ms/icons/green-dot.png",
@@ -99,7 +104,7 @@ export default function MapViewPage() {
         critical: "http://maps.google.com/mapfiles/ms/icons/maroon-dot.png",
       };
 
-      const marker = new google.maps.Marker({
+      const marker = new window.google.maps.Marker({
         position,
         map,
         icon: severityColors[caseData.severity] || severityColors.low,
@@ -107,7 +112,7 @@ export default function MapViewPage() {
       });
 
       // Add click listener for info window
-      const infoWindow = new google.maps.InfoWindow({
+      const infoWindow = new window.google.maps.InfoWindow({
         content: `
           <div style="padding: 8px; font-size: 12px;">
             <strong>Cases: ${caseData.casesCount}</strong><br/>
@@ -126,11 +131,6 @@ export default function MapViewPage() {
     });
 
     setMarkers(newMarkers);
-
-    // Update heatmap
-    if (heatmapLayer) {
-      heatmapLayer.setData(heatmapData);
-    }
   }, [map, cases]);
 
   const handleExport = () => {
@@ -140,7 +140,15 @@ export default function MapViewPage() {
     }
 
     const csvContent = [
-      ["ID", "Latitude", "Longitude", "Cases", "Deaths", "Severity", "Report Date"],
+      [
+        "ID",
+        "Latitude",
+        "Longitude",
+        "Cases",
+        "Deaths",
+        "Severity",
+        "Report Date",
+      ],
       ...cases.map((c: any) => [
         c.id,
         c.latitude,
@@ -151,7 +159,7 @@ export default function MapViewPage() {
         c.reportDate,
       ]),
     ]
-      .map(row => row.join(","))
+      .map((row) => row.join(","))
       .join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv" });
@@ -169,9 +177,16 @@ export default function MapViewPage() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">DBD Jepara Surveillance Map</h1>
-          <p className="text-slate-600">Real-time monitoring of Dengue Hemorrhagic Fever cases across Kabupaten Jepara</p>
-          <p className="text-xs text-slate-500 mt-2">Last updated: {lastUpdate.toLocaleTimeString()}</p>
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">
+            DBD Jepara Surveillance Map
+          </h1>
+          <p className="text-slate-600">
+            Real-time monitoring of Dengue Hemorrhagic Fever cases across
+            Kabupaten Jepara
+          </p>
+          <p className="text-xs text-slate-500 mt-2">
+            Last updated: {lastUpdate.toLocaleTimeString()}
+          </p>
         </div>
 
         {/* Alerts Section */}
@@ -180,11 +195,14 @@ export default function MapViewPage() {
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
               <div>
-                <h3 className="font-semibold text-red-900 mb-2">Active Alerts ({notifications.length})</h3>
+                <h3 className="font-semibold text-red-900 mb-2">
+                  Active Alerts ({notifications.length})
+                </h3>
                 <div className="space-y-1">
                   {notifications.slice(0, 3).map((notif: any) => (
                     <p key={notif.id} className="text-sm text-red-800">
-                      {notif.regencyName}: {notif.caseCount} cases (threshold: {notif.threshold})
+                      {notif.regencyName}: {notif.caseCount} cases (threshold:{" "}
+                      {notif.threshold})
                     </p>
                   ))}
                 </div>
@@ -200,7 +218,9 @@ export default function MapViewPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-slate-600 mb-1">Total Cases</p>
-                  <p className="text-3xl font-bold text-slate-900">{(stats as any)?.totalCases || 0}</p>
+                  <p className="text-3xl font-bold text-slate-900">
+                    {(stats as any)?.totalCases || 0}
+                  </p>
                 </div>
                 <Users className="w-10 h-10 text-teal-500 opacity-20" />
               </div>
@@ -210,7 +230,9 @@ export default function MapViewPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-slate-600 mb-1">Deaths</p>
-                  <p className="text-3xl font-bold text-red-600">{(stats as any)?.totalDeaths || 0}</p>
+                  <p className="text-3xl font-bold text-red-600">
+                    {(stats as any)?.totalDeaths || 0}
+                  </p>
                 </div>
                 <AlertTriangle className="w-10 h-10 text-red-500 opacity-20" />
               </div>
@@ -219,8 +241,12 @@ export default function MapViewPage() {
             <Card className="p-6 bg-white border-0 shadow-sm hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-slate-600 mb-1">Affected Regions</p>
-                  <p className="text-3xl font-bold text-amber-600">{(stats as any)?.affectedRegencies || 0}</p>
+                  <p className="text-sm text-slate-600 mb-1">
+                    Affected Regions
+                  </p>
+                  <p className="text-3xl font-bold text-amber-600">
+                    {(stats as any)?.affectedRegencies || 0}
+                  </p>
                 </div>
                 <MapPin className="w-10 h-10 text-amber-500 opacity-20" />
               </div>
@@ -230,7 +256,9 @@ export default function MapViewPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-slate-600 mb-1">Unread Alerts</p>
-                  <p className="text-3xl font-bold text-blue-600">{(unreadCount as any) || 0}</p>
+                  <p className="text-3xl font-bold text-blue-600">
+                    {(unreadCount as any) || 0}
+                  </p>
                 </div>
                 <Zap className="w-10 h-10 text-blue-500 opacity-20" />
               </div>
@@ -241,23 +269,35 @@ export default function MapViewPage() {
         {/* Controls */}
         <div className="flex gap-4 mb-6 flex-wrap">
           <div className="flex-1 min-w-[200px]">
-            <Select value={selectedProvince?.toString() || "all"} onValueChange={(v: string) => setSelectedProvince(v !== "all" && v ? parseInt(v) : null)}>
+            <Select
+              value={selectedProvince?.toString() || "all"}
+              onValueChange={(v: string) =>
+                setSelectedProvince(v !== "all" && v ? parseInt(v) : null)
+              }
+            >
               <SelectTrigger className="bg-white">
                 <SelectValue placeholder="Select Province" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Provinces</SelectItem>
-                {provinces && Array.isArray(provinces) && provinces.map((p: any) => (
-                  <SelectItem key={p.id} value={p.id.toString()}>
-                    {p.name || 'Unknown'}
-                  </SelectItem>
-                ))}
+                {provinces &&
+                  Array.isArray(provinces) &&
+                  provinces.map((p: any) => (
+                    <SelectItem key={p.id} value={p.id.toString()}>
+                      {p.name || "Unknown"}
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>
 
           <div className="flex-1 min-w-[200px]">
-            <Select value={selectedSeverity || "all"} onValueChange={(v: string) => setSelectedSeverity(v !== "all" ? v : null)}>
+            <Select
+              value={selectedSeverity || "all"}
+              onValueChange={(v: string) =>
+                setSelectedSeverity(v !== "all" ? v : null)
+              }
+            >
               <SelectTrigger className="bg-white">
                 <SelectValue placeholder="Select Severity" />
               </SelectTrigger>
@@ -280,10 +320,18 @@ export default function MapViewPage() {
             <Loader2 className="w-4 h-4" />
             Refresh Now
           </Button>
+
+          <Button
+            onClick={() => setShowHeatmap(!showHeatmap)}
+            variant={showHeatmap ? "default" : "outline"}
+            className="gap-2"
+          >
+            {showHeatmap ? "Hide" : "Show"} Heatmap
+          </Button>
         </div>
 
         {/* Map */}
-        <Card className="p-0 overflow-hidden shadow-lg border-0 h-[600px]">
+        <Card className="p-0 overflow-hidden shadow-lg border-0 h-[600px] relative">
           {casesLoading ? (
             <div className="w-full h-full flex items-center justify-center bg-slate-100">
               <div className="text-center">
@@ -292,12 +340,21 @@ export default function MapViewPage() {
               </div>
             </div>
           ) : (
-            <MapView
-              initialCenter={{ lat: -6.8667, lng: 110.6667 }}
-              initialZoom={11}
-              onMapReady={handleMapReady}
-              className="h-full"
-            />
+            <>
+              <MapView
+                initialCenter={{ lat: -6.8667, lng: 110.6667 }}
+                initialZoom={11}
+                onMapReady={handleMapReady}
+                className="h-full"
+              />
+              {showHeatmap && map && cases && (
+                <HeatmapLayer
+                  map={map}
+                  cases={cases}
+                  isLoading={casesLoading}
+                />
+              )}
+            </>
           )}
         </Card>
 

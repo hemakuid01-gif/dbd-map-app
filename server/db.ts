@@ -146,7 +146,7 @@ export async function getDBDCases(filters?: {
       query = query.where(eq(dbdCases.regencyId, filters.regencyId)) as any;
     }
     if (filters?.severity) {
-      query = query.where(eq(dbdCases.severity, filters.severity)) as any;
+      query = query.where(eq(dbdCases.severity, filters.severity as any)) as any;
     }
 
     const result = await query.limit(filters?.limit || 100).offset(filters?.offset || 0);
@@ -193,12 +193,12 @@ export async function getWeeklyTrend(weeks: number = 12) {
         SUM(casesCount) as totalCases,
         SUM(deathsCount) as totalDeaths
       FROM dbd_cases
-      GROUP BY DATE_FORMAT(reportDate, '%Y-%W')
+      GROUP BY DATE_FORMAT(reportDate, '%Y-%W'), YEAR(reportDate)
       ORDER BY DATE_FORMAT(reportDate, '%Y-%W') DESC
       LIMIT ${weeks}
     `)) as any;
 
-    return result[0] || [];
+    return result || [];
   } catch (error) {
     console.error("Error fetching weekly trend:", error);
     return [];

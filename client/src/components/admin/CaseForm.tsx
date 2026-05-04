@@ -48,8 +48,8 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
       await utils.cases.list.invalidate();
       await utils.cases.stats.invalidate();
       await utils.cases.weeklyTrend.invalidate();
-      await utils.prediction.getAnalytics.invalidate();
-      await utils.risk.getAssessments.invalidate();
+      await utils.prediction.jeparaAnalysis.invalidate();
+      await utils.risk.assessments.invalidate();
       onSuccess?.();
     },
     onError: (error) => {

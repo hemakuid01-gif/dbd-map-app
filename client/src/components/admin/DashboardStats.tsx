@@ -41,7 +41,7 @@ export default function DashboardStats() {
     },
     {
       title: "Provinces",
-      value: Number(stats.affectedProvinces) || 0,
+      value: Number(stats.affectedRegencies) || 0,
       icon: TrendingUp,
       color: "text-purple-600",
       bgColor: "bg-purple-50 dark:bg-purple-950",

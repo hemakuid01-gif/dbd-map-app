@@ -18,13 +18,13 @@ interface RegencyCluster {
 }
 
 interface MapRegencyClusteringProps {
-  map: google.maps.Map | null;
+  map: any;
   clusters: RegencyCluster[];
 }
 
 export function MapRegencyClustering({ map, clusters }: MapRegencyClusteringProps) {
-  const [markers, setMarkers] = useState<google.maps.Marker[]>([]);
-  const [infoWindows, setInfoWindows] = useState<google.maps.InfoWindow[]>([]);
+  const [markers, setMarkers] = useState<any[]>([]);
+  const [infoWindows, setInfoWindows] = useState<any[]>([]);
 
   const getRiskColor = (riskLevel: string): string => {
     const colors: Record<string, string> = {
@@ -57,8 +57,8 @@ export function MapRegencyClustering({ map, clusters }: MapRegencyClusteringProp
     setMarkers([]);
     setInfoWindows([]);
 
-    const newMarkers: google.maps.Marker[] = [];
-    const newInfoWindows: google.maps.InfoWindow[] = [];
+    const newMarkers: any[] = [];
+    const newInfoWindows: any[] = [];
 
     clusters.forEach((cluster) => {
       const position = {
@@ -67,16 +67,16 @@ export function MapRegencyClustering({ map, clusters }: MapRegencyClusteringProp
       };
 
       // Create marker
-      const marker = new google.maps.Marker({
+      const marker = new window.google.maps.Marker({
         position,
         map,
         icon: getRiskIcon(cluster.riskLevel),
         title: `${cluster.regencyName} - Risk: ${cluster.riskLevel}`,
-        animation: google.maps.Animation.DROP,
+        animation: window.google?.maps?.Animation?.DROP,
       });
 
       // Create info window with detailed information
-      const infoWindow = new google.maps.InfoWindow({
+      const infoWindow = new window.google.maps.InfoWindow({
         content: `
           <div style="padding: 12px; font-family: Arial, sans-serif; max-width: 300px;">
             <div style="font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #1f2937;">
