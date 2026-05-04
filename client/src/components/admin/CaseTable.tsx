@@ -196,8 +196,8 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
                     <TableCell className="font-medium">
                       {new Date(caseData.reportDate).toLocaleDateString()}
                     </TableCell>
-                    <TableCell>{caseData.province?.name || "N/A"}</TableCell>
-                    <TableCell>{caseData.regency?.name || "N/A"}</TableCell>
+                    <TableCell>{caseData.provinceName || "N/A"}</TableCell>
+                    <TableCell>{caseData.regencyName || "N/A"}</TableCell>
                     <TableCell>{caseData.casesCount}</TableCell>
                     <TableCell>{caseData.deathsCount}</TableCell>
                     <TableCell>

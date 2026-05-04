@@ -137,7 +137,30 @@ export async function getDBDCases(filters?: {
   if (!db) return [];
 
   try {
-    let query = db.select().from(dbdCases);
+    let query = db
+      .select({
+        id: dbdCases.id,
+        regencyId: dbdCases.regencyId,
+        provinceId: dbdCases.provinceId,
+        latitude: dbdCases.latitude,
+        longitude: dbdCases.longitude,
+        casesCount: dbdCases.casesCount,
+        deathsCount: dbdCases.deathsCount,
+        severity: dbdCases.severity,
+        reportDate: dbdCases.reportDate,
+        patientName: dbdCases.patientName,
+        description: dbdCases.description,
+        reportedBy: dbdCases.reportedBy,
+        isVerified: dbdCases.isVerified,
+        riskLevel: dbdCases.riskLevel,
+        createdAt: dbdCases.createdAt,
+        updatedAt: dbdCases.updatedAt,
+        provinceName: provinces.name,
+        regencyName: regencies.name,
+      })
+      .from(dbdCases)
+      .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
+      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
 
     if (filters?.provinceId) {
       query = query.where(eq(dbdCases.provinceId, filters.provinceId)) as any;
