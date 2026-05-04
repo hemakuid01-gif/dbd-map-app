@@ -9,11 +9,13 @@ import CaseTable from "@/components/admin/CaseTable";
 import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
 import PredictionAnalytics from "@/components/admin/PredictionAnalytics";
+import ImportData from "@/components/admin/ImportData";
 import { ResetDataModal } from "@/components/admin/ResetDataModal";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [showForm, setShowForm] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -35,6 +37,10 @@ export default function AdminDashboard() {
               <Plus className="w-4 h-4" />
               Report New Case
             </Button>
+            <Button onClick={() => setShowImport(!showImport)} variant="outline" className="gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Import Data
+            </Button>
             <Button
               onClick={() => setShowResetModal(true)}
               variant="outline"
@@ -45,6 +51,13 @@ export default function AdminDashboard() {
             </Button>
           </div>
         </div>
+
+        {showImport && (
+          <ImportData onImportSuccess={() => {
+            setShowImport(false);
+            setRefreshTrigger((prev) => prev + 1);
+          }} />
+        )}
 
         {showForm && (
           <Card className="p-6 bg-blue-50 dark:bg-blue-950">

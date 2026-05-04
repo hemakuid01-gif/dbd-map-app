@@ -106,6 +106,58 @@ export const appRouter = router({
         const { deleteDBDCase } = await import("./db");
         return deleteDBDCase(input);
       }),
+
+    importBulk: protectedProcedure
+      .input(
+        z.array(
+          z.object({
+            regencyid: z.string().or(z.number()).transform(v => parseInt(String(v))),
+            provinceid: z.string().or(z.number()).transform(v => parseInt(String(v))),
+            latitude: z.string().or(z.number()).transform(v => String(v)),
+            longitude: z.string().or(z.number()).transform(v => String(v)),
+            casescount: z.string().or(z.number()).transform(v => parseInt(String(v))),
+            deathscount: z.string().or(z.number()).transform(v => parseInt(String(v))),
+            severity: z.string().transform(v => v.toLowerCase()),
+            reportdate: z.string().or(z.date()),
+            patientname: z.string().optional(),
+            description: z.string().optional(),
+          })
+        )
+      )
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") {
+          throw new Error("Only admins can import cases");
+        }
+        const { createDBDCase } = await import("./db");
+        const results = { success: 0, failed: 0, errors: [] as string[] };
+
+        for (let i = 0; i < input.length; i++) {
+          try {
+            const row = input[i];
+            const reportDate = typeof row.reportdate === 'string' ? new Date(row.reportdate) : row.reportdate;
+            
+            await createDBDCase({
+              regencyId: row.regencyid,
+              provinceId: row.provinceid,
+              latitude: row.latitude,
+              longitude: row.longitude,
+              casesCount: row.casescount,
+              deathsCount: row.deathscount,
+              severity: row.severity as any,
+              reportDate,
+              patientName: row.patientname,
+              description: row.description,
+              reportedBy: ctx.user!.id,
+            });
+            results.success++;
+          } catch (error) {
+            results.failed++;
+            results.errors.push(`Row ${i + 2}: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+
+        return results;
+      }),
   }),
 
   provinces: router({
