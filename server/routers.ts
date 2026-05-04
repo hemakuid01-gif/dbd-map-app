@@ -49,8 +49,20 @@ export const appRouter = router({
           casesCount: z.number().min(1),
           deathsCount: z.number().min(0),
           severity: z.enum(["low", "medium", "high", "critical"]),
-          latitude: z.string(),
-          longitude: z.string(),
+          latitude: z.string().refine(
+            (val) => {
+              const num = parseFloat(val);
+              return !isNaN(num) && num >= -90 && num <= 90;
+            },
+            { message: "Latitude must be a valid number between -90 and 90" }
+          ),
+          longitude: z.string().refine(
+            (val) => {
+              const num = parseFloat(val);
+              return !isNaN(num) && num >= -180 && num <= 180;
+            },
+            { message: "Longitude must be a valid number between -180 and 180" }
+          ),
           reportDate: z.date(),
           patientName: z.string().optional(),
           description: z.string().optional(),

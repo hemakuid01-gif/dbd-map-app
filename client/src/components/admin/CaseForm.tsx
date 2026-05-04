@@ -74,14 +74,30 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
     }
 
     // Use custom coordinates if provided, otherwise use regency center
-    const finalLat = latitude ? latitude : regency.latitude.toString();
-    const finalLng = longitude ? longitude : regency.longitude.toString();
+    let finalLat = latitude ? parseFloat(latitude) : parseFloat(regency.latitude);
+    let finalLng = longitude ? parseFloat(longitude) : parseFloat(regency.longitude);
+
+    // Validate coordinates
+    if (isNaN(finalLat) || isNaN(finalLng)) {
+      toast.error("Invalid coordinates. Please enter valid latitude and longitude.");
+      return;
+    }
+
+    if (finalLat < -90 || finalLat > 90) {
+      toast.error("Latitude must be between -90 and 90");
+      return;
+    }
+
+    if (finalLng < -180 || finalLng > 180) {
+      toast.error("Longitude must be between -180 and 180");
+      return;
+    }
 
     await createCaseMutation.mutateAsync({
       provinceId,
       regencyId,
-      latitude: finalLat,
-      longitude: finalLng,
+      latitude: finalLat.toString(),
+      longitude: finalLng.toString(),
       casesCount: parseInt(casesCount),
       deathsCount: parseInt(deathsCount),
       severity: severity as "low" | "medium" | "high" | "critical",

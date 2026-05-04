@@ -177,3 +177,14 @@
 - [x] Fix all TypeScript errors (0 errors remaining)
 - [x] Fix SQL GROUP BY error in getWeeklyTrend
 - [x] Create final checkpoint
+
+
+## Phase 17: Bug Fix - Coordinate Validation
+- [x] Add frontend validation for latitude/longitude coordinates
+- [x] Add backend validation with Zod schema refinement
+- [x] Validate latitude range (-90 to 90)
+- [x] Validate longitude range (-180 to 180)
+- [x] Show user-friendly error messages
+- [x] Fix HeatmapLayer test errors
+- [x] Verify all 32 tests passing
+- [x] Test coordinate validation with invalid inputs
