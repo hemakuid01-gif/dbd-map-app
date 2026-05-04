@@ -120,17 +120,10 @@ export const appRouter = router({
   prediction: router({
     jeparaAnalysis: publicProcedure.query(async () => {
       try {
-        const fs = await import("fs/promises");
-        const path = await import("path");
-        const analysisPath = path.join(
-          process.cwd(),
-          "data",
-          "jepara-analysis.json"
-        );
-        const data = await fs.readFile(analysisPath, "utf-8");
-        return JSON.parse(data);
+        const { generateJeparaAnalysis } = await import("./db");
+        return await generateJeparaAnalysis();
       } catch (error) {
-        console.error("Failed to load analysis data:", error);
+        console.error("Failed to generate analysis data:", error);
         return {
           total_cases: 0,
           monthly_distribution: {},

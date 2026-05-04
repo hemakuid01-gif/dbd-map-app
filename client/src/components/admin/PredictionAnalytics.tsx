@@ -1,7 +1,8 @@
-import { Card } from "@/components/ui/card";
+import React from "react";
 import { trpc } from "@/lib/trpc";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { AlertTriangle, TrendingUp, MapPin, Zap, Loader2 } from "lucide-react";
+import { Card } from "@/components/ui/card";
 
 interface AnalysisData {
   total_cases: number;
@@ -15,8 +16,20 @@ interface AnalysisData {
   };
 }
 
-export default function PredictionAnalytics() {
+interface PredictionAnalyticsProps {
+  refreshTrigger?: number;
+}
+
+export default function PredictionAnalytics({ refreshTrigger = 0 }: PredictionAnalyticsProps) {
+  const utils = trpc.useUtils();
   const { data: analysisData, isLoading } = trpc.prediction.jeparaAnalysis.useQuery() as any;
+
+  // Invalidate and refetch when refreshTrigger changes
+  React.useEffect(() => {
+    if (refreshTrigger > 0) {
+      utils.prediction.jeparaAnalysis.invalidate();
+    }
+  }, [refreshTrigger, utils]);
 
   if (isLoading) {
     return (
@@ -45,11 +58,15 @@ export default function PredictionAnalytics() {
     .sort((a, b) => a.month.localeCompare(b.month));
 
   const frequentItemsData = Object.entries(analysisData?.frequent_items || {})
+    .filter(([item]: [string, any]) => item.startsWith("District_")) // Only show districts
     .slice(0, 8)
     .map(([item, count]: [string, any]) => ({
-      name: item.replace("Month_", "").replace("District_", ""),
+      name: item.replace("District_", ""),
       value: typeof count === 'number' ? count : 0,
     }));
+  
+  // Sort by count descending
+  frequentItemsData.sort((a, b) => b.value - a.value);
 
   const clusterData = Object.entries(analysisData?.clustering?.cluster_distribution || {})
     .map(([cluster, count]: [string, any], idx: number) => ({

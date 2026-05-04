@@ -72,21 +72,21 @@ export default function AdminDashboard() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="space-y-6">
-            <DashboardStats />
-            <TrendChart />
+          <TabsContent value="overview" className="space-y-6" key={`overview-${refreshTrigger}`}>
+            <DashboardStats key={`stats-${refreshTrigger}`} />
+            <TrendChart key={`trend-${refreshTrigger}`} />
           </TabsContent>
 
           <TabsContent value="data" className="space-y-6">
             <CaseTable refreshTrigger={refreshTrigger} />
           </TabsContent>
 
-          <TabsContent value="analytics" className="space-y-6">
-            <TrendChart />
+          <TabsContent value="analytics" className="space-y-6" key={`analytics-${refreshTrigger}`}>
+            <TrendChart key={`trend-analytics-${refreshTrigger}`} />
           </TabsContent>
 
-          <TabsContent value="prediction" className="space-y-6">
-            <PredictionAnalytics />
+          <TabsContent value="prediction" className="space-y-6" key={`prediction-${refreshTrigger}`}>
+            <PredictionAnalytics refreshTrigger={refreshTrigger} />
           </TabsContent>
         </Tabs>
 
