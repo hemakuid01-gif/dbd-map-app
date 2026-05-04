@@ -80,28 +80,26 @@ export function HeatmapLayer({ map, cases, isLoading }: HeatmapLayerProps) {
           "rgba(255, 0, 0, 1)",
         ],
       });
-    } else {
+    } else if (heatmapRef.current && heatmapRef.current.setData) {
       // Update existing heatmap data
       heatmapRef.current.setData(heatmapData);
     }
 
     // Apply visibility
-    heatmapRef.current.setMap(isVisible ? map : null);
+    if (heatmapRef.current && heatmapRef.current.setMap) {
+      heatmapRef.current.setMap(isVisible ? map : null);
+    }
   }, [map, cases, isVisible]);
 
-  // Update radius
+  // Update radius and opacity
   useEffect(() => {
-    if (heatmapRef.current) {
-      heatmapRef.current.setRadius(radius[0]);
+    if (heatmapRef.current && heatmapRef.current.setOptions) {
+      heatmapRef.current.setOptions({
+        radius: radius[0],
+        opacity: opacity[0],
+      });
     }
-  }, [radius]);
-
-  // Update opacity
-  useEffect(() => {
-    if (heatmapRef.current) {
-      heatmapRef.current.setOpacity(opacity[0]);
-    }
-  }, [opacity]);
+  }, [radius, opacity]);
 
   return (
     <Card className="absolute bottom-6 left-6 p-4 bg-white border-0 shadow-lg z-10 w-72">
