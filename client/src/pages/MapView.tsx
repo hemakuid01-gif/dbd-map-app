@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 import { HeatmapLayer } from "@/components/HeatmapLayer";
+import ChoroplethLayer from "@/components/ChoroplethLayer";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { usePolling } from "@/hooks/usePolling";
@@ -40,6 +41,8 @@ export default function MapViewPage() {
   const [markers, setMarkers] = useState<any[]>([]);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
   const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showChoropleth, setShowChoropleth] = useState(true);
+  const [caseCounts, setCaseCounts] = useState<Array<{regencyId: number; count: number}>>([]);
 
   // Fetch data with real-time polling (every 5 minutes)
   const {
@@ -131,7 +134,25 @@ export default function MapViewPage() {
     });
 
     setMarkers(newMarkers);
+
+    // Calculate case counts by regency for choropleth
+    const countsByRegency = new Map<number, number>();
+    cases.forEach((caseData: any) => {
+      const regencyId = caseData.regencyId;
+      const current = countsByRegency.get(regencyId) || 0;
+      countsByRegency.set(regencyId, current + (caseData.casesCount || 1));
+    });
+
+    const counts = Array.from(countsByRegency.entries()).map(([regencyId, count]) => ({
+      regencyId,
+      count,
+    }));
+    setCaseCounts(counts);
   }, [map, cases]);
+
+  const handleRegencyClick = (regencyId: number, regencyName: string) => {
+    toast.info(`Clicked: ${regencyName} (ID: ${regencyId})`);
+  };
 
   const handleExport = () => {
     if (!cases || !Array.isArray(cases)) {
@@ -328,6 +349,14 @@ export default function MapViewPage() {
           >
             {showHeatmap ? "Hide" : "Show"} Heatmap
           </Button>
+
+          <Button
+            onClick={() => setShowChoropleth(!showChoropleth)}
+            variant={showChoropleth ? "default" : "outline"}
+            className="gap-2"
+          >
+            {showChoropleth ? "Hide" : "Show"} Choropleth
+          </Button>
         </div>
 
         {/* Map */}
@@ -352,6 +381,13 @@ export default function MapViewPage() {
                   map={map}
                   cases={cases}
                   isLoading={casesLoading}
+                />
+              )}
+              {showChoropleth && map && (
+                <ChoroplethLayer
+                  map={map}
+                  caseCounts={caseCounts}
+                  onRegencyClick={handleRegencyClick}
                 />
               )}
             </>

@@ -188,3 +188,14 @@
 - [x] Fix HeatmapLayer test errors
 - [x] Verify all 32 tests passing
 - [x] Test coordinate validation with invalid inputs
+
+## Phase 22: Choropleth Map - Regency Boundaries with Case Density Colors
+- [x] Create GeoJSON data for Jepara regencies with coordinates
+- [x] Build ChoroplethLayer component with Google Maps Data Layer
+- [x] Implement color gradient logic (green/yellow/orange/red based on case count)
+- [x] Add hover tooltip showing regency name and case count
+- [x] Add click handler for regency drill-down
+- [x] Integrate ChoroplethLayer into MapView
+- [x] Real-time color update when new cases added
+- [x] Test choropleth rendering and interactions
+- [x] Create checkpoint

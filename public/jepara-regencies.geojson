@@ -1,0 +1,226 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mayong",
+        "regencyId": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.55, -6.90],
+          [110.65, -6.90],
+          [110.65, -6.80],
+          [110.55, -6.80],
+          [110.55, -6.90]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Pecangaan",
+        "regencyId": 2
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.50, -6.80],
+          [110.60, -6.80],
+          [110.60, -6.70],
+          [110.50, -6.70],
+          [110.50, -6.80]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Welahan",
+        "regencyId": 3
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.65, -6.85],
+          [110.75, -6.85],
+          [110.75, -6.75],
+          [110.65, -6.75],
+          [110.65, -6.85]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Jepara",
+        "regencyId": 4
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.55, -6.70],
+          [110.65, -6.70],
+          [110.65, -6.60],
+          [110.55, -6.60],
+          [110.55, -6.70]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Keling",
+        "regencyId": 5
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.70, -6.80],
+          [110.80, -6.80],
+          [110.80, -6.70],
+          [110.70, -6.70],
+          [110.70, -6.80]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Karimunjawa",
+        "regencyId": 6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.40, -6.75],
+          [110.50, -6.75],
+          [110.50, -6.65],
+          [110.40, -6.65],
+          [110.40, -6.75]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Tahunan",
+        "regencyId": 7
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.60, -6.60],
+          [110.70, -6.60],
+          [110.70, -6.50],
+          [110.60, -6.50],
+          [110.60, -6.60]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Batang",
+        "regencyId": 8
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.75, -6.70],
+          [110.85, -6.70],
+          [110.85, -6.60],
+          [110.75, -6.60],
+          [110.75, -6.70]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Donorojo",
+        "regencyId": 9
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.50, -6.95],
+          [110.60, -6.95],
+          [110.60, -6.85],
+          [110.50, -6.85],
+          [110.50, -6.95]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Nalumsari",
+        "regencyId": 10
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.65, -6.95],
+          [110.75, -6.95],
+          [110.75, -6.85],
+          [110.65, -6.85],
+          [110.65, -6.95]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mlonggo",
+        "regencyId": 11
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.55, -6.55],
+          [110.65, -6.55],
+          [110.65, -6.45],
+          [110.55, -6.45],
+          [110.55, -6.55]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bangsri",
+        "regencyId": 12
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.70, -6.55],
+          [110.80, -6.55],
+          [110.80, -6.45],
+          [110.70, -6.45],
+          [110.70, -6.55]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Kalinyamatan",
+        "regencyId": 13
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [110.45, -6.60],
+          [110.55, -6.60],
+          [110.55, -6.50],
+          [110.45, -6.50],
+          [110.45, -6.60]
+        ]]
+      }
+    }
+  ]
+}
