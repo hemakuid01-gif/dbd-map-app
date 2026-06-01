@@ -209,8 +209,8 @@
 - [ ] Implementasi filter tanggal di dashboard trends
 
 ### Prioritas Sedang
-- [ ] Tambah search/filter kasus di CaseTable
-- [ ] Tambah tombol export data ke CSV
+- [x] Tambah search/filter kasus di CaseTable
+- [x] Tambah tombol export data ke CSV
 - [ ] Tambah kolom status verifikasi kasus
 
 ### Prioritas Rendah

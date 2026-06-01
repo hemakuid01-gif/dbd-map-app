@@ -1,9 +1,10 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Trash2, Download, ChevronUp, ChevronDown } from "lucide-react";
+import { Trash2, Download, ChevronUp, ChevronDown, Search, X } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -24,22 +25,37 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
   const [sortField, setSortField] = useState<SortField>("reportDate");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [page, setPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
   const pageSize = 10;
 
   const { data: cases = [], isLoading, refetch } = trpc.cases.list.useQuery({});
   const deleteMutation = trpc.cases.delete.useMutation({
     onSuccess: () => {
-      toast.success("Case deleted successfully");
+      toast.success("Kasus berhasil dihapus");
       refetch();
     },
     onError: (error) => {
-      toast.error(error.message || "Failed to delete case");
+      toast.error(error.message || "Gagal menghapus kasus");
     },
   });
 
-  // Sort and paginate data
+  // Filter cases based on search query
+  const filteredCases = useMemo(() => {
+    return cases.filter((c: any) => {
+      const searchLower = searchQuery.toLowerCase();
+      return (
+        (c.patientName?.toLowerCase() || "").includes(searchLower) ||
+        (c.description?.toLowerCase() || "").includes(searchLower) ||
+        (c.regencyName?.toLowerCase() || "").includes(searchLower) ||
+        (c.provinceName?.toLowerCase() || "").includes(searchLower) ||
+        c.casesCount.toString().includes(searchQuery)
+      );
+    });
+  }, [cases, searchQuery]);
+
+  // Sort and paginate filtered data
   const sortedAndPaginatedData = useMemo(() => {
-    let sorted = [...cases];
+    let sorted = [...filteredCases];
 
     // Sort
     sorted.sort((a, b) => {
@@ -60,9 +76,9 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
     const start = (page - 1) * pageSize;
     const end = start + pageSize;
     return sorted.slice(start, end);
-  }, [cases, sortField, sortOrder, page]);
+  }, [filteredCases, sortField, sortOrder, page]);
 
-  const totalPages = Math.ceil(cases.length / pageSize);
+  const totalPages = Math.ceil(filteredCases.length / pageSize);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -74,19 +90,24 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
     setPage(1);
   };
 
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setPage(1);
+  };
+
   const handleDelete = async (id: number) => {
-    if (confirm("Are you sure you want to delete this case?")) {
+    if (confirm("Apakah Anda yakin ingin menghapus kasus ini?")) {
       await deleteMutation.mutateAsync(id);
     }
   };
 
   const handleExport = () => {
     const csv = [
-      ["Date", "Province", "Regency", "Cases", "Deaths", "Severity"],
-      ...cases.map((c: any) => [
-        new Date(c.reportDate).toLocaleDateString(),
-        c.province?.name || "N/A",
-        c.regency?.name || "N/A",
+      ["Tanggal", "Provinsi", "Kecamatan", "Kasus", "Kematian", "Severity"],
+      ...filteredCases.map((c: any) => [
+        new Date(c.reportDate).toLocaleDateString("id-ID"),
+        c.provinceName || "N/A",
+        c.regencyName || "N/A",
         c.casesCount,
         c.deathsCount,
         c.severity,
@@ -95,14 +116,16 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
       .map((row) => row.map((cell) => `"${cell}"`).join(","))
       .join("\n");
 
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `dbd-cases-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
-    toast.success("Data exported successfully");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `dbd-cases-${new Date().toISOString().split("T")[0]}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success("Data berhasil diexport");
   };
 
   const getSeverityColor = (severity: string) => {
@@ -132,20 +155,55 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
   return (
     <Card className="p-6">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-foreground">DBD Cases Data</h3>
+        <h3 className="text-lg font-semibold text-foreground">Data Kasus DBD</h3>
         <Button onClick={handleExport} variant="outline" className="gap-2">
           <Download className="w-4 h-4" />
           Export CSV
         </Button>
       </div>
 
+      {/* Search Bar */}
+      <div className="mb-4 flex gap-2">
+        <div className="flex-1 relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Cari nama pasien, deskripsi, lokasi, atau jumlah kasus..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
+            className="pl-10"
+          />
+          {searchQuery && (
+            <button
+              onClick={handleClearSearch}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Search Results Info */}
+      {searchQuery && (
+        <div className="mb-4 text-sm text-muted-foreground">
+          Ditemukan {filteredCases.length} kasus dari {cases.length} total
+        </div>
+      )}
+
       {isLoading ? (
         <div className="text-center py-8">
-          <p className="text-muted-foreground">Loading cases...</p>
+          <p className="text-muted-foreground">Memuat kasus...</p>
         </div>
       ) : cases.length === 0 ? (
         <div className="text-center py-8">
-          <p className="text-muted-foreground">No cases reported yet</p>
+          <p className="text-muted-foreground">Belum ada kasus yang dilaporkan</p>
+        </div>
+      ) : filteredCases.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-muted-foreground">Tidak ada kasus yang cocok dengan pencarian</p>
         </div>
       ) : (
         <>
@@ -154,64 +212,65 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
               <TableHeader>
                 <TableRow>
                   <TableHead
-                    className="cursor-pointer hover:bg-muted"
                     onClick={() => handleSort("reportDate")}
+                    className="cursor-pointer hover:bg-muted"
                   >
                     <div className="flex items-center gap-2">
-                      Date <SortIcon field="reportDate" />
+                      Tanggal
+                      <SortIcon field="reportDate" />
                     </div>
                   </TableHead>
-                  <TableHead>Province</TableHead>
-                  <TableHead>Regency</TableHead>
+                  <TableHead>Provinsi</TableHead>
+                  <TableHead>Kecamatan</TableHead>
                   <TableHead
-                    className="cursor-pointer hover:bg-muted"
                     onClick={() => handleSort("casesCount")}
+                    className="cursor-pointer hover:bg-muted"
                   >
                     <div className="flex items-center gap-2">
-                      Cases <SortIcon field="casesCount" />
+                      Kasus
+                      <SortIcon field="casesCount" />
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer hover:bg-muted"
                     onClick={() => handleSort("deathsCount")}
+                    className="cursor-pointer hover:bg-muted"
                   >
                     <div className="flex items-center gap-2">
-                      Deaths <SortIcon field="deathsCount" />
+                      Kematian
+                      <SortIcon field="deathsCount" />
                     </div>
                   </TableHead>
                   <TableHead
-                    className="cursor-pointer hover:bg-muted"
                     onClick={() => handleSort("severity")}
+                    className="cursor-pointer hover:bg-muted"
                   >
                     <div className="flex items-center gap-2">
-                      Severity <SortIcon field="severity" />
+                      Severity
+                      <SortIcon field="severity" />
                     </div>
                   </TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedAndPaginatedData.map((caseData: any) => (
-                  <TableRow key={caseData.id}>
-                    <TableCell className="font-medium">
-                      {new Date(caseData.reportDate).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>{caseData.provinceName || "N/A"}</TableCell>
-                    <TableCell>{caseData.regencyName || "N/A"}</TableCell>
-                    <TableCell>{caseData.casesCount}</TableCell>
-                    <TableCell>{caseData.deathsCount}</TableCell>
+                {sortedAndPaginatedData.map((caseItem: any) => (
+                  <TableRow key={caseItem.id}>
+                    <TableCell>{new Date(caseItem.reportDate).toLocaleDateString("id-ID")}</TableCell>
+                    <TableCell>{caseItem.provinceName || "N/A"}</TableCell>
+                    <TableCell>{caseItem.regencyName || "N/A"}</TableCell>
+                    <TableCell>{caseItem.casesCount}</TableCell>
+                    <TableCell>{caseItem.deathsCount}</TableCell>
                     <TableCell>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(caseData.severity)}`}>
-                        {caseData.severity.charAt(0).toUpperCase() + caseData.severity.slice(1)}
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(caseItem.severity)}`}>
+                        {caseItem.severity}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell>
                       <Button
+                        onClick={() => handleDelete(caseItem.id)}
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleDelete(caseData.id)}
-                        disabled={deleteMutation.isPending}
-                        className="gap-2"
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -225,28 +284,24 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
           {/* Pagination */}
           <div className="flex items-center justify-between mt-6">
             <p className="text-sm text-muted-foreground">
-              Showing {sortedAndPaginatedData.length > 0 ? (page - 1) * pageSize + 1 : 0} to{" "}
-              {Math.min(page * pageSize, cases.length)} of {cases.length} cases
+              Halaman {page} dari {totalPages} ({filteredCases.length} kasus)
             </p>
             <div className="flex gap-2">
               <Button
-                variant="outline"
-                size="sm"
                 onClick={() => setPage(Math.max(1, page - 1))}
                 disabled={page === 1}
-              >
-                Previous
-              </Button>
-              <span className="flex items-center px-3 text-sm">
-                Page {page} of {totalPages}
-              </span>
-              <Button
                 variant="outline"
                 size="sm"
+              >
+                Sebelumnya
+              </Button>
+              <Button
                 onClick={() => setPage(Math.min(totalPages, page + 1))}
                 disabled={page === totalPages}
+                variant="outline"
+                size="sm"
               >
-                Next
+                Berikutnya
               </Button>
             </div>
           </div>
