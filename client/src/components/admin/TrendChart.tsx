@@ -1,10 +1,23 @@
-import { Card } from "@/components/ui/card";
+import React from "react";
 import { trpc } from "@/lib/trpc";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Loader2 } from "lucide-react";
+import { Card } from "@/components/ui/card";
 
-export default function TrendChart() {
+interface TrendChartProps {
+  refreshTrigger?: number;
+}
+
+export default function TrendChart({ refreshTrigger = 0 }: TrendChartProps) {
+  const utils = trpc.useUtils();
   const { data: trendData, isLoading } = trpc.cases.weeklyTrend.useQuery();
+
+  // Invalidate and refetch when refreshTrigger changes
+  React.useEffect(() => {
+    if (refreshTrigger > 0) {
+      utils.cases.weeklyTrend.invalidate();
+    }
+  }, [refreshTrigger, utils]);
 
   if (isLoading) {
     return (

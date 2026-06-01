@@ -1,9 +1,22 @@
+import React from "react";
 import { Card } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { Users, AlertTriangle, MapPin, TrendingUp, Loader2 } from "lucide-react";
 
-export default function DashboardStats() {
+interface DashboardStatsProps {
+  refreshTrigger?: number;
+}
+
+export default function DashboardStats({ refreshTrigger = 0 }: DashboardStatsProps) {
+  const utils = trpc.useUtils();
   const { data: stats, isLoading } = trpc.cases.stats.useQuery();
+
+  // Invalidate and refetch when refreshTrigger changes
+  React.useEffect(() => {
+    if (refreshTrigger > 0) {
+      utils.cases.stats.invalidate();
+    }
+  }, [refreshTrigger, utils]);
 
   if (isLoading) {
     return (

@@ -86,8 +86,8 @@ export default function AdminDashboard() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6" key={`overview-${refreshTrigger}`}>
-            <DashboardStats key={`stats-${refreshTrigger}`} />
-            <TrendChart key={`trend-${refreshTrigger}`} />
+            <DashboardStats refreshTrigger={refreshTrigger} key={`stats-${refreshTrigger}`} />
+            <TrendChart refreshTrigger={refreshTrigger} key={`trend-${refreshTrigger}`} />
           </TabsContent>
 
           <TabsContent value="data" className="space-y-6">
@@ -95,11 +95,11 @@ export default function AdminDashboard() {
           </TabsContent>
 
           <TabsContent value="analytics" className="space-y-6" key={`analytics-${refreshTrigger}`}>
-            <TrendChart key={`trend-analytics-${refreshTrigger}`} />
+            <TrendChart refreshTrigger={refreshTrigger} key={`trend-analytics-${refreshTrigger}`} />
           </TabsContent>
 
           <TabsContent value="prediction" className="space-y-6" key={`prediction-${refreshTrigger}`}>
-            <PredictionAnalytics refreshTrigger={refreshTrigger} />
+            <PredictionAnalytics refreshTrigger={refreshTrigger} key={`prediction-${refreshTrigger}`} />
           </TabsContent>
         </Tabs>
 

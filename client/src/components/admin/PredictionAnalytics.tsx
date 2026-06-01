@@ -3,6 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { AlertTriangle, TrendingUp, MapPin, Zap, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { getRegencyName } from "@/data/regency-names";
 
 interface AnalysisData {
   total_cases: number;
@@ -60,13 +61,19 @@ export default function PredictionAnalytics({ refreshTrigger = 0 }: PredictionAn
   const frequentItemsData = Object.entries(analysisData?.frequent_items || {})
     .filter(([item]: [string, any]) => item.startsWith("District_")) // Only show districts
     .slice(0, 8)
-    .map(([item, count]: [string, any]) => ({
-      name: item.replace("District_", ""),
-      value: typeof count === 'number' ? count : 0,
-    }));
+    .map(([item, count]: [string, any]) => {
+      const regencyId = parseInt(item.replace("District_", ""));
+      return {
+        name: getRegencyName(regencyId),
+        value: typeof count === 'number' ? count : 0,
+      };
+    });
   
   // Sort by count descending
   frequentItemsData.sort((a, b) => b.value - a.value);
+  
+  // Ensure frequentItemsData is an array
+  const frequentItemsArray = Array.isArray(frequentItemsData) ? frequentItemsData : [];
 
   const clusterData = Object.entries(analysisData?.clustering?.cluster_distribution || {})
     .map(([cluster, count]: [string, any], idx: number) => ({
