@@ -199,3 +199,20 @@
 - [x] Real-time color update when new cases added
 - [x] Test choropleth rendering and interactions
 - [x] Create checkpoint
+
+
+## Phase 23: Perbaikan Map dan Fitur Admin
+
+### Prioritas Tinggi
+- [ ] Perbaiki GeoJSON boundaries sesuai batas kecamatan akurat
+- [x] Tambah tombol kembali ke halaman utama di MapView
+- [ ] Implementasi filter tanggal di dashboard trends
+
+### Prioritas Sedang
+- [ ] Tambah search/filter kasus di CaseTable
+- [ ] Tambah tombol export data ke CSV
+- [ ] Tambah kolom status verifikasi kasus
+
+### Prioritas Rendah
+- [ ] Tambah notifikasi real-time untuk kasus baru
+- [ ] Tambah riwayat perubahan kasus (audit log)

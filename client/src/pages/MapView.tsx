@@ -15,6 +15,7 @@ import {
   Users,
   Zap,
   Download,
+  ArrowLeft,
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 import { HeatmapLayer } from "@/components/HeatmapLayer";
@@ -22,6 +23,7 @@ import ChoroplethLayer from "@/components/ChoroplethLayer";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { usePolling } from "@/hooks/usePolling";
+import { Link } from "wouter";
 
 interface CaseMarker {
   id: number;
@@ -198,6 +200,18 @@ export default function MapViewPage() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
+          <div className="flex items-center gap-4 mb-4">
+            <Link href="/">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Kembali ke Beranda
+              </Button>
+            </Link>
+          </div>
           <h1 className="text-4xl font-bold text-slate-900 mb-2">
             DBD Jepara Surveillance Map
           </h1>
