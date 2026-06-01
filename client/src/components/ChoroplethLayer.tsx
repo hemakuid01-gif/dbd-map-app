@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { JEPARA_REGENCIES_GEOJSON } from "@/data/jepara-geojson";
 
 interface CaseCount {
   regencyId: number;
@@ -25,66 +26,60 @@ export default function ChoroplethLayer({
   caseCounts,
   onRegencyClick,
 }: ChoroplethLayerProps) {
-  const dataLayerRef = useRef<any>(null);
   const polygonsRef = useRef<Map<number, any>>(new Map());
 
   useEffect(() => {
     if (!map) return;
 
-    // Load GeoJSON
-    fetch("/jepara-regencies.geojson")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((geojson) => {
-        // Create case count map for quick lookup
-        const countMap = new Map(caseCounts.map((c) => [c.regencyId, c.count]));
+    // Use imported GeoJSON data
+    const geojson = JEPARA_REGENCIES_GEOJSON;
 
-        // Add each feature as a polygon
-        geojson.features.forEach((feature: any) => {
-          const regencyId = feature.properties.regencyId;
-          const regencyName = feature.properties.name;
-          const caseCount = countMap.get(regencyId) || 0;
-          const color = getColorByCount(caseCount);
+    try {
+      // Create case count map for quick lookup
+      const countMap = new Map(caseCounts.map((c) => [c.regencyId, c.count]));
 
-          // Create polygon
-          const polygon = new (window as any).google.maps.Polygon({
-            paths: feature.geometry.coordinates[0].map((coord: number[]) => ({
-              lat: coord[1],
-              lng: coord[0],
-            })),
-            fillColor: color,
-            fillOpacity: 0.6,
-            strokeColor: "#333",
-            strokeWeight: 2,
-            map: map,
-          });
+      // Add each feature as a polygon
+      geojson.features.forEach((feature: any) => {
+        const regencyId = feature.properties.regencyId;
+        const regencyName = feature.properties.name;
+        const caseCount = countMap.get(regencyId) || 0;
+        const color = getColorByCount(caseCount);
 
-          // Add hover effect
-          polygon.addListener("mouseover", () => {
-            polygon.setOptions({ fillOpacity: 0.8 });
-            // Show tooltip (you can enhance this with a custom info window)
-            console.log(
-              `${regencyName}: ${caseCount} cases`
-            );
-          });
-
-          polygon.addListener("mouseout", () => {
-            polygon.setOptions({ fillOpacity: 0.6 });
-          });
-
-          // Add click handler
-          polygon.addListener("click", () => {
-            if (onRegencyClick) {
-              onRegencyClick(regencyId, regencyName);
-            }
-          });
-
-          polygonsRef.current.set(regencyId, polygon);
+        // Create polygon
+        const polygon = new (window as any).google.maps.Polygon({
+          paths: feature.geometry.coordinates[0].map((coord: number[]) => ({
+            lat: coord[1],
+            lng: coord[0],
+          })),
+          fillColor: color,
+          fillOpacity: 0.6,
+          strokeColor: "#333",
+          strokeWeight: 2,
+          map: map,
         });
-      })
-      .catch((error) => console.error("Error loading GeoJSON:", error));
+
+        // Add hover effect
+        polygon.addListener("mouseover", () => {
+          polygon.setOptions({ fillOpacity: 0.8 });
+          console.log(`${regencyName}: ${caseCount} cases`);
+        });
+
+        polygon.addListener("mouseout", () => {
+          polygon.setOptions({ fillOpacity: 0.6 });
+        });
+
+        // Add click handler
+        polygon.addListener("click", () => {
+          if (onRegencyClick) {
+            onRegencyClick(regencyId, regencyName);
+          }
+        });
+
+        polygonsRef.current.set(regencyId, polygon);
+      });
+    } catch (error) {
+      console.error("Error rendering GeoJSON:", error);
+    }
 
     return () => {
       // Cleanup polygons
