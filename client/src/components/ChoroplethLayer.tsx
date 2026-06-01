@@ -33,7 +33,10 @@ export default function ChoroplethLayer({
 
     // Load GeoJSON
     fetch("/jepara-regencies.geojson")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((geojson) => {
         // Create case count map for quick lookup
         const countMap = new Map(caseCounts.map((c) => [c.regencyId, c.count]));

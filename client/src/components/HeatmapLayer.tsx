@@ -22,91 +22,92 @@ interface HeatmapLayerProps {
 }
 
 export function HeatmapLayer({ map, cases, isLoading }: HeatmapLayerProps) {
-  const heatmapRef = useRef<any>(null);
+  const markersRef = useRef<any[]>([]);
   const [isVisible, setIsVisible] = useState(true);
   const [radius, setRadius] = useState([25]);
   const [opacity, setOpacity] = useState([0.7]);
 
-  // Convert cases to heatmap data points
-  const getHeatmapData = () => {
-    if (!window.google?.maps?.visualization) return [];
-
-    return cases
-      .filter((c) => c.latitude && c.longitude)
-      .flatMap((caseData) => {
-        const lat = typeof caseData.latitude === 'string' ? parseFloat(caseData.latitude) : caseData.latitude;
-        const lng = typeof caseData.longitude === 'string' ? parseFloat(caseData.longitude) : caseData.longitude;
-        
-        if (isNaN(lat) || isNaN(lng)) return [];
-        
-        // Create multiple points based on case count for better density visualization
-        const pointCount = Math.min(Math.ceil(caseData.casesCount / 5), 10);
-        const points: any[] = [];
-
-        for (let i = 0; i < pointCount; i++) {
-          // Add slight random offset to avoid exact overlapping
-          const offsetLat = (Math.random() - 0.5) * 0.01;
-          const offsetLng = (Math.random() - 0.5) * 0.01;
-
-          points.push(
-            new window.google.maps.LatLng(
-              lat + offsetLat,
-              lng + offsetLng
-            )
-          );
-        }
-        return points;
-      });
+  // Get color based on case count
+  const getColorByCount = (count: number): string => {
+    if (count <= 1) return "#00FF00"; // Green
+    if (count <= 5) return "#FFFF00"; // Yellow
+    if (count <= 10) return "#FFA500"; // Orange
+    return "#FF0000"; // Red
   };
 
-  // Initialize or update heatmap
-  useEffect(() => {
-    if (!map || !window.google?.maps?.visualization) return;
+  // Create weighted markers instead of heatmap
+  const createWeightedMarkers = () => {
+    if (!map || !cases) return;
 
-    const heatmapData = getHeatmapData();
+    // Clear existing markers
+    markersRef.current.forEach((marker) => marker.setMap(null));
+    markersRef.current = [];
 
-    if (!heatmapRef.current) {
-      // Create new heatmap
-      heatmapRef.current = new window.google.maps.visualization.HeatmapLayer({
-        data: heatmapData,
-        map: map,
-        radius: radius[0],
-        opacity: opacity[0],
-        gradient: [
-          "rgba(0, 255, 0, 0)",
-          "rgba(0, 255, 0, 1)",
-          "rgba(255, 255, 0, 1)",
-          "rgba(255, 165, 0, 1)",
-          "rgba(255, 0, 0, 1)",
-        ],
+    cases.forEach((caseData) => {
+      const lat = typeof caseData.latitude === "string" ? parseFloat(caseData.latitude) : caseData.latitude;
+      const lng = typeof caseData.longitude === "string" ? parseFloat(caseData.longitude) : caseData.longitude;
+
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      const position = { lat, lng };
+      const count = caseData.casesCount || 1;
+      const color = getColorByCount(count);
+
+      // Create circle marker with size based on case count
+      const circleMarker = new (window as any).google.maps.Circle({
+        center: position,
+        radius: Math.min(radius[0] * (count / 10), 500), // Scale radius by case count
+        fillColor: color,
+        fillOpacity: opacity[0],
+        strokeColor: "#333",
+        strokeWeight: 1,
+        map: isVisible ? map : null,
       });
-    } else if (heatmapRef.current && heatmapRef.current.setData) {
-      // Update existing heatmap data
-      heatmapRef.current.setData(heatmapData);
-    }
 
-    // Apply visibility
-    if (heatmapRef.current && heatmapRef.current.setMap) {
-      heatmapRef.current.setMap(isVisible ? map : null);
-    }
+      // Add info window on click
+      const infoWindow = new (window as any).google.maps.InfoWindow({
+        content: `
+          <div style="padding: 8px; font-size: 12px;">
+            <strong>Cases: ${count}</strong><br/>
+            Deaths: ${caseData.deathsCount || 0}<br/>
+            Severity: ${caseData.severity}
+          </div>
+        `,
+      });
+
+      circleMarker.addListener("click", () => {
+        infoWindow.open(map, circleMarker);
+      });
+
+      markersRef.current.push(circleMarker);
+    });
+  };
+
+  // Initialize markers
+  useEffect(() => {
+    if (!map || !cases) return;
+    createWeightedMarkers();
   }, [map, cases, isVisible]);
 
   // Update radius and opacity
   useEffect(() => {
-    if (heatmapRef.current && heatmapRef.current.setOptions) {
-      heatmapRef.current.setOptions({
-        radius: radius[0],
-        opacity: opacity[0],
-      });
-    }
-  }, [radius, opacity]);
+    markersRef.current.forEach((marker, index) => {
+      if (marker && marker.setOptions) {
+        const count = cases[index]?.casesCount || 1;
+        marker.setOptions({
+          radius: Math.min(radius[0] * (count / 10), 500),
+          fillOpacity: opacity[0],
+        });
+      }
+    });
+  }, [radius, opacity, cases]);
 
   return (
     <Card className="absolute bottom-6 left-6 p-4 bg-white border-0 shadow-lg z-10 w-72">
       <div className="space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-slate-900">Heatmap Layer</h3>
+          <h3 className="font-semibold text-slate-900">Density Layer</h3>
           <Button
             variant="ghost"
             size="sm"
@@ -121,75 +122,55 @@ export function HeatmapLayer({ map, cases, isLoading }: HeatmapLayerProps) {
           </Button>
         </div>
 
-        {isVisible && (
-          <>
-            {/* Radius Control */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">
-                Radius: {radius[0]}px
-              </label>
-              <Slider
-                value={radius}
-                onValueChange={setRadius}
-                min={5}
-                max={50}
-                step={1}
-                className="w-full"
-              />
-            </div>
+        {/* Radius Slider */}
+        <div>
+          <label className="text-xs font-medium text-slate-600 mb-2 block">
+            Radius: {radius[0]}px
+          </label>
+          <Slider
+            value={radius}
+            onValueChange={setRadius}
+            min={5}
+            max={50}
+            step={1}
+            className="w-full"
+          />
+        </div>
 
-            {/* Opacity Control */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">
-                Opacity: {Math.round(opacity[0] * 100)}%
-              </label>
-              <Slider
-                value={[opacity[0] * 100]}
-                onValueChange={(val) => setOpacity([val[0] / 100])}
-                min={0}
-                max={100}
-                step={5}
-                className="w-full"
-              />
-            </div>
+        {/* Opacity Slider */}
+        <div>
+          <label className="text-xs font-medium text-slate-600 mb-2 block">
+            Opacity: {Math.round(opacity[0] * 100)}%
+          </label>
+          <Slider
+            value={opacity}
+            onValueChange={setOpacity}
+            min={0}
+            max={1}
+            step={0.1}
+            className="w-full"
+          />
+        </div>
 
-            {/* Legend */}
-            <div className="pt-2 border-t border-slate-200">
-              <p className="text-xs font-medium text-slate-600 mb-2">
-                Case Density
-              </p>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green-500" />
-                  <span className="text-xs text-slate-600">Low</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                  <span className="text-xs text-slate-600">Medium</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-orange-500" />
-                  <span className="text-xs text-slate-600">High</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-600" />
-                  <span className="text-xs text-slate-600">Critical</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Status */}
-            {isLoading && (
-              <p className="text-xs text-slate-500 text-center">
-                Updating heatmap...
-              </p>
-            )}
-            <p className="text-xs text-slate-500 text-center">
-              {cases.filter((c) => c.latitude && c.longitude).length} cases
-              visualized
-            </p>
-          </>
-        )}
+        {/* Legend */}
+        <div className="text-xs space-y-1">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-green-500" />
+            <span>1 case</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-yellow-500" />
+            <span>2-5 cases</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-orange-500" />
+            <span>6-10 cases</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-red-500" />
+            <span>10+ cases</span>
+          </div>
+        </div>
       </div>
     </Card>
   );
