@@ -64,7 +64,7 @@ export default function PredictionAnalytics({ refreshTrigger = 0 }: PredictionAn
     .map(([item, count]: [string, any]) => {
       const regencyId = parseInt(item.replace("District_", ""));
       return {
-        name: getRegencyName(regencyId),
+        name: getRegencyName(regencyId), // Just the name, no "REGENCY_" prefix
         value: typeof count === 'number' ? count : 0,
       };
     });
@@ -76,25 +76,34 @@ export default function PredictionAnalytics({ refreshTrigger = 0 }: PredictionAn
   const frequentItemsArray = Array.isArray(frequentItemsData) ? frequentItemsData : [];
 
   const clusterData = Object.entries(analysisData?.clustering?.cluster_distribution || {})
-    .map(([cluster, count]: [string, any], idx: number) => ({
-      name: ["Critical", "High", "Medium", "Low", "Very Low"][idx] || `Cluster ${cluster}`,
-      value: typeof count === 'number' ? count : 0,
-      fill: ["#dc2626", "#f97316", "#eab308", "#84cc16", "#22c55e"][idx] || "#666",
-    }));
+    .map(([cluster, count]: [string, any], idx: number) => {
+      // Skip "Very Low" cluster (index 4)
+      if (idx === 4) return null;
+      return {
+        name: ["Critical", "High", "Medium", "Low"][idx] || `Cluster ${cluster}`,
+        value: typeof count === 'number' ? count : 0,
+        fill: ["#dc2626", "#f97316", "#eab308", "#84cc16"][idx] || "#666",
+      };
+    })
+    .filter((item): item is any => item !== null); // Remove null entries
 
   const riskLevels = [
     { level: "Critical Risk", color: "bg-red-500", icon: AlertTriangle, count: clusterData[0]?.value || 0 },
     { level: "High Risk", color: "bg-orange-500", icon: TrendingUp, count: clusterData[1]?.value || 0 },
     { level: "Medium Risk", color: "bg-yellow-500", icon: MapPin, count: clusterData[2]?.value || 0 },
+    { level: "Low Risk", color: "bg-green-500", icon: Zap, count: clusterData[3]?.value || 0 },
   ];
+  
+  // Filter to only show first 4 risk levels (excluding Very Low)
+  const displayedRiskLevels = riskLevels.slice(0, 4);
 
   const totalAffectedDistricts = analysisData?.total_districts || Object.keys(analysisData?.district_distribution || {}).length || 0;
 
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {riskLevels.map((risk: any, idx: number) => {
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {displayedRiskLevels.map((risk: any, idx: number) => {
           const Icon = risk.icon;
           return (
             <Card key={idx} className="p-4">
