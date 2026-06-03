@@ -225,3 +225,11 @@
 - [x] Fix test cases untuk weeklyTrend dengan input parameter
 - [x] All 33 tests passing
 - [x] Dev server running without errors
+
+## Phase 25: Bug Fix - GeoJSON Coordinate Validation
+- [x] Fix InvalidValueError di ChoroplethLayer (lat/lng not a number)
+- [x] Add proper MultiPolygon/Polygon geometry handling
+- [x] Add parseFloat() conversion untuk coordinates
+- [x] Add validation untuk NaN coordinates
+- [x] Add error handling per feature
+- [x] Verify all tests still passing

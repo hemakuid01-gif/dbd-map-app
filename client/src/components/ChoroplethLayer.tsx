@@ -45,37 +45,75 @@ export default function ChoroplethLayer({
         const caseCount = countMap.get(regencyId) || 0;
         const color = getColorByCount(caseCount);
 
-        // Create polygon
-        const polygon = new (window as any).google.maps.Polygon({
-          paths: feature.geometry.coordinates[0].map((coord: number[]) => ({
-            lat: coord[1],
-            lng: coord[0],
-          })),
-          fillColor: color,
-          fillOpacity: 0.6,
-          strokeColor: "#333",
-          strokeWeight: 2,
-          map: map,
-        });
+        try {
+          // Handle MultiPolygon geometry
+          const coordinates = feature.geometry.coordinates;
+          let paths: any[] = [];
 
-        // Add hover effect
-        polygon.addListener("mouseover", () => {
-          polygon.setOptions({ fillOpacity: 0.8 });
-          console.log(`${regencyName}: ${caseCount} cases`);
-        });
-
-        polygon.addListener("mouseout", () => {
-          polygon.setOptions({ fillOpacity: 0.6 });
-        });
-
-        // Add click handler
-        polygon.addListener("click", () => {
-          if (onRegencyClick) {
-            onRegencyClick(regencyId, regencyName);
+          if (feature.geometry.type === "MultiPolygon") {
+            // For MultiPolygon, take the first polygon (largest area)
+            if (coordinates.length > 0 && coordinates[0].length > 0) {
+              paths = coordinates[0][0].map((coord: number[]) => {
+                const lat = parseFloat(String(coord[1]));
+                const lng = parseFloat(String(coord[0]));
+                if (isNaN(lat) || isNaN(lng)) {
+                  console.warn(`Invalid coordinates for ${regencyName}: [${coord[0]}, ${coord[1]}]`);
+                  return null;
+                }
+                return { lat, lng };
+              }).filter((p: any) => p !== null);
+            }
+          } else if (feature.geometry.type === "Polygon") {
+            // For Polygon, use the outer ring
+            if (coordinates.length > 0) {
+              paths = coordinates[0].map((coord: number[]) => {
+                const lat = parseFloat(String(coord[1]));
+                const lng = parseFloat(String(coord[0]));
+                if (isNaN(lat) || isNaN(lng)) {
+                  console.warn(`Invalid coordinates for ${regencyName}: [${coord[0]}, ${coord[1]}]`);
+                  return null;
+                }
+                return { lat, lng };
+              }).filter((p: any) => p !== null);
+            }
           }
-        });
 
-        polygonsRef.current.set(regencyId, polygon);
+          if (paths.length === 0) {
+            console.warn(`No valid paths for ${regencyName}`);
+            return;
+          }
+
+          // Create polygon
+          const polygon = new (window as any).google.maps.Polygon({
+            paths: paths,
+            fillColor: color,
+            fillOpacity: 0.6,
+            strokeColor: "#333",
+            strokeWeight: 2,
+            map: map,
+          });
+
+          // Add hover effect
+          polygon.addListener("mouseover", () => {
+            polygon.setOptions({ fillOpacity: 0.8 });
+            console.log(`${regencyName}: ${caseCount} cases`);
+          });
+
+          polygon.addListener("mouseout", () => {
+            polygon.setOptions({ fillOpacity: 0.6 });
+          });
+
+          // Add click handler
+          polygon.addListener("click", () => {
+            if (onRegencyClick) {
+              onRegencyClick(regencyId, regencyName);
+            }
+          });
+
+          polygonsRef.current.set(regencyId, polygon);
+        } catch (featureError) {
+          console.error(`Error processing feature ${regencyName}:`, featureError);
+        }
       });
     } catch (error) {
       console.error("Error rendering GeoJSON:", error);
