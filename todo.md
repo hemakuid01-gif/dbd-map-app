@@ -228,6 +228,13 @@
 - [x] Update cases.updateVerification mutation untuk log audit trail
 - [x] All 33 tests passing
 
+## Phase 27: Fix Choropleth MultiPolygon Rendering
+- [x] Identify issue: ChoroplethLayer hanya render polygon pertama dari MultiPolygon
+- [x] Fix ChoroplethLayer untuk render SEMUA polygons dalam MultiPolygon
+- [x] Update polygonsRef untuk store array of polygons per regency
+- [x] Update color update logic untuk apply ke semua polygons
+- [x] Dev server running tanpa errors
+
 ## Phase 24: Final Fixes & Improvements
 - [x] Fix GeoJSON boundaries dengan 14 kecamatan akurat dari HDX-BPS-2020
 - [x] Update database seed untuk 16 kecamatan Jepara

@@ -26,7 +26,7 @@ export default function ChoroplethLayer({
   caseCounts,
   onRegencyClick,
 }: ChoroplethLayerProps) {
-  const polygonsRef = useRef<Map<number, any>>(new Map());
+  const polygonsRef = useRef<Map<number, any[]>>(new Map());
 
   useEffect(() => {
     if (!map) return;
@@ -46,27 +46,67 @@ export default function ChoroplethLayer({
         const color = getColorByCount(caseCount);
 
         try {
-          // Handle MultiPolygon geometry
-          const coordinates = feature.geometry.coordinates;
-          let paths: any[] = [];
+          const polygonsForRegency: any[] = [];
 
+          // Handle MultiPolygon geometry
           if (feature.geometry.type === "MultiPolygon") {
-            // For MultiPolygon, take the first polygon (largest area)
-            if (coordinates.length > 0 && coordinates[0].length > 0) {
-              paths = coordinates[0][0].map((coord: number[]) => {
+            const coordinates = feature.geometry.coordinates;
+            
+            // Render ALL polygons in the MultiPolygon
+            coordinates.forEach((polygon: any, polygonIndex: number) => {
+              if (polygon.length === 0) return;
+              
+              // Get the outer ring (first ring in the polygon)
+              const ring = polygon[0];
+              const paths = ring.map((coord: number[]) => {
                 const lat = parseFloat(String(coord[1]));
                 const lng = parseFloat(String(coord[0]));
                 if (isNaN(lat) || isNaN(lng)) {
-                  console.warn(`Invalid coordinates for ${regencyName}: [${coord[0]}, ${coord[1]}]`);
+                  console.warn(`Invalid coordinates for ${regencyName} polygon ${polygonIndex}: [${coord[0]}, ${coord[1]}]`);
                   return null;
                 }
                 return { lat, lng };
               }).filter((p: any) => p !== null);
-            }
+
+              if (paths.length === 0) {
+                console.warn(`No valid paths for ${regencyName} polygon ${polygonIndex}`);
+                return;
+              }
+
+              // Create polygon for this part
+              const polygonObj = new (window as any).google.maps.Polygon({
+                paths: paths,
+                fillColor: color,
+                fillOpacity: 0.6,
+                strokeColor: "#333",
+                strokeWeight: 2,
+                map: map,
+              });
+
+              // Add hover effect
+              polygonObj.addListener("mouseover", () => {
+                polygonObj.setOptions({ fillOpacity: 0.8 });
+              });
+
+              polygonObj.addListener("mouseout", () => {
+                polygonObj.setOptions({ fillOpacity: 0.6 });
+              });
+
+              // Add click handler
+              polygonObj.addListener("click", () => {
+                if (onRegencyClick) {
+                  onRegencyClick(regencyId, regencyName);
+                }
+              });
+
+              polygonsForRegency.push(polygonObj);
+            });
           } else if (feature.geometry.type === "Polygon") {
             // For Polygon, use the outer ring
+            const coordinates = feature.geometry.coordinates;
             if (coordinates.length > 0) {
-              paths = coordinates[0].map((coord: number[]) => {
+              const ring = coordinates[0];
+              const paths = ring.map((coord: number[]) => {
                 const lat = parseFloat(String(coord[1]));
                 const lng = parseFloat(String(coord[0]));
                 if (isNaN(lat) || isNaN(lng)) {
@@ -75,42 +115,44 @@ export default function ChoroplethLayer({
                 }
                 return { lat, lng };
               }).filter((p: any) => p !== null);
+
+              if (paths.length > 0) {
+                const polygonObj = new (window as any).google.maps.Polygon({
+                  paths: paths,
+                  fillColor: color,
+                  fillOpacity: 0.6,
+                  strokeColor: "#333",
+                  strokeWeight: 2,
+                  map: map,
+                });
+
+                // Add hover effect
+                polygonObj.addListener("mouseover", () => {
+                  polygonObj.setOptions({ fillOpacity: 0.8 });
+                });
+
+                polygonObj.addListener("mouseout", () => {
+                  polygonObj.setOptions({ fillOpacity: 0.6 });
+                });
+
+                // Add click handler
+                polygonObj.addListener("click", () => {
+                  if (onRegencyClick) {
+                    onRegencyClick(regencyId, regencyName);
+                  }
+                });
+
+                polygonsForRegency.push(polygonObj);
+              }
             }
           }
 
-          if (paths.length === 0) {
-            console.warn(`No valid paths for ${regencyName}`);
+          if (polygonsForRegency.length === 0) {
+            console.warn(`No valid polygons for ${regencyName}`);
             return;
           }
 
-          // Create polygon
-          const polygon = new (window as any).google.maps.Polygon({
-            paths: paths,
-            fillColor: color,
-            fillOpacity: 0.6,
-            strokeColor: "#333",
-            strokeWeight: 2,
-            map: map,
-          });
-
-          // Add hover effect
-          polygon.addListener("mouseover", () => {
-            polygon.setOptions({ fillOpacity: 0.8 });
-            console.log(`${regencyName}: ${caseCount} cases`);
-          });
-
-          polygon.addListener("mouseout", () => {
-            polygon.setOptions({ fillOpacity: 0.6 });
-          });
-
-          // Add click handler
-          polygon.addListener("click", () => {
-            if (onRegencyClick) {
-              onRegencyClick(regencyId, regencyName);
-            }
-          });
-
-          polygonsRef.current.set(regencyId, polygon);
+          polygonsRef.current.set(regencyId, polygonsForRegency);
         } catch (featureError) {
           console.error(`Error processing feature ${regencyName}:`, featureError);
         }
@@ -121,8 +163,10 @@ export default function ChoroplethLayer({
 
     return () => {
       // Cleanup polygons
-      polygonsRef.current.forEach((polygon) => {
-        polygon.setMap(null);
+      polygonsRef.current.forEach((polygons) => {
+        polygons.forEach((polygon) => {
+          polygon.setMap(null);
+        });
       });
       polygonsRef.current.clear();
     };
@@ -132,10 +176,12 @@ export default function ChoroplethLayer({
   useEffect(() => {
     const countMap = new Map(caseCounts.map((c) => [c.regencyId, c.count]));
 
-    polygonsRef.current.forEach((polygon, regencyId) => {
+    polygonsRef.current.forEach((polygons, regencyId) => {
       const count = countMap.get(regencyId) || 0;
       const color = getColorByCount(count);
-      polygon.setOptions({ fillColor: color });
+      polygons.forEach((polygon) => {
+        polygon.setOptions({ fillColor: color });
+      });
     });
   }, [caseCounts]);
 
