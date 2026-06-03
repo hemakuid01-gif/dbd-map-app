@@ -214,8 +214,19 @@
 - [x] Tambah kolom status verifikasi kasus
 
 ### Prioritas Rendah
-- [ ] Tambah notifikasi real-time untuk kasus baru
-- [ ] Tambah riwayat perubahan kasus (audit log)
+- [x] Tambah notifikasi real-time untuk kasus baru
+- [x] Tambah riwayat perubahan kasus (audit log)
+
+## Phase 26: Real-time Notifications & Audit Logging
+- [x] Create NotificationCenter component dengan polling setiap 30 detik
+- [x] Integrate NotificationCenter ke DashboardLayout header (mobile & desktop)
+- [x] Create db-audit.ts untuk handle audit log writes
+- [x] Add getDBDCaseById helper di db.ts
+- [x] Update cases.create mutation untuk log audit trail
+- [x] Update cases.update mutation untuk log audit trail
+- [x] Update cases.delete mutation untuk log audit trail
+- [x] Update cases.updateVerification mutation untuk log audit trail
+- [x] All 33 tests passing
 
 ## Phase 24: Final Fixes & Improvements
 - [x] Fix GeoJSON boundaries dengan 14 kecamatan akurat dari HDX-BPS-2020

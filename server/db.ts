@@ -242,6 +242,27 @@ export async function getWeeklyTrend(options?: { days?: number; startDate?: Date
 }
 
 /**
+ * Get a single DBD case by ID
+ */
+export async function getDBDCaseById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  try {
+    const result = await db
+      .select()
+      .from(dbdCases)
+      .where(eq(dbdCases.id, id))
+      .limit(1);
+
+    return result.length > 0 ? result[0] : null;
+  } catch (error) {
+    console.error("Error fetching DBD case:", error);
+    return null;
+  }
+}
+
+/**
  * Create a new DBD case
  */
 export async function createDBDCase(caseData: InsertDBDCase) {

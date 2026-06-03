@@ -9,6 +9,7 @@ import {
   getWeeklyTrend,
   getProvinces,
   getRegenciesByProvince,
+  getDBDCaseById,
 } from "./db";
 
 export const appRouter = router({
@@ -82,7 +83,23 @@ export const appRouter = router({
           throw new Error("Only admins can create cases");
         }
         const { createDBDCase } = await import("./db");
-        return createDBDCase(input);
+        const { logCaseCreated } = await import("./db-audit");
+        
+        const result = await createDBDCase(input);
+        
+        // Log to audit trail
+        if (result && ctx.user?.id) {
+          const caseId = (result as any).insertId;
+          if (caseId) {
+            await logCaseCreated(
+              Number(caseId),
+              ctx.user.id,
+              input
+            );
+          }
+        }
+        
+        return result;
       }),
 
     update: protectedProcedure
@@ -101,8 +118,25 @@ export const appRouter = router({
           throw new Error("Only admins can update cases");
         }
         const { updateDBDCase } = await import("./db");
+        const { logCaseUpdated } = await import("./db-audit");
         const { id, ...updates } = input;
-        return updateDBDCase(id, updates);
+        
+        // Get previous data for audit
+        const previousData = await getDBDCaseById(id);
+        
+        const result = await updateDBDCase(id, updates);
+        
+        // Log to audit trail
+        if (previousData && ctx.user?.id) {
+          await logCaseUpdated(
+            id,
+            ctx.user.id,
+            previousData,
+            updates
+          );
+        }
+        
+        return result;
       }),
 
     delete: protectedProcedure
@@ -112,7 +146,23 @@ export const appRouter = router({
           throw new Error("Only admins can delete cases");
         }
         const { deleteDBDCase } = await import("./db");
-        return deleteDBDCase(input);
+        const { logCaseDeleted } = await import("./db-audit");
+        
+        // Get case data before deletion for audit
+        const caseData = await getDBDCaseById(input);
+        
+        const result = await deleteDBDCase(input);
+        
+        // Log to audit trail
+        if (caseData && ctx.user?.id) {
+          await logCaseDeleted(
+            input,
+            ctx.user.id,
+            caseData
+          );
+        }
+        
+        return result;
       }),
 
     updateVerification: protectedProcedure
@@ -126,8 +176,25 @@ export const appRouter = router({
         if (ctx.user?.role !== "admin") {
           throw new Error("Only admins can update verification status");
         }
+        const { logCaseVerified } = await import("./db-audit");
+        
+        // Get previous data for audit
+        const previousData = await getDBDCaseById(input.id);
         const { updateDBDCase } = await import("./db");
-        return updateDBDCase(input.id, { isVerified: input.isVerified });
+        
+        const result = await updateDBDCase(input.id, { isVerified: input.isVerified });
+        
+        // Log to audit trail
+        if (previousData && ctx.user?.id) {
+          await logCaseVerified(
+            input.id,
+            ctx.user.id,
+            input.isVerified,
+            previousData
+          );
+        }
+        
+        return result;
       }),
 
     importBulk: protectedProcedure
