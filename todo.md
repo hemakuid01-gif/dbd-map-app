@@ -235,6 +235,16 @@
 - [x] Update color update logic untuk apply ke semua polygons
 - [x] Dev server running tanpa errors
 
+## Phase 28: Complete Choropleth Coverage dengan 16 Kecamatan
+- [x] Identifikasi kecamatan yang hilang: Kembang dan Pakis Aji
+- [x] Download village-level GeoJSON dari GitHub (HDX-BPS-2020)
+- [x] Aggregate village polygons ke district-level untuk 16 kecamatan
+- [x] Generate GeoJSON lengkap dengan 16 kecamatan
+- [x] Update database seed: hapus Batang & Ngembalrejo, tambah Kembang & Pakis Aji
+- [x] Update GeoJSON file di project
+- [x] All 33 tests passing
+- [x] Choropleth sekarang cover seluruh area kabupaten Jepara
+
 ## Phase 24: Final Fixes & Improvements
 - [x] Fix GeoJSON boundaries dengan 14 kecamatan akurat dari HDX-BPS-2020
 - [x] Update database seed untuk 16 kecamatan Jepara

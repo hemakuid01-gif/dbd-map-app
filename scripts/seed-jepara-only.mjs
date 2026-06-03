@@ -13,14 +13,14 @@ const JEPARA_REGENCIES = [
   { id: 3, name: 'Welahan', code: 'JEP03' },
   { id: 4, name: 'Keling', code: 'JEP04' },
   { id: 5, name: 'Donorojo', code: 'JEP05' },
-  { id: 6, name: 'Batang', code: 'JEP06' },
+  { id: 6, name: 'Pakis Aji', code: 'JEP06' },
   { id: 7, name: 'Tahunan', code: 'JEP07' },
   { id: 8, name: 'Nalumsari', code: 'JEP08' },
   { id: 9, name: 'Jepara', code: 'JEP09' },
   { id: 10, name: 'Karimunjawa', code: 'JEP10' },
   { id: 11, name: 'Kedung', code: 'JEP11' },
   { id: 12, name: 'Mlonggo', code: 'JEP12' },
-  { id: 13, name: 'Ngembalrejo', code: 'JEP13' },
+  { id: 13, name: 'Kembang', code: 'JEP13' },
   { id: 14, name: 'Bangsri', code: 'JEP14' },
   { id: 15, name: 'Batealit', code: 'JEP15' },
   { id: 16, name: 'Kalinyamatan', code: 'JEP16' },
@@ -45,8 +45,8 @@ async function seedJeparaData() {
       [JEPARA_PROVINCE_ID, 'Jepara', JEPARA_PROVINCE_CODE, -6.8667, 110.6667]
     );
 
-    // Insert 13 kecamatan
-    console.log('🏘️  Inserting 13 kecamatan Jepara...');
+    // Insert 16 kecamatan
+    console.log('🏘️  Inserting 16 kecamatan Jepara...');
     for (const regency of JEPARA_REGENCIES) {
       await connection.execute(
         'INSERT INTO regencies (id, name, code, provinceId, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?)',
