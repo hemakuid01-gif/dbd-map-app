@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { JEPARA_REGENCIES_GEOJSON } from "@/data/jepara-geojson";
+import { jeparaGeoJSON } from "@/data/jepara-geojson";
 
 interface CaseCount {
   regencyId: number;
@@ -32,7 +32,7 @@ export default function ChoroplethLayer({
     if (!map) return;
 
     // Use imported GeoJSON data
-    const geojson = JEPARA_REGENCIES_GEOJSON;
+    const geojson = jeparaGeoJSON;
 
     try {
       // Create case count map for quick lookup

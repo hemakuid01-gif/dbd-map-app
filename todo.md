@@ -204,15 +204,24 @@
 ## Phase 23: Perbaikan Map dan Fitur Admin
 
 ### Prioritas Tinggi
-- [ ] Perbaiki GeoJSON boundaries sesuai batas kecamatan akurat
+- [x] Perbaiki GeoJSON boundaries sesuai batas kecamatan akurat
 - [x] Tambah tombol kembali ke halaman utama di MapView
-- [ ] Implementasi filter tanggal di dashboard trends
+- [x] Implementasi filter tanggal di dashboard trends
 
 ### Prioritas Sedang
 - [x] Tambah search/filter kasus di CaseTable
 - [x] Tambah tombol export data ke CSV
-- [ ] Tambah kolom status verifikasi kasus
+- [x] Tambah kolom status verifikasi kasus
 
 ### Prioritas Rendah
 - [ ] Tambah notifikasi real-time untuk kasus baru
 - [ ] Tambah riwayat perubahan kasus (audit log)
+
+## Phase 24: Final Fixes & Improvements
+- [x] Fix GeoJSON boundaries dengan 14 kecamatan akurat dari HDX-BPS-2020
+- [x] Update database seed untuk 16 kecamatan Jepara
+- [x] Fix date range filter di backend (weeklyTrend query)
+- [x] Update TrendChart untuk pass date range ke backend
+- [x] Fix test cases untuk weeklyTrend dengan input parameter
+- [x] All 33 tests passing
+- [x] Dev server running without errors

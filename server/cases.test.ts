@@ -158,7 +158,15 @@ describe("DBD Cases API", () => {
   describe("cases.weeklyTrend", () => {
     it("should return weekly trend data", async () => {
       const caller = appRouter.createCaller(createContext(null));
-      const result = await caller.cases.weeklyTrend();
+      const result = await caller.cases.weeklyTrend({});
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it("should filter by date range", async () => {
+      const caller = appRouter.createCaller(createContext(null));
+      const startDate = new Date(2023, 0, 1); // Jan 1, 2023
+      const endDate = new Date(2023, 11, 31); // Dec 31, 2023
+      const result = await caller.cases.weeklyTrend({ startDate, endDate });
       expect(Array.isArray(result)).toBe(true);
     });
   });

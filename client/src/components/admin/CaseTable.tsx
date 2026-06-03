@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Trash2, Download, ChevronUp, ChevronDown, Search, X } from "lucide-react";
+import { Trash2, Download, ChevronUp, ChevronDown, Search, X, Check, Clock } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -38,6 +38,23 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
       toast.error(error.message || "Gagal menghapus kasus");
     },
   });
+
+  const updateVerificationMutation = trpc.cases.updateVerification.useMutation({
+    onSuccess: () => {
+      toast.success("Status verifikasi berhasil diperbarui");
+      refetch();
+    },
+    onError: (error) => {
+      toast.error(error.message || "Gagal memperbarui status verifikasi");
+    },
+  });
+
+  const handleToggleVerification = async (id: number, currentStatus: boolean) => {
+    await updateVerificationMutation.mutateAsync({
+      id,
+      isVerified: !currentStatus,
+    });
+  };
 
   // Filter cases based on search query
   const filteredCases = useMemo(() => {
@@ -103,7 +120,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
 
   const handleExport = () => {
     const csv = [
-      ["Tanggal", "Provinsi", "Kecamatan", "Kasus", "Kematian", "Severity"],
+      ["Tanggal", "Provinsi", "Kecamatan", "Kasus", "Kematian", "Severity", "Status Verifikasi"],
       ...filteredCases.map((c: any) => [
         new Date(c.reportDate).toLocaleDateString("id-ID"),
         c.provinceName || "N/A",
@@ -111,6 +128,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
         c.casesCount,
         c.deathsCount,
         c.severity,
+        c.isVerified ? "Terverifikasi" : "Menunggu",
       ]),
     ]
       .map((row) => row.map((cell) => `"${cell}"`).join(","))
@@ -249,6 +267,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
                       <SortIcon field="severity" />
                     </div>
                   </TableHead>
+                  <TableHead>Status Verifikasi</TableHead>
                   <TableHead>Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -263,6 +282,24 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(caseItem.severity)}`}>
                         {caseItem.severity}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        onClick={() => handleToggleVerification(caseItem.id, caseItem.isVerified)}
+                        variant="ghost"
+                        size="sm"
+                        className={caseItem.isVerified ? "text-green-600 hover:text-green-700 hover:bg-green-50" : "text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50"}
+                        title={caseItem.isVerified ? "Klik untuk batalkan verifikasi" : "Klik untuk verifikasi"}
+                      >
+                        {caseItem.isVerified ? (
+                          <Check className="w-4 h-4" />
+                        ) : (
+                          <Clock className="w-4 h-4" />
+                        )}
+                      </Button>
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {caseItem.isVerified ? "Terverifikasi" : "Menunggu"}
                       </span>
                     </TableCell>
                     <TableCell>

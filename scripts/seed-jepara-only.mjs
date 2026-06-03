@@ -21,6 +21,9 @@ const JEPARA_REGENCIES = [
   { id: 11, name: 'Kedung', code: 'JEP11' },
   { id: 12, name: 'Mlonggo', code: 'JEP12' },
   { id: 13, name: 'Ngembalrejo', code: 'JEP13' },
+  { id: 14, name: 'Bangsri', code: 'JEP14' },
+  { id: 15, name: 'Batealit', code: 'JEP15' },
+  { id: 16, name: 'Kalinyamatan', code: 'JEP16' },
 ];
 
 async function seedJeparaData() {

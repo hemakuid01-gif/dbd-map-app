@@ -204,11 +204,24 @@ export async function getDBDStats() {
 /**
  * Get weekly trend data
  */
-export async function getWeeklyTrend(days: number = 30) {
+export async function getWeeklyTrend(options?: { days?: number; startDate?: Date; endDate?: Date }) {
   const db = await getDb();
   if (!db) return [];
 
   try {
+    let whereClause = "";
+    
+    if (options?.startDate && options?.endDate) {
+      // Use date range if provided
+      const start = new Date(options.startDate).toISOString().split('T')[0];
+      const end = new Date(options.endDate).toISOString().split('T')[0];
+      whereClause = `WHERE reportDate >= '${start}' AND reportDate <= '${end}'`;
+    } else {
+      // Default to last N days
+      const days = options?.days ?? 30;
+      whereClause = `WHERE reportDate >= DATE_SUB(NOW(), INTERVAL ${days} DAY)`;
+    }
+
     // Use raw SQL to handle MySQL strict mode GROUP BY - changed to daily for better responsiveness
     const result = await db.execute(sql.raw(`
       SELECT 
@@ -216,7 +229,7 @@ export async function getWeeklyTrend(days: number = 30) {
         SUM(casesCount) as totalCases,
         SUM(deathsCount) as totalDeaths
       FROM dbd_cases
-      WHERE reportDate >= DATE_SUB(NOW(), INTERVAL ${days} DAY)
+      ${whereClause}
       GROUP BY DATE_FORMAT(reportDate, '%Y-%m-%d')
       ORDER BY DATE_FORMAT(reportDate, '%Y-%m-%d') ASC
     `)) as any;

@@ -39,7 +39,15 @@ export const appRouter = router({
 
     stats: publicProcedure.query(() => getDBDStats()),
 
-    weeklyTrend: publicProcedure.query(() => getWeeklyTrend()),
+    weeklyTrend: publicProcedure
+      .input(
+        z.object({
+          days: z.number().optional(),
+          startDate: z.date().optional(),
+          endDate: z.date().optional(),
+        })
+      )
+      .query(({ input }) => getWeeklyTrend(input)),
 
     create: protectedProcedure
       .input(
@@ -105,6 +113,21 @@ export const appRouter = router({
         }
         const { deleteDBDCase } = await import("./db");
         return deleteDBDCase(input);
+      }),
+
+    updateVerification: protectedProcedure
+      .input(
+        z.object({
+          id: z.number(),
+          isVerified: z.boolean(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") {
+          throw new Error("Only admins can update verification status");
+        }
+        const { updateDBDCase } = await import("./db");
+        return updateDBDCase(input.id, { isVerified: input.isVerified });
       }),
 
     importBulk: protectedProcedure
