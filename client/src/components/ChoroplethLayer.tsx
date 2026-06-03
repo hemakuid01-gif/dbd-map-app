@@ -52,13 +52,28 @@ export default function ChoroplethLayer({
           if (feature.geometry.type === "MultiPolygon") {
             const coordinates = feature.geometry.coordinates;
             
+            // Validate coordinates is an array
+            if (!Array.isArray(coordinates)) {
+              console.warn(`Invalid coordinates for ${regencyName}: not an array`);
+              return;
+            }
+
             // Render ALL polygons in the MultiPolygon
             coordinates.forEach((polygon: any, polygonIndex: number) => {
-              if (polygon.length === 0) return;
+              if (!Array.isArray(polygon) || polygon.length === 0) return;
               
               // Get the outer ring (first ring in the polygon)
               const ring = polygon[0];
+              
+              if (!Array.isArray(ring) || ring.length === 0) {
+                console.warn(`No valid ring for ${regencyName} polygon ${polygonIndex}`);
+                return;
+              }
+
               const paths = ring.map((coord: number[]) => {
+                if (!Array.isArray(coord) || coord.length < 2) {
+                  return null;
+                }
                 const lat = parseFloat(String(coord[1]));
                 const lng = parseFloat(String(coord[0]));
                 if (isNaN(lat) || isNaN(lng)) {
@@ -104,46 +119,59 @@ export default function ChoroplethLayer({
           } else if (feature.geometry.type === "Polygon") {
             // For Polygon, use the outer ring
             const coordinates = feature.geometry.coordinates;
-            if (coordinates.length > 0) {
-              const ring = coordinates[0];
-              const paths = ring.map((coord: number[]) => {
-                const lat = parseFloat(String(coord[1]));
-                const lng = parseFloat(String(coord[0]));
-                if (isNaN(lat) || isNaN(lng)) {
-                  console.warn(`Invalid coordinates for ${regencyName}: [${coord[0]}, ${coord[1]}]`);
-                  return null;
-                }
-                return { lat, lng };
-              }).filter((p: any) => p !== null);
+            
+            if (!Array.isArray(coordinates) || coordinates.length === 0) {
+              console.warn(`Invalid coordinates for ${regencyName}: not a valid polygon`);
+              return;
+            }
 
-              if (paths.length > 0) {
-                const polygonObj = new (window as any).google.maps.Polygon({
-                  paths: paths,
-                  fillColor: color,
-                  fillOpacity: 0.6,
-                  strokeColor: "#333",
-                  strokeWeight: 2,
-                  map: map,
-                });
+            const ring = coordinates[0];
+            
+            if (!Array.isArray(ring) || ring.length === 0) {
+              console.warn(`No valid ring for ${regencyName}`);
+              return;
+            }
 
-                // Add hover effect
-                polygonObj.addListener("mouseover", () => {
-                  polygonObj.setOptions({ fillOpacity: 0.8 });
-                });
-
-                polygonObj.addListener("mouseout", () => {
-                  polygonObj.setOptions({ fillOpacity: 0.6 });
-                });
-
-                // Add click handler
-                polygonObj.addListener("click", () => {
-                  if (onRegencyClick) {
-                    onRegencyClick(regencyId, regencyName);
-                  }
-                });
-
-                polygonsForRegency.push(polygonObj);
+            const paths = ring.map((coord: number[]) => {
+              if (!Array.isArray(coord) || coord.length < 2) {
+                return null;
               }
+              const lat = parseFloat(String(coord[1]));
+              const lng = parseFloat(String(coord[0]));
+              if (isNaN(lat) || isNaN(lng)) {
+                console.warn(`Invalid coordinates for ${regencyName}: [${coord[0]}, ${coord[1]}]`);
+                return null;
+              }
+              return { lat, lng };
+            }).filter((p: any) => p !== null);
+
+            if (paths.length > 0) {
+              const polygonObj = new (window as any).google.maps.Polygon({
+                paths: paths,
+                fillColor: color,
+                fillOpacity: 0.6,
+                strokeColor: "#333",
+                strokeWeight: 2,
+                map: map,
+              });
+
+              // Add hover effect
+              polygonObj.addListener("mouseover", () => {
+                polygonObj.setOptions({ fillOpacity: 0.8 });
+              });
+
+              polygonObj.addListener("mouseout", () => {
+                polygonObj.setOptions({ fillOpacity: 0.6 });
+              });
+
+              // Add click handler
+              polygonObj.addListener("click", () => {
+                if (onRegencyClick) {
+                  onRegencyClick(regencyId, regencyName);
+                }
+              });
+
+              polygonsForRegency.push(polygonObj);
             }
           }
 
