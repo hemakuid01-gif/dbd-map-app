@@ -271,3 +271,13 @@
 - [x] Verify import procedure tidak reset data existing
 - [x] All 33 tests passing
 - [x] Sinkronisasi data tanpa reset pasien existing
+
+## Phase 31: Fix Regency Dropdown & Frequent Items Analysis
+- [x] Identifikasi masalah: dropdown masih punya Batang & Ngembalrejo (data lama)
+- [x] Trace root cause: database masih punya data lama dari seeding sebelumnya
+- [x] Create quick-seed.mjs untuk update database dengan 16 kecamatan baru + koordinat akurat
+- [x] Run quick-seed dan clear old regencies dari database
+- [x] Restart dev server setelah database seed
+- [x] Verify all 33 tests passing
+- [ ] Verify dropdown dropdown sudah update dengan 16 kecamatan baru (tanpa Batang & Ngembalrejo)
+- [ ] Fix Frequent Items Analysis (Apriori) untuk gunakan nama regency dari regency-data.ts
