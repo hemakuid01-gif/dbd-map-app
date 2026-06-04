@@ -261,3 +261,13 @@
 - [x] Add validation untuk NaN coordinates
 - [x] Add error handling per feature
 - [x] Verify all tests still passing
+
+## Phase 30: Comprehensive Data Sync & Audit
+- [x] Audit admin dashboard untuk data yang masih lama (Batang, Ngembalrejo)
+- [x] Fix GeoJSON structure (nested coordinates issue)
+- [x] Generate regency-data.ts dengan 16 kecamatan + latitude & longitude
+- [x] Update regency-names.ts untuk use regency-data.ts
+- [x] Verify import/export file sudah include latitude & longitude
+- [x] Verify import procedure tidak reset data existing
+- [x] All 33 tests passing
+- [x] Sinkronisasi data tanpa reset pasien existing

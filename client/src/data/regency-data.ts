@@ -1,0 +1,18 @@
+export const REGENCY_DATA: Record<number, { name: string; latitude: number; longitude: number }> = {
+  1: { name: "Mayong", latitude: -6.7114, longitude: 110.7689 },
+  2: { name: "Pecangaan", latitude: -6.695, longitude: 110.7025 },
+  3: { name: "Welahan", latitude: -6.7664, longitude: 110.712 },
+  4: { name: "Keling", latitude: -6.5124, longitude: 110.8734 },
+  5: { name: "Donorojo", latitude: -6.4482, longitude: 110.9155 },
+  6: { name: "Pakis Aji", latitude: -6.5814, longitude: 110.7558 },
+  7: { name: "Tahunan", latitude: -6.6221, longitude: 110.682 },
+  8: { name: "Nalumsari", latitude: -6.7346, longitude: 110.797 },
+  9: { name: "Jepara", latitude: -6.5813, longitude: 110.6701 },
+  10: { name: "Karimunjawa", latitude: -5.8236, longitude: 110.4431 },
+  11: { name: "Kedung", latitude: -6.6712, longitude: 110.6628 },
+  12: { name: "Mlonggo", latitude: -6.524, longitude: 110.7051 },
+  13: { name: "Kembang", latitude: -6.5087, longitude: 110.8107 },
+  14: { name: "Bangsri", latitude: -6.5289, longitude: 110.7697 },
+  15: { name: "Batealit", latitude: -6.636, longitude: 110.7558 },
+  16: { name: "Kalinyamatan", latitude: -6.7258, longitude: 110.7171 },
+};

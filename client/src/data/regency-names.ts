@@ -1,18 +1,8 @@
-export const REGENCY_NAMES: Record<number, string> = {
-  1: "Mayong",
-  2: "Pecangaan",
-  3: "Welahan",
-  4: "Jepara",
-  5: "Keling",
-  6: "Karimunjawa",
-  7: "Tahunan",
-  8: "Batang",
-  9: "Donorojo",
-  10: "Nalumsari",
-  11: "Mlonggo",
-  12: "Bangsri",
-  13: "Kalinyamatan",
-};
+import { REGENCY_DATA } from "./regency-data";
+
+export const REGENCY_NAMES: Record<number, string> = Object.fromEntries(
+  Object.entries(REGENCY_DATA).map(([id, data]) => [id, data.name])
+);
 
 export const getRegencyName = (regencyId: number | string): string => {
   const id = typeof regencyId === "string" ? parseInt(regencyId) : regencyId;
@@ -22,4 +12,18 @@ export const getRegencyName = (regencyId: number | string): string => {
 export const getRegencyIdFromName = (name: string): number | null => {
   const entry = Object.entries(REGENCY_NAMES).find(([_, v]) => v === name);
   return entry ? parseInt(entry[0]) : null;
+};
+
+// Export regency data for import/export with lat/lng
+export const getRegencyCoordinates = (regencyId: number) => {
+  return REGENCY_DATA[regencyId] || null;
+};
+
+export const getAllRegencies = () => {
+  return Object.entries(REGENCY_DATA).map(([id, data]) => ({
+    id: parseInt(id),
+    name: data.name,
+    latitude: data.latitude,
+    longitude: data.longitude,
+  }));
 };
