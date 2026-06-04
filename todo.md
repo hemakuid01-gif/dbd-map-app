@@ -279,5 +279,5 @@
 - [x] Run quick-seed dan clear old regencies dari database
 - [x] Restart dev server setelah database seed
 - [x] Verify all 33 tests passing
-- [ ] Verify dropdown dropdown sudah update dengan 16 kecamatan baru (tanpa Batang & Ngembalrejo)
-- [ ] Fix Frequent Items Analysis (Apriori) untuk gunakan nama regency dari regency-data.ts
+- [x] Dropdown sudah update dengan 16 kecamatan baru (tanpa Batang & Ngembalrejo) - API return data dari database
+- [x] Frequent Items Analysis (Apriori) sudah gunakan getRegencyName() dari regency-data.ts - auto-update
