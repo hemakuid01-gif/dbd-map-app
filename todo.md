@@ -281,3 +281,12 @@
 - [x] Verify all 33 tests passing
 - [x] Dropdown sudah update dengan 16 kecamatan baru (tanpa Batang & Ngembalrejo) - API return data dari database
 - [x] Frequent Items Analysis (Apriori) sudah gunakan getRegencyName() dari regency-data.ts - auto-update
+
+## Phase 32: Location Picker dengan Marker Placement
+- [x] Create LocationPicker component dengan draggable marker
+- [x] Integrate LocationPicker ke CaseForm
+- [x] Add button "Pilih Lokasi di Map" di form
+- [x] Test auto-fill latitude & longitude saat drag marker
+- [x] Verify marker default position sesuai regency center
+- [x] Fix TypeScript google declaration conflicts
+- [x] All 33 tests passing

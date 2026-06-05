@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, MapPin } from "lucide-react";
+import { LocationPicker } from "@/components/LocationPicker";
 
 interface CaseFormProps {
   onSuccess?: () => void;
@@ -26,11 +27,19 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   const [longitude, setLongitude] = useState("");
   const [description, setDescription] = useState("");
   const [reportDate, setReportDate] = useState(new Date().toISOString().split("T")[0]);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
 
   const { data: provinces } = trpc.provinces.list.useQuery();
   const { data: regencies } = trpc.provinces.regencies.useQuery(provinceId || 0, {
     enabled: !!provinceId,
   });
+
+  // Get selected regency for center coordinates
+  const selectedRegency = regencies?.find((r: any) => r.id === regencyId);
+  const regencyCenter = selectedRegency ? {
+    lat: parseFloat(selectedRegency.latitude),
+    lng: parseFloat(selectedRegency.longitude),
+  } : undefined;
 
   const createCaseMutation = trpc.cases.create.useMutation({
     onSuccess: async () => {
@@ -267,6 +276,25 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
           </div>
         </div>
 
+        {/* Location Picker Button */}
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowLocationPicker(true)}
+            disabled={!regencyId}
+            className="w-full flex items-center justify-center gap-2"
+          >
+            <MapPin className="w-4 h-4" />
+            Pilih Lokasi di Map
+          </Button>
+          {latitude && longitude && (
+            <p className="text-sm text-gray-600 mt-2">
+              Lokasi terpilih: {parseFloat(latitude).toFixed(4)}, {parseFloat(longitude).toFixed(4)}
+            </p>
+          )}
+        </div>
+
         {/* Description */}
         <div>
           <Label htmlFor="description" className="text-sm font-medium">
@@ -291,6 +319,20 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
           <p className="text-xs text-slate-500 self-center">* Required fields</p>
         </div>
       </form>
+
+      {/* Location Picker Modal */}
+      {showLocationPicker && (
+        <LocationPicker
+          initialLat={latitude ? parseFloat(latitude) : undefined}
+          initialLng={longitude ? parseFloat(longitude) : undefined}
+          regencyCenter={regencyCenter}
+          onLocationSelect={(lat, lng) => {
+            setLatitude(lat.toString());
+            setLongitude(lng.toString());
+          }}
+          onClose={() => setShowLocationPicker(false)}
+        />
+      )}
     </Card>
   );
 }
