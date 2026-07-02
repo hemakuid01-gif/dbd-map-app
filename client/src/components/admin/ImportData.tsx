@@ -36,13 +36,32 @@ export default function ImportData({ onImportSuccess }: { onImportSuccess?: () =
     const lines = text.split("\n").filter((line) => line.trim());
     if (lines.length === 0) return [];
 
-    const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+    // Parse headers - handle quoted values and normalize to lowercase
+    const headerLine = lines[0];
+    const headers = headerLine.split(",").map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ''));
     const data: any[] = [];
 
     for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(",").map((v) => v.trim());
-      const row: any = {};
+      const line = lines[i];
+      // Simple CSV parser that handles quoted values
+      const values: string[] = [];
+      let current = "";
+      let inQuotes = false;
 
+      for (let j = 0; j < line.length; j++) {
+        const char = line[j];
+        if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          values.push(current.trim().replace(/^"|"$/g, ''));
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      values.push(current.trim().replace(/^"|"$/g, ''));
+
+      const row: any = {};
       headers.forEach((header, index) => {
         row[header] = values[index] || "";
       });

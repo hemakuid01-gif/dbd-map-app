@@ -290,3 +290,11 @@
 - [x] Verify marker default position sesuai regency center
 - [x] Fix TypeScript google declaration conflicts
 - [x] All 33 tests passing
+
+## Phase 33: Fix Apriori Display & CSV Export/Import
+- [x] Fix Frequent Items Analysis (Apriori) - display nama kecamatan bukan "Regency NaN"
+- [x] Export CSV sudah include latitude & longitude (verified)
+- [x] Import CSV sudah handle latitude & longitude (verified)
+- [x] Improved parseCSV untuk handle quoted values dan case-insensitive headers
+- [x] All 33 tests passing
+- [x] Apriori display nama kecamatan dengan benar sekarang

@@ -357,17 +357,14 @@ export async function generateJeparaAnalysis() {
     const districtDist: Record<string, number> = {};
     cases.forEach((caseItem: any) => {
       if (caseItem.regencyId) {
-        // Map regencyId to regency name (simplified - would need actual regency lookup)
-        const regencyName = `REGENCY_${caseItem.regencyId}`;
-        districtDist[regencyName] = (districtDist[regencyName] || 0) + (caseItem.casesCount || 1);
+        // Use regencyId directly as key
+        const districtKey = `District_${caseItem.regencyId}`;
+        districtDist[districtKey] = (districtDist[districtKey] || 0) + (caseItem.casesCount || 1);
       }
     });
 
-    // Create frequent items - only districts, no months
-    const frequentItems: Record<string, number> = {};
-    Object.entries(districtDist).forEach(([district, count]) => {
-      frequentItems[`District_${district}`] = count;
-    });
+    // Create frequent items - use District_<regencyId> format
+    const frequentItems: Record<string, number> = districtDist;
 
     // Simple clustering simulation (divide into 5 clusters by case count)
     const clusterDist: Record<string, number> = { "0": 0, "1": 0, "2": 0, "3": 0, "4": 0 };
