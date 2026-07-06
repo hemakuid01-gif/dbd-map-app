@@ -121,7 +121,7 @@ export default function ImportData({ onImportSuccess }: { onImportSuccess?: () =
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-2">Import Case Data</h3>
           <p className="text-sm text-muted-foreground">
-            Upload a CSV or Excel file to bulk import case data. Required columns: regencyId, provinceId, latitude, longitude, casesCount, deathsCount, severity, reportDate
+            Upload a CSV or Excel file to bulk import case data. Required columns: regencyId, provinceId, latitude, longitude, casesCount, deathsCount, severity, reportDate. Optional columns: patientName, dateOfBirth, gender, identityNumber, address, travelHistory, description
           </p>
         </div>
 
@@ -216,9 +216,9 @@ export default function ImportData({ onImportSuccess }: { onImportSuccess?: () =
         <div className="pt-4 border-t border-muted">
           <p className="text-sm font-medium text-foreground mb-2">CSV Format Example:</p>
           <div className="bg-muted p-3 rounded text-xs font-mono overflow-x-auto">
-            <pre>{`regencyId,provinceId,latitude,longitude,casesCount,deathsCount,severity,reportDate
-9,9,-6.595259,110.670477,1,0,medium,2026-05-03
-8,9,-6.123456,110.456789,2,1,high,2026-05-04`}</pre>
+            <pre>{`regencyId,provinceId,latitude,longitude,casesCount,deathsCount,severity,reportDate,patientName,dateOfBirth,gender,identityNumber,address,travelHistory
+9,9,-6.595259,110.670477,1,0,medium,2026-05-03,John Doe,1990-05-15,male,1234567890123456,Jl. Merdeka No. 1,Jakarta,Traveled to Surabaya
+8,9,-6.123456,110.456789,2,1,high,2026-05-04,Jane Smith,1985-03-20,female,,Jl. Sudirman No. 5,Bandung,Visited Yogyakarta last week`}</pre>
           </div>
         </div>
       </div>

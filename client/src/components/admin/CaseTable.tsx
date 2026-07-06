@@ -120,18 +120,34 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
 
   const handleExport = () => {
     const csv = [
-      ["Tanggal", "Provinsi", "Kecamatan", "Kasus", "Kematian", "Severity", "Status Verifikasi"],
+      ["Tanggal", "Provinsi", "Kecamatan", "Nama Pasien", "Tanggal Lahir", "Jenis Kelamin", "Nomor Identitas", "Alamat", "Riwayat Perjalanan", "Kasus", "Kematian", "Severity", "Deskripsi", "Status Verifikasi", "Latitude", "Longitude"],
       ...filteredCases.map((c: any) => [
         new Date(c.reportDate).toLocaleDateString("id-ID"),
         c.provinceName || "N/A",
         c.regencyName || "N/A",
+        c.patientName || "",
+        c.dateOfBirth ? new Date(c.dateOfBirth).toLocaleDateString("id-ID") : "",
+        c.gender || "",
+        c.identityNumber || "",
+        c.address || "",
+        c.travelHistory || "",
         c.casesCount,
         c.deathsCount,
         c.severity,
+        c.description || "",
         c.isVerified ? "Terverifikasi" : "Menunggu",
+        c.latitude,
+        c.longitude,
       ]),
     ]
-      .map((row) => row.map((cell) => `"${cell}"`).join(","))
+      .map((row) => row.map((cell) => {
+        // Escape quotes and wrap in quotes if contains comma or quote
+        const str = String(cell);
+        if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return `"${str}"`;
+      }).join(","))
       .join("\n");
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });

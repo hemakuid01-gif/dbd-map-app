@@ -298,3 +298,18 @@
 - [x] Improved parseCSV untuk handle quoted values dan case-insensitive headers
 - [x] All 33 tests passing
 - [x] Apriori display nama kecamatan dengan benar sekarang
+
+
+## Phase 34: Extended Patient Data Form
+- [x] Update database schema untuk tambah kolom pasien: dateOfBirth, gender, identityNumber, address, travelHistory
+- [x] Generate dan apply Drizzle migration untuk kolom baru
+- [x] Update CaseForm component dengan section terorganisir (patient info, case details, location, description)
+- [x] Add date picker untuk dateOfBirth
+- [x] Add gender select (Male/Female/Other)
+- [x] Add optional identity number field
+- [x] Add address textarea
+- [x] Add travel history textarea
+- [x] Update backend routers untuk accept data pasien baru
+- [x] Update CSV import/export untuk include kolom pasien
+- [x] All 33 tests passing
+- [x] Form validation dan submission working

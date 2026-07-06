@@ -74,6 +74,11 @@ export const appRouter = router({
           ),
           reportDate: z.date(),
           patientName: z.string().optional(),
+          dateOfBirth: z.date().optional(),
+          gender: z.enum(["male", "female", "other"]).optional(),
+          identityNumber: z.string().optional(),
+          address: z.string().optional(),
+          travelHistory: z.string().optional(),
           description: z.string().optional(),
           reportedBy: z.number(),
         })
@@ -210,6 +215,11 @@ export const appRouter = router({
             severity: z.string().transform(v => v.toLowerCase()),
             reportdate: z.string().or(z.date()),
             patientname: z.string().optional(),
+            dateofbirth: z.string().optional(),
+            gender: z.string().optional(),
+            identitynumber: z.string().optional(),
+            address: z.string().optional(),
+            travelhistory: z.string().optional(),
             description: z.string().optional(),
           })
         )
@@ -225,6 +235,7 @@ export const appRouter = router({
           try {
             const row = input[i];
             const reportDate = typeof row.reportdate === 'string' ? new Date(row.reportdate) : row.reportdate;
+            const dateOfBirth = row.dateofbirth ? new Date(row.dateofbirth) : undefined;
             
             await createDBDCase({
               regencyId: row.regencyid,
@@ -236,6 +247,11 @@ export const appRouter = router({
               severity: row.severity as any,
               reportDate,
               patientName: row.patientname,
+              dateOfBirth,
+              gender: row.gender as any,
+              identityNumber: row.identitynumber,
+              address: row.address,
+              travelHistory: row.travelhistory,
               description: row.description,
               reportedBy: ctx.user!.id,
             });
