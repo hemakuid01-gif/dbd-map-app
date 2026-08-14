@@ -200,6 +200,17 @@ describe("admin.users", () => {
     await expect(caller.admin.users.delete({ userId: 1 })).rejects.toThrow("required permission");
   });
 
+  it("should reject non-admin users from paginating or exporting managed accounts", async () => {
+    const caller = appRouter.createCaller(createUserContext().ctx);
+    await expect(caller.admin.users.page({ limit: 10, offset: 0 })).rejects.toThrow("required permission");
+    await expect(caller.admin.users.export({ status: "approved" })).rejects.toThrow("required permission");
+  });
+
+  it("should reject non-admin users from paginating pending registrations", async () => {
+    const caller = appRouter.createCaller(createUserContext().ctx);
+    await expect(caller.auth.pendingAccounts({ limit: 10, offset: 0 })).rejects.toThrow("required permission");
+  });
+
   it("should prevent an admin from deleting their own account", async () => {
     const caller = appRouter.createCaller(createAdminContext().ctx);
     await expect(caller.admin.users.delete({ userId: 1 })).rejects.toThrow("cannot delete your own account");

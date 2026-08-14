@@ -147,6 +147,78 @@ export async function getUsersForAdmin() {
   }).from(users).orderBy(desc(users.createdAt));
 }
 
+type AccountType = "puskesmas" | "rs_fasyankes" | "dinkes_operator";
+type AccountListInput = {
+  isApproved: boolean;
+  limit: number;
+  offset: number;
+  search?: string;
+  accountType?: AccountType;
+};
+
+function buildAccountListWhere(input: Pick<AccountListInput, "isApproved" | "search" | "accountType">) {
+  const conditions = [eq(users.isApproved, input.isApproved)];
+  if (input.accountType) conditions.push(eq(users.accountType, input.accountType));
+  const search = input.search?.trim();
+  if (search) {
+    const pattern = `%${search}%`;
+    conditions.push(or(like(users.name, pattern), like(users.email, pattern))!);
+  }
+  return and(...conditions);
+}
+
+const accountSelect = {
+  id: users.id,
+  openId: users.openId,
+  name: users.name,
+  email: users.email,
+  role: users.role,
+  accountType: users.accountType,
+  isApproved: users.isApproved,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+  lastSignedIn: users.lastSignedIn,
+};
+
+export async function getUsersForAdminPaginated(input: AccountListInput) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+
+  const whereClause = buildAccountListWhere(input);
+  const [items, countRows] = await Promise.all([
+    db.select(accountSelect).from(users).where(whereClause).orderBy(desc(users.createdAt)).limit(input.limit).offset(input.offset),
+    db.select({ total: sql<number>`count(*)` }).from(users).where(whereClause),
+  ]);
+
+  return { items, total: Number(countRows[0]?.total ?? 0) };
+}
+
+export async function getUsersForAdminExport(input: Pick<AccountListInput, "isApproved" | "search" | "accountType">) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select(accountSelect).from(users).where(buildAccountListWhere(input)).orderBy(desc(users.createdAt));
+}
+
+function csvCell(value: string | number | boolean | Date | null | undefined) {
+  const text = value instanceof Date ? value.toISOString() : String(value ?? "");
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+export function createAccountCsv(rows: Awaited<ReturnType<typeof getUsersForAdminExport>>) {
+  const header = ["ID", "Nama/Instansi", "Email", "Kategori Akun", "Role", "Status", "Tanggal Daftar", "Login Terakhir"];
+  const lines = rows.map((row) => [
+    row.id,
+    row.name,
+    row.email,
+    row.accountType,
+    row.role,
+    row.isApproved ? "Disetujui" : "Menunggu Persetujuan",
+    row.createdAt,
+    row.lastSignedIn,
+  ].map(csvCell).join(","));
+  return [header.map(csvCell).join(","), ...lines].join("\n");
+}
+
 export async function updateUserRole(userId: number, role: "user" | "admin") {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

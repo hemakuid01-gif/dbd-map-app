@@ -15,6 +15,9 @@ import {
   getOrCreateFasyankes,
   getDBDCaseById,
   getUsersForAdmin,
+  getUsersForAdminPaginated,
+  getUsersForAdminExport,
+  createAccountCsv,
   updateUserRole,
   updateManagedUser,
   deleteManagedUser,
@@ -201,6 +204,15 @@ export const appRouter = router({
       const pending = await db.select().from(users).where(eq(users.isApproved, false));
       return pending;
     }),
+
+    pendingAccounts: adminProcedure
+      .input(z.object({
+        limit: z.number().int().min(1).max(100).default(10),
+        offset: z.number().int().min(0).default(0),
+        search: z.string().trim().max(100).optional(),
+        accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]).optional(),
+      }))
+      .query(({ input }) => getUsersForAdminPaginated({ ...input, isApproved: false })),
 
     setApproval: adminProcedure
       .input(
@@ -594,6 +606,29 @@ export const appRouter = router({
 
     users: router({
       list: adminProcedure.query(() => getUsersForAdmin()),
+      page: adminProcedure
+        .input(z.object({
+          limit: z.number().int().min(1).max(100).default(10),
+          offset: z.number().int().min(0).default(0),
+          search: z.string().trim().max(100).optional(),
+          accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]).optional(),
+        }))
+        .query(({ input }) => getUsersForAdminPaginated({ ...input, isApproved: true })),
+      export: adminProcedure
+        .input(z.object({
+          status: z.enum(["approved", "pending"]),
+          search: z.string().trim().max(100).optional(),
+          accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]).optional(),
+        }))
+        .query(async ({ input }) => {
+          const isApproved = input.status === "approved";
+          const rows = await getUsersForAdminExport({ isApproved, search: input.search, accountType: input.accountType });
+          return {
+            filename: `akun-${input.status}-${new Date().toISOString().slice(0, 10)}.csv`,
+            csv: createAccountCsv(rows),
+            total: rows.length,
+          };
+        }),
       updateRole: adminProcedure
         .input(z.object({
           userId: z.number().int().positive(),

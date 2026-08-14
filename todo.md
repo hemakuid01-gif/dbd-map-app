@@ -5094,3 +5094,11 @@
 - [x] Add edit and delete controls for managed accounts
 - [x] Verify tests, permissions, and production build
 - [x] Save an account-management checkpoint
+
+## Phase 658: Account Pagination and Export
+- [x] Add server-side pagination for active and pending account lists
+- [x] Add protected CSV export contracts for approved and pending accounts
+- [x] Add pagination controls to Account Approvals and User Management
+- [x] Add CSV export controls for both account workspaces
+- [x] Verify pagination, export permission boundaries, tests, and production build
+- [x] Save a scalable account-management checkpoint
