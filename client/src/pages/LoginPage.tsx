@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { ShieldAlert, ArrowRight, Lock, Mail, UserPlus, Building2 } from "lucide-react";
 import { useLocation } from "wouter";
 
+type AccountType = "puskesmas" | "rs_fasyankes" | "dinkes_operator";
+
 export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [tab, setTab] = useState<"login" | "register">("login");
@@ -21,7 +23,7 @@ export default function LoginPage() {
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
-  const [regAccountType, setRegAccountType] = useState<"puskesmas" | "rs_fasyankes" | "dinkes_operator">("puskesmas");
+  const [regAccountType, setRegAccountType] = useState<AccountType>("puskesmas");
   const [isRegistering, setIsRegistering] = useState(false);
 
   const utils = trpc.useUtils();
@@ -64,10 +66,16 @@ export default function LoginPage() {
       return;
     }
     setIsLoading(true);
-    await localLoginMutation.mutateAsync({
-      email: email.trim(),
-      password: password.trim(),
-    });
+    try {
+      await localLoginMutation.mutateAsync({
+        email: email.trim(),
+        password: password.trim(),
+      });
+    } catch {
+      // The mutation onError callback already presents the user-facing message.
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -81,12 +89,18 @@ export default function LoginPage() {
       return;
     }
     setIsRegistering(true);
-    await registerMutation.mutateAsync({
-      name: regName.trim(),
-      email: regEmail.trim(),
-      password: regPassword.trim(),
-      accountType: regAccountType,
-    });
+    try {
+      await registerMutation.mutateAsync({
+        name: regName.trim(),
+        email: regEmail.trim(),
+        password: regPassword.trim(),
+        accountType: regAccountType,
+      });
+    } catch {
+      // The mutation onError callback already presents the user-facing message.
+    } finally {
+      setIsRegistering(false);
+    }
   };
 
   return (
@@ -183,7 +197,7 @@ export default function LoginPage() {
                   <select
                     id="regAccountType"
                     value={regAccountType}
-                    onChange={(e) => setRegAccountType(e.target.value as any)}
+                    onChange={(e) => setRegAccountType(e.target.value as AccountType)}
                     className="w-full h-9 rounded-md border border-slate-800 bg-slate-950 px-3 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
                   >
                     <option value="puskesmas">Puskesmas (Fasilitas Kesehatan Tingkat Pertama)</option>
