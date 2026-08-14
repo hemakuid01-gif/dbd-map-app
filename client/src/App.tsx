@@ -11,6 +11,7 @@ import ReportCasePage from "./pages/ReportCasePage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AccountApprovalsPage from "./pages/AccountApprovalsPage";
 import AdminActivityHistoryPage from "./pages/AdminActivityHistoryPage";
+import AdminAccountSettingsPage from "./pages/AdminAccountSettingsPage";
 import LoginPage from "./pages/LoginPage";
 
 function Router() {
@@ -23,6 +24,7 @@ function Router() {
       <Route path="/admin/users" component={AdminUsersPage} />
       <Route path="/admin/approvals" component={AccountApprovalsPage} />
       <Route path="/admin/activity" component={AdminActivityHistoryPage} />
+      <Route path="/admin/account" component={AdminAccountSettingsPage} />
       <Route path="/login" component={LoginPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

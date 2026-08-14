@@ -4,6 +4,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -22,8 +24,9 @@ import {
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
 import { trpc } from "@/lib/trpc";
-import { FilePlus2, History, House, LayoutDashboard, LogOut, PanelLeft, ShieldCheck, Users } from "lucide-react";
+import { ChevronDown, FilePlus2, History, House, LayoutDashboard, LogOut, PanelLeft, Settings, ShieldCheck, Users } from "lucide-react";
 import NotificationCenter from "./NotificationCenter";
+import AdminBreadcrumb from "./admin/AdminBreadcrumb";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -109,6 +112,34 @@ type DashboardLayoutContentProps = {
   setSidebarWidth: (width: number) => void;
 };
 
+type ProfileMenuContentProps = {
+  name?: string | null;
+  email?: string | null;
+  onOpenSettings: () => void;
+  onLogout: () => void;
+};
+
+function ProfileMenuContent({ name, email, onOpenSettings, onLogout }: ProfileMenuContentProps) {
+  return (
+    <>
+      <DropdownMenuLabel className="px-2 py-2 font-normal">
+        <p className="truncate text-sm font-medium">{name || "Admin Dinkes"}</p>
+        <p className="truncate text-xs text-muted-foreground">{email || "-"}</p>
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={onOpenSettings} className="cursor-pointer">
+        <Settings className="mr-2 h-4 w-4" />
+        <span>Pengaturan akun</span>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={onLogout} className="cursor-pointer text-destructive focus:text-destructive">
+        <LogOut className="mr-2 h-4 w-4" />
+        <span>Keluar</span>
+      </DropdownMenuItem>
+    </>
+  );
+}
+
 function DashboardLayoutContent({
   children,
   setSidebarWidth,
@@ -148,6 +179,7 @@ function DashboardLayoutContent({
   const visibleMenuItems = menuItems.filter(item => !item.adminOnly || user?.role === "admin");
   const activeMenuItem = visibleMenuItems.find(item => item.path === location);
   const isMobile = useIsMobile();
+  const openAccountSettings = () => setLocation("/admin/account");
 
   useEffect(() => {
     if (isCollapsed) {
@@ -262,14 +294,8 @@ function DashboardLayoutContent({
                   </div>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem
-                  onClick={logout}
-                  className="cursor-pointer text-destructive focus:text-destructive"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Sign out</span>
-                </DropdownMenuItem>
+              <DropdownMenuContent align="end" className="w-56">
+                <ProfileMenuContent name={user?.name} email={user?.email} onOpenSettings={openAccountSettings} onLogout={logout} />
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarFooter>
@@ -302,6 +328,7 @@ function DashboardLayoutContent({
                 <House className="h-4 w-4" /><span className="hidden sm:inline">Beranda</span>
               </Button>
               <NotificationCenter />
+              <HeaderProfileMenu name={user?.name} email={user?.email} compact onOpenSettings={openAccountSettings} onLogout={logout} />
             </div>
           </div>
         )}
@@ -311,10 +338,43 @@ function DashboardLayoutContent({
               <House className="h-4 w-4" /><span>Beranda</span>
             </Button>
             <NotificationCenter />
+            <HeaderProfileMenu name={user?.name} email={user?.email} onOpenSettings={openAccountSettings} onLogout={logout} />
           </div>
         )}
-        <main className="flex-1 p-4">{children}</main>
+        <main className="flex-1 space-y-3 p-4">
+          <AdminBreadcrumb />
+          {children}
+        </main>
       </SidebarInset>
     </>
+  );
+}
+
+function HeaderProfileMenu({
+  name,
+  email,
+  compact = false,
+  onOpenSettings,
+  onLogout,
+}: ProfileMenuContentProps & { compact?: boolean }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border bg-background px-1.5 pr-2 transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Buka menu profil"
+        >
+          <Avatar className="h-6 w-6 border">
+            <AvatarFallback className="bg-teal-100 text-[10px] font-semibold text-teal-800">{name?.charAt(0).toUpperCase() || "A"}</AvatarFallback>
+          </Avatar>
+          {!compact ? <span className="max-w-28 truncate text-sm font-medium">{name || "Admin"}</span> : null}
+          {!compact ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : null}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <ProfileMenuContent name={name} email={email} onOpenSettings={onOpenSettings} onLogout={onLogout} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

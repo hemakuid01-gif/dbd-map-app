@@ -5132,3 +5132,10 @@
 - [x] Add accessible Beranda navigation to admin application layout
 - [x] Verify navigation, typecheck, tests, and production build
 - [x] Save Home navigation checkpoint
+
+## Phase 663: Profile Header and Breadcrumbs
+- [x] Review existing admin layout, auth actions, and admin routes
+- [x] Add a header profile dropdown with account-settings access and logout action
+- [x] Add reusable route-aware breadcrumb navigation to every admin page
+- [x] Verify UI behavior, typecheck, tests, and production build
+- [x] Save checkpoint for profile navigation improvements
