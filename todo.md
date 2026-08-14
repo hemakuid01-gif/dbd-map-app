@@ -5064,3 +5064,9 @@
 - [x] Verify homepage and protected report route in browser; admin data-entry walkthrough remains auth-gated
 - [ ] Run final health check and production build after all edits
 - [ ] Save final checkpoint and deliver remediation summary
+
+## Phase 654: Admin Dinkes Login Recovery
+- [x] Diagnose existing local admin account hash and approval state
+- [x] Repair the local Admin Dinkes account credentials and approved state
+- [x] Verify successful Admin Dinkes login through the application
+- [x] Save a corrective checkpoint and share stable access instructions

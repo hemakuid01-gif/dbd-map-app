@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { ShieldAlert, UserCheck, Stethoscope, ArrowRight, Lock, Mail, UserPlus, Building2 } from "lucide-react";
+import { ShieldAlert, ArrowRight, Lock, Mail, UserPlus, Building2 } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function LoginPage() {
@@ -13,8 +13,8 @@ export default function LoginPage() {
   const [tab, setTab] = useState<"login" | "register">("login");
 
   // Login states
-  const [email, setEmail] = useState("admin.jepara@dinkes.go.id");
-  const [password, setPassword] = useState("jepara2026");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   // Register states
@@ -89,16 +89,6 @@ export default function LoginPage() {
     });
   };
 
-  const handleQuickLogin = (presetEmail: string, presetPass: string) => {
-    setEmail(presetEmail);
-    setPassword(presetPass);
-    setIsLoading(true);
-    localLoginMutation.mutate({
-      email: presetEmail,
-      password: presetPass,
-    });
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-950 via-slate-900 to-slate-950 flex items-center justify-center p-4">
       <div className="max-w-md w-full space-y-6">
@@ -135,7 +125,7 @@ export default function LoginPage() {
             </CardTitle>
             <CardDescription className="text-slate-400">
               {tab === "login"
-                ? "Pilih akun uji coba cepat atau masukkan kredensial resmi Anda."
+                ? "Masukkan kredensial resmi akun yang telah disetujui oleh Admin Dinkes."
                 : "Pilih jenis akun Anda. Akun baru memerlukan konfirmasi dari Admin Dinkes sebelum aktif."}
             </CardDescription>
           </CardHeader>
@@ -143,37 +133,6 @@ export default function LoginPage() {
           <CardContent className="space-y-4">
             {tab === "login" ? (
               <>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="outline"
-                    className="border-slate-700 bg-slate-800/60 hover:bg-teal-950/50 hover:border-teal-600 text-xs justify-start h-auto py-2.5 px-3 text-slate-200"
-                    onClick={() => handleQuickLogin("admin.jepara@dinkes.go.id", "jepara2026")}
-                  >
-                    <UserCheck className="w-4 h-4 mr-2 text-teal-400 shrink-0" />
-                    <div className="text-left truncate">
-                      <div className="font-semibold truncate">Admin Dinkes</div>
-                      <div className="text-[10px] text-slate-400 truncate">Akses penuh admin</div>
-                    </div>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="border-slate-700 bg-slate-800/60 hover:bg-teal-950/50 hover:border-teal-600 text-xs justify-start h-auto py-2.5 px-3 text-slate-200"
-                    onClick={() => handleQuickLogin("puskesmas.mayong@jeparakab.go.id", "jepara2026")}
-                  >
-                    <Stethoscope className="w-4 h-4 mr-2 text-blue-400 shrink-0" />
-                    <div className="text-left truncate">
-                      <div className="font-semibold truncate">Fasyankes/User</div>
-                      <div className="text-[10px] text-slate-400 truncate">Petugas Puskesmas</div>
-                    </div>
-                  </Button>
-                </div>
-
-                <div className="relative flex py-2 items-center">
-                  <div className="flex-grow border-t border-slate-800"></div>
-                  <span className="flex-shrink mx-4 text-xs text-slate-500 uppercase tracking-wider">Atau Kredensial</span>
-                  <div className="flex-grow border-t border-slate-800"></div>
-                </div>
-
                 <form onSubmit={handleLogin} className="space-y-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs font-medium text-slate-300">Email Instansi</Label>

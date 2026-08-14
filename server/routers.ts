@@ -37,9 +37,9 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
-        const { upsertUser, getUserByOpenId } = await import("./db");
+        const { getUserByOpenId } = await import("./db");
         const { sdk } = await import("./_core/sdk");
-        const { hashPassword, verifyPassword } = await import("./auth-crypto");
+        const { verifyPassword } = await import("./auth-crypto");
         const { checkRateLimit, recordLoginAttempt, logAuthAudit } = await import("./auth-security");
         const { getSessionCookieOptions } = await import("./_core/cookies");
         const { COOKIE_NAME } = await import("@shared/const");
@@ -54,33 +54,7 @@ export const appRouter = router({
         }
 
         const openId = `local_${emailLower.replace(/[^a-z0-9]/g, "_")}`;
-        let user = await getUserByOpenId(openId);
-
-        if (!user && emailLower === "admin.jepara@dinkes.go.id") {
-          const defaultHash = await hashPassword("jepara2026");
-          await upsertUser({
-            openId,
-            name: "Admin Dinkes Jepara",
-            email: emailLower,
-            passwordHash: defaultHash,
-            role: "admin",
-            loginMethod: "local",
-          });
-          user = await getUserByOpenId(openId);
-        }
-
-        if (!user && emailLower.includes("puskesmas")) {
-          const defaultHash = await hashPassword("jepara2026");
-          await upsertUser({
-            openId,
-            name: "Petugas Puskesmas Jepara",
-            email: emailLower,
-            passwordHash: defaultHash,
-            role: "user",
-            loginMethod: "local",
-          });
-          user = await getUserByOpenId(openId);
-        }
+        const user = await getUserByOpenId(openId);
 
         if (!user) {
           recordLoginAttempt(emailLower, false);
@@ -88,7 +62,7 @@ export const appRouter = router({
           throw new Error("Email tidak terdaftar dalam sistem.");
         }
 
-        if (!user.isApproved && user.role !== "admin") {
+        if (!user.isApproved) {
           await logAuthAudit(emailLower, "login_failed_pending_approval", ip);
           throw new Error("Akun Anda sedang menunggu konfirmasi/persetujuan dari Admin Dinkes.");
         }
