@@ -61,6 +61,18 @@ export const notifications = mysqlTable("notifications", {
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 
+export const authAudit = mysqlTable("auth_audit", {
+  id: int("id").autoincrement().primaryKey(),
+  email: varchar("email", { length: 320 }).notNull(),
+  action: varchar("action", { length: 64 }).notNull(), // login_success, login_failed, logout, password_reset, password_change
+  ipAddress: varchar("ipAddress", { length: 64 }),
+  details: text("details"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AuthAudit = typeof authAudit.$inferSelect;
+export type InsertAuthAudit = typeof authAudit.$inferInsert;
+
 /**
  * Indonesian provinces reference table.
  * Stores province name and geographic center coordinates.

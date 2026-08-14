@@ -40,15 +40,22 @@ export const appRouter = router({
         const { upsertUser, getUserByOpenId } = await import("./db");
         const { sdk } = await import("./_core/sdk");
         const { hashPassword, verifyPassword } = await import("./auth-crypto");
+        const { checkRateLimit, recordLoginAttempt, logAuthAudit } = await import("./auth-security");
         const { getSessionCookieOptions } = await import("./_core/cookies");
         const { COOKIE_NAME } = await import("@shared/const");
 
         const emailLower = input.email.toLowerCase().trim();
+        const ip = ctx.req.ip || "unknown";
+
+        const rate = checkRateLimit(emailLower);
+        if (!rate.allowed) {
+          await logAuthAudit(emailLower, "login_rate_limited", ip, `Locked for ${rate.retryAfterSeconds}s`);
+          throw new Error(`Terlalu banyak percobaan gagal. Coba lagi dalam ${rate.retryAfterSeconds} detik.`);
+        }
+
         const openId = `local_${emailLower.replace(/[^a-z0-9]/g, "_")}`;
-        
         let user = await getUserByOpenId(openId);
 
-        // Seed default admin if missing
         if (!user && emailLower === "admin.jepara@dinkes.go.id") {
           const defaultHash = await hashPassword("jepara2026");
           await upsertUser({
@@ -62,7 +69,6 @@ export const appRouter = router({
           user = await getUserByOpenId(openId);
         }
 
-        // Seed default puskesmas operator if missing
         if (!user && emailLower.includes("puskesmas")) {
           const defaultHash = await hashPassword("jepara2026");
           await upsertUser({
@@ -77,19 +83,24 @@ export const appRouter = router({
         }
 
         if (!user) {
-          throw new Error("Email tidak terdaftar. Hubungi administrator untuk pendaftaran akun.");
+          recordLoginAttempt(emailLower, false);
+          await logAuthAudit(emailLower, "login_failed_not_found", ip);
+          throw new Error("Email tidak terdaftar dalam sistem.");
         }
 
-        // Verify password hash
         const isValid = await verifyPassword(input.password, user.passwordHash);
         if (!isValid) {
-          throw new Error("Kata sandi salah. Silakan coba lagi.");
+          recordLoginAttempt(emailLower, false);
+          await logAuthAudit(emailLower, "login_failed_wrong_password", ip);
+          throw new Error("Kata sandi salah.");
         }
 
+        recordLoginAttempt(emailLower, true);
+        await logAuthAudit(emailLower, "login_success", ip);
 
         const sessionToken = await sdk.createSessionToken(openId, {
           name: user.name || "Operator",
-          expiresInMs: 30 * 24 * 60 * 60 * 1000, // 30 days
+          expiresInMs: 30 * 24 * 60 * 60 * 1000,
         });
 
         const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -99,6 +110,63 @@ export const appRouter = router({
         });
 
         return user;
+      }),
+
+    changePassword: adminProcedure
+      .input(
+        z.object({
+          currentPassword: z.string().min(1),
+          newPassword: z.string().min(6),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const { verifyPassword, hashPassword } = await import("./auth-crypto");
+        const { logAuthAudit } = await import("./auth-security");
+        const { getDb } = await import("./db");
+        const { users } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+
+        const currentUser = ctx.user;
+        const isValid = await verifyPassword(input.currentPassword, currentUser.passwordHash);
+        if (!isValid) {
+          await logAuthAudit(currentUser.email || currentUser.openId, "change_password_failed", ctx.req.ip);
+          throw new Error("Kata sandi saat ini salah");
+        }
+
+        const newHash = await hashPassword(input.newPassword);
+        const database = await getDb();
+        if (!database) throw new Error("Database tidak tersedia");
+
+        await database.update(users).set({ passwordHash: newHash }).where(eq(users.id, currentUser.id));
+        await logAuthAudit(currentUser.email || currentUser.openId, "change_password_success", ctx.req.ip);
+
+        return { success: true };
+      }),
+
+    adminResetPassword: adminProcedure
+      .input(
+        z.object({
+          userId: z.number(),
+          newPassword: z.string().min(6),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const { resetUserPasswordByAdmin, logAuthAudit } = await import("./auth-security");
+        const { getDb } = await import("./db");
+        const { users } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+
+        const database = await getDb();
+        if (!database) throw new Error("Database tidak tersedia");
+
+        const targetUser = (await database.select().from(users).where(eq(users.id, input.userId)).limit(1))[0];
+        if (!targetUser) throw new Error("Pengguna tidak ditemukan");
+
+        const success = await resetUserPasswordByAdmin(input.userId, input.newPassword);
+        if (!success) throw new Error("Gagal mereset kata sandi");
+
+        await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_reset_password", ctx.req.ip, `Target user: ${targetUser.email}`);
+        return { success: true };
       }),
   }),
 

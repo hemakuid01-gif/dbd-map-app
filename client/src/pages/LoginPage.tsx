@@ -12,8 +12,6 @@ export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("admin.jepara@dinkes.go.id");
   const [password, setPassword] = useState("jepara2026");
-  const [name, setName] = useState("Admin Dinkes Jepara");
-  const [role, setRole] = useState<"admin" | "user">("admin");
   const [isLoading, setIsLoading] = useState(false);
 
   const utils = trpc.useUtils();
@@ -36,26 +34,24 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) {
-      toast.error("Masukkan email terlebih dahulu");
+    if (!email.trim() || !password.trim()) {
+      toast.error("Masukkan email dan kata sandi");
       return;
     }
     setIsLoading(true);
     await localLoginMutation.mutateAsync({
       email: email.trim(),
-      password: password.trim() || "jepara2026",
+      password: password.trim(),
     });
   };
 
-  const handleQuickLogin = (presetEmail: string, presetName: string, presetRole: "admin" | "user") => {
+  const handleQuickLogin = (presetEmail: string, presetPass: string) => {
     setEmail(presetEmail);
-    setPassword("jepara2026");
-    setName(presetName);
-    setRole(presetRole);
+    setPassword(presetPass);
     setIsLoading(true);
     localLoginMutation.mutate({
       email: presetEmail,
-      password: "jepara2026",
+      password: presetPass,
     });
   };
 
@@ -74,16 +70,15 @@ export default function LoginPage() {
           <CardHeader className="space-y-1">
             <CardTitle className="text-xl">Masuk ke Sistem</CardTitle>
             <CardDescription className="text-slate-400">
-              Pilih akun cepat di bawah atau masukkan email Anda untuk masuk secara instan.
+              Pilih akun uji coba cepat di bawah atau masukkan kredensial resmi instansi Anda.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Quick login presets */}
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="outline"
                 className="border-slate-700 bg-slate-800/60 hover:bg-teal-950/50 hover:border-teal-600 text-xs justify-start h-auto py-2.5 px-3 text-slate-200"
-                onClick={() => handleQuickLogin("admin.jepara@dinkes.go.id", "Admin Dinkes Jepara", "admin")}
+                onClick={() => handleQuickLogin("admin.jepara@dinkes.go.id", "jepara2026")}
               >
                 <UserCheck className="w-4 h-4 mr-2 text-teal-400 shrink-0" />
                 <div className="text-left truncate">
@@ -94,7 +89,7 @@ export default function LoginPage() {
               <Button
                 variant="outline"
                 className="border-slate-700 bg-slate-800/60 hover:bg-teal-950/50 hover:border-teal-600 text-xs justify-start h-auto py-2.5 px-3 text-slate-200"
-                onClick={() => handleQuickLogin("puskesmas.mayong@jeparakab.go.id", "Puskesmas Mayong", "user")}
+                onClick={() => handleQuickLogin("puskesmas.mayong@jeparakab.go.id", "jepara2026")}
               >
                 <Stethoscope className="w-4 h-4 mr-2 text-blue-400 shrink-0" />
                 <div className="text-left truncate">
@@ -106,7 +101,7 @@ export default function LoginPage() {
 
             <div className="relative flex py-2 items-center">
               <div className="flex-grow border-t border-slate-800"></div>
-              <span className="flex-shrink mx-4 text-xs text-slate-500 uppercase tracking-wider">Atau Masuk Manual</span>
+              <span className="flex-shrink mx-4 text-xs text-slate-500 uppercase tracking-wider">Atau Masuk Kredensial</span>
               <div className="flex-grow border-t border-slate-800"></div>
             </div>
 
@@ -128,7 +123,7 @@ export default function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-xs font-medium text-slate-300">Kata Sandi (Opsional / jepara2026)</Label>
+                <Label htmlFor="password" className="text-xs font-medium text-slate-300">Kata Sandi</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
                   <Input
@@ -138,33 +133,9 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
+                    required
                   />
                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="name" className="text-xs font-medium text-slate-300">Nama Lengkap / Instansi</Label>
-                <Input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Dr. Budi Santoso"
-                  className="bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="role" className="text-xs font-medium text-slate-300">Peran Sistem (Role)</Label>
-                <select
-                  id="role"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as "admin" | "user")}
-                  className="w-full h-9 rounded-md border border-slate-800 bg-slate-950 px-3 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
-                >
-                  <option value="admin">Administrator (Akses Penuh / Report / Management)</option>
-                  <option value="user">Operator / Fasyankes (Akses Publik & Peta)</option>
-                </select>
               </div>
 
               <Button
@@ -172,7 +143,7 @@ export default function LoginPage() {
                 className="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium mt-2 shadow-lg shadow-teal-900/40"
                 disabled={isLoading}
               >
-                {isLoading ? "Memproses..." : "Masuk ke Sistem"}
+                {isLoading ? "Memverifikasi..." : "Masuk ke Sistem"}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </form>
