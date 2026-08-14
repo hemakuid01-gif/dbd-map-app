@@ -33,43 +33,62 @@ export const appRouter = router({
       .input(
         z.object({
           email: z.string().email(),
-          password: z.string().optional(),
-          role: z.enum(["admin", "user"]).default("admin"),
-          name: z.string().optional(),
+          password: z.string().min(1),
         })
       )
       .mutation(async ({ input, ctx }) => {
         const { upsertUser, getUserByOpenId } = await import("./db");
         const { sdk } = await import("./_core/sdk");
+        const { hashPassword, verifyPassword } = await import("./auth-crypto");
         const { getSessionCookieOptions } = await import("./_core/cookies");
         const { COOKIE_NAME } = await import("@shared/const");
 
         const emailLower = input.email.toLowerCase().trim();
-        // Optional demo password check for seeded accounts
-        if (emailLower === "admin.jepara@dinkes.go.id" && input.password && input.password !== "jepara2026") {
-          throw new Error("Password salah untuk Admin Dinkes Jepara (Gunakan: jepara2026 atau tombol quick login)");
-        }
-
         const openId = `local_${emailLower.replace(/[^a-z0-9]/g, "_")}`;
-        const name = input.name || emailLower.split("@")[0] || "Operator Jepara";
-        const role = emailLower.includes("admin") ? "admin" : input.role;
+        
+        let user = await getUserByOpenId(openId);
 
-        await upsertUser({
-          openId,
-          name,
-          email: emailLower,
-          role,
-          loginMethod: "local",
-          lastSignedIn: new Date(),
-        });
-
-        const user = await getUserByOpenId(openId);
-        if (!user) {
-          throw new Error("Gagal membuat atau mengambil user lokal");
+        // Seed default admin if missing
+        if (!user && emailLower === "admin.jepara@dinkes.go.id") {
+          const defaultHash = await hashPassword("jepara2026");
+          await upsertUser({
+            openId,
+            name: "Admin Dinkes Jepara",
+            email: emailLower,
+            passwordHash: defaultHash,
+            role: "admin",
+            loginMethod: "local",
+          });
+          user = await getUserByOpenId(openId);
         }
+
+        // Seed default puskesmas operator if missing
+        if (!user && emailLower.includes("puskesmas")) {
+          const defaultHash = await hashPassword("jepara2026");
+          await upsertUser({
+            openId,
+            name: "Petugas Puskesmas Jepara",
+            email: emailLower,
+            passwordHash: defaultHash,
+            role: "user",
+            loginMethod: "local",
+          });
+          user = await getUserByOpenId(openId);
+        }
+
+        if (!user) {
+          throw new Error("Email tidak terdaftar. Hubungi administrator untuk pendaftaran akun.");
+        }
+
+        // Verify password hash
+        const isValid = await verifyPassword(input.password, user.passwordHash);
+        if (!isValid) {
+          throw new Error("Kata sandi salah. Silakan coba lagi.");
+        }
+
 
         const sessionToken = await sdk.createSessionToken(openId, {
-          name,
+          name: user.name || "Operator",
           expiresInMs: 30 * 24 * 60 * 60 * 1000, // 30 days
         });
 

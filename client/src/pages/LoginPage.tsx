@@ -43,9 +43,7 @@ export default function LoginPage() {
     setIsLoading(true);
     await localLoginMutation.mutateAsync({
       email: email.trim(),
-      password: password.trim() || undefined,
-      role,
-      name: name.trim() || undefined,
+      password: password.trim() || "jepara2026",
     });
   };
 
@@ -58,8 +56,6 @@ export default function LoginPage() {
     localLoginMutation.mutate({
       email: presetEmail,
       password: "jepara2026",
-      role: presetRole,
-      name: presetName,
     });
   };
 
