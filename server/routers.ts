@@ -20,6 +20,7 @@ import {
   createAccountCsv,
   getAccountStatusStats,
   getAdminAccountActivity,
+  getLoginSecurityAlert,
   updateUserRole,
   updateManagedUser,
   deleteManagedUser,
@@ -674,9 +675,12 @@ export const appRouter = router({
           limit: z.number().int().min(1).max(100).default(10),
           offset: z.number().int().min(0).default(0),
           search: z.string().trim().max(100).optional(),
-          action: z.enum(["admin_approve_user", "admin_reject_user", "admin_delete_user", "admin_update_user", "admin_reset_password"]).optional(),
+          action: z.enum(["admin_approve_user", "admin_reject_user", "admin_delete_user", "admin_update_user", "admin_reset_password", "login_failed_not_found", "login_failed_wrong_password", "login_rate_limited"]).optional(),
         }))
         .query(({ input }) => getAdminAccountActivity(input)),
+    }),
+    security: router({
+      loginAlert: adminProcedure.query(() => getLoginSecurityAlert()),
     }),
   }),
 

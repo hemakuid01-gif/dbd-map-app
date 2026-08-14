@@ -5118,3 +5118,11 @@
 - [x] Review role boundaries, login flow, account administration, and critical routes
 - [x] Identify and safely fix any confirmed regression
 - [x] Document feature coverage, remaining limitations, and prioritized next steps
+
+## Phase 661: Login Security Warning
+- [x] Define recent login-failure and rate-limit alert thresholds from auth audit data
+- [x] Add protected security alert statistic endpoint
+- [x] Add a visual security warning card to the Admin Dinkes dashboard
+- [x] Link the warning to activity history for follow-up
+- [x] Verify authorization, tests, and production build
+- [x] Save security-alert checkpoint

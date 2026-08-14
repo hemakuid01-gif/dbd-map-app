@@ -217,6 +217,11 @@ describe("admin.users", () => {
     await expect(caller.admin.accountOperations.activityHistory({ limit: 10, offset: 0 })).rejects.toThrow("required permission");
   });
 
+  it("should reject non-admin users from viewing login security alerts", async () => {
+    const caller = appRouter.createCaller(createUserContext().ctx);
+    await expect(caller.admin.security.loginAlert()).rejects.toThrow("required permission");
+  });
+
   it("should prevent an admin from deleting their own account", async () => {
     const caller = appRouter.createCaller(createAdminContext().ctx);
     await expect(caller.admin.users.delete({ userId: 1 })).rejects.toThrow("cannot delete your own account");

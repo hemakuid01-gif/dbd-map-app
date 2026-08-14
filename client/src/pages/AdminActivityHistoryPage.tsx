@@ -18,6 +18,9 @@ const ACTIONS = {
   admin_delete_user: { label: "Menghapus akun", className: "bg-red-700 text-white hover:bg-red-700" },
   admin_update_user: { label: "Mengubah akun", className: "bg-blue-600 text-white hover:bg-blue-600" },
   admin_reset_password: { label: "Reset password", className: "bg-violet-600 text-white hover:bg-violet-600" },
+  login_failed_not_found: { label: "Login gagal: akun tidak dikenal", className: "bg-orange-600 text-white hover:bg-orange-600" },
+  login_failed_wrong_password: { label: "Login gagal: kata sandi salah", className: "bg-orange-700 text-white hover:bg-orange-700" },
+  login_rate_limited: { label: "Rate limiting login", className: "bg-red-800 text-white hover:bg-red-800" },
 } as const;
 type ActivityAction = keyof typeof ACTIONS;
 

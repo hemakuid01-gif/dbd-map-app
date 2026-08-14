@@ -9,6 +9,7 @@ import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
 import PredictionAnalytics from "@/components/admin/PredictionAnalytics";
 import AccountStatusChart from "@/components/admin/AccountStatusChart";
+import LoginSecurityAlert from "@/components/admin/LoginSecurityAlert";
 import ImportData from "@/components/admin/ImportData";
 import { ResetDataModal } from "@/components/admin/ResetDataModal";
 import { trpc } from "@/lib/trpc";
@@ -44,6 +45,8 @@ export default function AdminDashboard() {
             </div>
           </div>
         </section>
+
+        <LoginSecurityAlert />
 
         <section className="grid gap-4 md:grid-cols-3">
           <Link href="/admin/report" className="group rounded-xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-500/40 hover:shadow-md">

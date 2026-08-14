@@ -225,6 +225,9 @@ const ADMIN_ACCOUNT_ACTIONS = [
   "admin_delete_user",
   "admin_update_user",
   "admin_reset_password",
+  "login_failed_not_found",
+  "login_failed_wrong_password",
+  "login_rate_limited",
 ] as const;
 
 export async function getAccountStatusStats() {
@@ -275,6 +278,40 @@ export async function getAdminAccountActivity(input: {
   ]);
 
   return { items, total: Number(countRows[0]?.total ?? 0) };
+}
+
+export async function getLoginSecurityAlert() {
+  const db = await getDb();
+  const windowMinutes = 15;
+  const threshold = 3;
+  if (!db) {
+    return { windowMinutes, threshold, failedAttempts: 0, rateLimitedAttempts: 0, level: "normal" as const, topTargets: [] };
+  }
+
+  const cutoff = new Date(Date.now() - windowMinutes * 60 * 1000);
+  const suspiciousActions = ["login_failed_not_found", "login_failed_wrong_password", "login_rate_limited"];
+  const [countRows, rateLimitedRows, topTargets] = await Promise.all([
+    db.select({ total: sql<number>`count(*)` }).from(authAudit).where(and(inArray(authAudit.action, suspiciousActions), gte(authAudit.createdAt, cutoff))),
+    db.select({ total: sql<number>`count(*)` }).from(authAudit).where(and(eq(authAudit.action, "login_rate_limited"), gte(authAudit.createdAt, cutoff))),
+    db.select({ email: authAudit.email, total: sql<number>`count(*)` }).from(authAudit)
+      .where(and(inArray(authAudit.action, suspiciousActions), gte(authAudit.createdAt, cutoff)))
+      .groupBy(authAudit.email)
+      .orderBy(desc(sql<number>`count(*)`))
+      .limit(3),
+  ]);
+
+  const failedAttempts = Number(countRows[0]?.total ?? 0);
+  const rateLimitedAttempts = Number(rateLimitedRows[0]?.total ?? 0);
+  const level = rateLimitedAttempts > 0 || failedAttempts >= 5 ? "critical" : failedAttempts >= threshold ? "warning" : "normal";
+
+  return {
+    windowMinutes,
+    threshold,
+    failedAttempts,
+    rateLimitedAttempts,
+    level,
+    topTargets: topTargets.map((target) => ({ email: target.email, total: Number(target.total) })),
+  };
 }
 
 export async function updateUserRole(userId: number, role: "user" | "admin") {
