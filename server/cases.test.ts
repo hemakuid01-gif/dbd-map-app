@@ -57,7 +57,7 @@ describe("DBD Cases API", () => {
         });
         expect.fail("Should have thrown error");
       } catch (error: any) {
-        expect(error.message).toContain("login");
+        expect(error.message).toContain("You do not have required permission");
       }
     });
 
@@ -77,7 +77,7 @@ describe("DBD Cases API", () => {
         });
         expect.fail("Should have thrown error");
       } catch (error: any) {
-        expect(error.message).toContain("admin");
+        expect(error.message).toContain("You do not have required permission");
       }
     });
 

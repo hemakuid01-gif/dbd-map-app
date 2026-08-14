@@ -28,7 +28,16 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const pageSize = 10;
 
-  const { data: cases = [], isLoading, refetch } = trpc.cases.list.useQuery({});
+  const { data: paginatedCases, isLoading, refetch } = trpc.cases.managementList.useQuery({
+    search: searchQuery.trim() || undefined,
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+    sortField,
+    sortOrder,
+  });
+  const cases = paginatedCases?.items ?? [];
+  const totalCases = paginatedCases?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCases / pageSize));
   const deleteMutation = trpc.cases.delete.useMutation({
     onSuccess: () => {
       toast.success("Kasus berhasil dihapus");
@@ -56,46 +65,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
     });
   };
 
-  // Filter cases based on search query
-  const filteredCases = useMemo(() => {
-    return cases.filter((c: any) => {
-      const searchLower = searchQuery.toLowerCase();
-      return (
-        (c.patientName?.toLowerCase() || "").includes(searchLower) ||
-        (c.description?.toLowerCase() || "").includes(searchLower) ||
-        (c.regencyName?.toLowerCase() || "").includes(searchLower) ||
-        (c.provinceName?.toLowerCase() || "").includes(searchLower) ||
-        c.casesCount.toString().includes(searchQuery)
-      );
-    });
-  }, [cases, searchQuery]);
-
-  // Sort and paginate filtered data
-  const sortedAndPaginatedData = useMemo(() => {
-    let sorted = [...filteredCases];
-
-    // Sort
-    sorted.sort((a, b) => {
-      let aVal: any = a[sortField];
-      let bVal: any = b[sortField];
-
-      if (sortField === "reportDate") {
-        aVal = new Date(aVal).getTime();
-        bVal = new Date(bVal).getTime();
-      }
-
-      if (aVal < bVal) return sortOrder === "asc" ? -1 : 1;
-      if (aVal > bVal) return sortOrder === "asc" ? 1 : -1;
-      return 0;
-    });
-
-    // Paginate
-    const start = (page - 1) * pageSize;
-    const end = start + pageSize;
-    return sorted.slice(start, end);
-  }, [filteredCases, sortField, sortOrder, page]);
-
-  const totalPages = Math.ceil(filteredCases.length / pageSize);
+  // Filtering, sorting, and pagination are performed by the server query above.
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -121,7 +91,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
   const handleExport = () => {
     const csv = [
       ["Tanggal", "Provinsi", "Kecamatan", "Nama Pasien", "Tanggal Lahir", "Jenis Kelamin", "Nomor Identitas", "Alamat", "Riwayat Perjalanan", "Kasus", "Kematian", "Severity", "Deskripsi", "Status Verifikasi", "Latitude", "Longitude"],
-      ...filteredCases.map((c: any) => [
+      ...cases.map((c: any) => [
         new Date(c.reportDate).toLocaleDateString("id-ID"),
         c.provinceName || "N/A",
         c.regencyName || "N/A",
@@ -223,7 +193,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
       {/* Search Results Info */}
       {searchQuery && (
         <div className="mb-4 text-sm text-muted-foreground">
-          Ditemukan {filteredCases.length} kasus dari {cases.length} total
+          Ditemukan {totalCases} kasus
         </div>
       )}
 
@@ -231,11 +201,11 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
         <div className="text-center py-8">
           <p className="text-muted-foreground">Memuat kasus...</p>
         </div>
-      ) : cases.length === 0 ? (
+      ) : totalCases === 0 && !searchQuery ? (
         <div className="text-center py-8">
           <p className="text-muted-foreground">Belum ada kasus yang dilaporkan</p>
         </div>
-      ) : filteredCases.length === 0 ? (
+      ) : totalCases === 0 ? (
         <div className="text-center py-8">
           <p className="text-muted-foreground">Tidak ada kasus yang cocok dengan pencarian</p>
         </div>
@@ -288,7 +258,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedAndPaginatedData.map((caseItem: any) => (
+                {cases.map((caseItem: any) => (
                   <TableRow key={caseItem.id}>
                     <TableCell>{new Date(caseItem.reportDate).toLocaleDateString("id-ID")}</TableCell>
                     <TableCell>{caseItem.provinceName || "N/A"}</TableCell>
@@ -337,7 +307,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
           {/* Pagination */}
           <div className="flex items-center justify-between mt-6">
             <p className="text-sm text-muted-foreground">
-              Halaman {page} dari {totalPages} ({filteredCases.length} kasus)
+              Halaman {page} dari {totalPages} ({totalCases} kasus)
             </p>
             <div className="flex gap-2">
               <Button

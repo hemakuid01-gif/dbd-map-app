@@ -1,10 +1,11 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
+import { publicProcedure, router, protectedProcedure, adminProcedure } from "./_core/trpc";
 import { z } from "zod";
 import {
   getDBDCases,
+  getDBDCasesPaginated,
   getDBDStats,
   getWeeklyTrend,
   getProvinces,
@@ -38,6 +39,21 @@ export const appRouter = router({
       )
       .query(({ input }) => getDBDCases(input)),
 
+    managementList: adminProcedure
+      .input(
+        z.object({
+          provinceId: z.number().optional(),
+          regencyId: z.number().optional(),
+          severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+          search: z.string().trim().max(100).optional(),
+          limit: z.number().int().min(1).max(100).default(10),
+          offset: z.number().int().min(0).default(0),
+          sortField: z.enum(["reportDate", "casesCount", "deathsCount", "severity"]).default("reportDate"),
+          sortOrder: z.enum(["asc", "desc"]).default("desc"),
+        })
+      )
+      .query(({ input }) => getDBDCasesPaginated(input)),
+
     stats: publicProcedure.query(() => getDBDStats()),
 
     weeklyTrend: publicProcedure
@@ -50,7 +66,7 @@ export const appRouter = router({
       )
       .query(({ input }) => getWeeklyTrend(input)),
 
-    create: protectedProcedure
+    create: adminProcedure
       .input(
         z.object({
           provinceId: z.number(),
@@ -84,9 +100,6 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") {
-          throw new Error("Only admins can create cases");
-        }
         const { createDBDCase } = await import("./db");
         const { logCaseCreated } = await import("./db-audit");
         
@@ -107,7 +120,7 @@ export const appRouter = router({
         return result;
       }),
 
-    update: protectedProcedure
+    update: adminProcedure
       .input(
         z.object({
           id: z.number(),
@@ -119,9 +132,6 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") {
-          throw new Error("Only admins can update cases");
-        }
         const { updateDBDCase } = await import("./db");
         const { logCaseUpdated } = await import("./db-audit");
         const { id, ...updates } = input;
@@ -144,12 +154,9 @@ export const appRouter = router({
         return result;
       }),
 
-    delete: protectedProcedure
+    delete: adminProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") {
-          throw new Error("Only admins can delete cases");
-        }
         const { deleteDBDCase } = await import("./db");
         const { logCaseDeleted } = await import("./db-audit");
         
@@ -170,7 +177,7 @@ export const appRouter = router({
         return result;
       }),
 
-    updateVerification: protectedProcedure
+    updateVerification: adminProcedure
       .input(
         z.object({
           id: z.number(),
@@ -178,9 +185,6 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") {
-          throw new Error("Only admins can update verification status");
-        }
         const { logCaseVerified } = await import("./db-audit");
         
         // Get previous data for audit
@@ -202,7 +206,7 @@ export const appRouter = router({
         return result;
       }),
 
-    importBulk: protectedProcedure
+    importBulk: adminProcedure
       .input(
         z.array(
           z.object({
@@ -225,9 +229,6 @@ export const appRouter = router({
         )
       )
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") {
-          throw new Error("Only admins can import cases");
-        }
         const { createDBDCase } = await import("./db");
         const results = { success: 0, failed: 0, errors: [] as string[] };
 

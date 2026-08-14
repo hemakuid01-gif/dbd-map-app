@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and, gte, lte, like, or, asc, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, provinces, regencies, dbdCases, InsertDBDCase } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -181,6 +181,103 @@ export async function getDBDCases(filters?: {
 }
 
 /**
+ * Get paginated DBD cases for the management table.
+ * Search and filtering happen in the database so the client never has to
+ * download the complete case history just to render one page.
+ */
+export async function getDBDCasesPaginated(filters?: {
+  provinceId?: number;
+  regencyId?: number;
+  severity?: "low" | "medium" | "high" | "critical";
+  search?: string;
+  limit?: number;
+  offset?: number;
+  sortField?: "reportDate" | "casesCount" | "deathsCount" | "severity";
+  sortOrder?: "asc" | "desc";
+}) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+
+  try {
+    const limit = Math.min(Math.max(Math.trunc(filters?.limit ?? 10), 1), 100);
+    const offset = Math.max(Math.trunc(filters?.offset ?? 0), 0);
+    const conditions = [];
+
+    if (filters?.provinceId !== undefined) {
+      conditions.push(eq(dbdCases.provinceId, filters.provinceId));
+    }
+    if (filters?.regencyId !== undefined) {
+      conditions.push(eq(dbdCases.regencyId, filters.regencyId));
+    }
+    if (filters?.severity) {
+      conditions.push(eq(dbdCases.severity, filters.severity));
+    }
+    if (filters?.search?.trim()) {
+      const term = `%${filters.search.trim()}%`;
+      conditions.push(or(
+        like(dbdCases.patientName, term),
+        like(dbdCases.description, term),
+        like(provinces.name, term),
+        like(regencies.name, term),
+        like(sql`CAST(${dbdCases.casesCount} AS CHAR)`, term),
+      ));
+    }
+
+    const where = conditions.length > 0 ? and(...conditions) : undefined;
+    const sortColumn = {
+      reportDate: dbdCases.reportDate,
+      casesCount: dbdCases.casesCount,
+      deathsCount: dbdCases.deathsCount,
+      severity: dbdCases.severity,
+    }[filters?.sortField ?? "reportDate"];
+    const orderBy = (filters?.sortOrder ?? "desc") === "asc" ? asc(sortColumn) : desc(sortColumn);
+
+    const itemQuery = db.select({
+      id: dbdCases.id,
+      regencyId: dbdCases.regencyId,
+      provinceId: dbdCases.provinceId,
+      latitude: dbdCases.latitude,
+      longitude: dbdCases.longitude,
+      casesCount: dbdCases.casesCount,
+      deathsCount: dbdCases.deathsCount,
+      severity: dbdCases.severity,
+      reportDate: dbdCases.reportDate,
+      patientName: dbdCases.patientName,
+      dateOfBirth: dbdCases.dateOfBirth,
+      gender: dbdCases.gender,
+      identityNumber: dbdCases.identityNumber,
+      address: dbdCases.address,
+      travelHistory: dbdCases.travelHistory,
+      description: dbdCases.description,
+      reportedBy: dbdCases.reportedBy,
+      isVerified: dbdCases.isVerified,
+      riskLevel: dbdCases.riskLevel,
+      createdAt: dbdCases.createdAt,
+      updatedAt: dbdCases.updatedAt,
+      provinceName: provinces.name,
+      regencyName: regencies.name,
+    }).from(dbdCases)
+      .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
+      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+
+    const countQuery = db.select({ total: sql<number>`COUNT(*)` })
+      .from(dbdCases)
+      .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
+      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+
+    const [items, countRows] = await Promise.all([
+      (where ? itemQuery.where(where) : itemQuery).orderBy(orderBy).limit(limit).offset(offset),
+      where ? countQuery.where(where) : countQuery,
+    ]);
+
+    return { items, total: Number(countRows[0]?.total ?? 0) };
+  } catch (error) {
+    console.error("Error fetching paginated DBD cases:", error);
+    return { items: [], total: 0 };
+  }
+}
+
+/**
  * Get DBD case statistics
  */
 export async function getDBDStats() {
@@ -202,39 +299,41 @@ export async function getDBDStats() {
 }
 
 /**
- * Get weekly trend data
+ * Get weekly trend data with parameterized filters.
+ * The query text is fixed; date values and the day interval are bound parameters.
  */
 export async function getWeeklyTrend(options?: { days?: number; startDate?: Date; endDate?: Date }) {
   const db = await getDb();
   if (!db) return [];
 
   try {
-    let whereClause = "";
-    
+    let whereClause;
     if (options?.startDate && options?.endDate) {
-      // Use date range if provided
-      const start = new Date(options.startDate).toISOString().split('T')[0];
-      const end = new Date(options.endDate).toISOString().split('T')[0];
-      whereClause = `WHERE reportDate >= '${start}' AND reportDate <= '${end}'`;
+      const start = new Date(options.startDate);
+      const end = new Date(options.endDate);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        return [];
+      }
+      whereClause = sql`WHERE reportDate >= ${start} AND reportDate <= ${end}`;
     } else {
-      // Default to last N days
-      const days = options?.days ?? 30;
-      whereClause = `WHERE reportDate >= DATE_SUB(NOW(), INTERVAL ${days} DAY)`;
+      const days = Number.isInteger(options?.days) && (options?.days ?? 0) >= 0
+        ? options?.days ?? 30
+        : 30;
+      whereClause = sql`WHERE reportDate >= DATE_SUB(NOW(), INTERVAL ${days} DAY)`;
     }
 
-    // Use raw SQL to handle MySQL strict mode GROUP BY - changed to daily for better responsiveness
-    const result = await db.execute(sql.raw(`
-      SELECT 
-        DATE_FORMAT(reportDate, '%Y-%m-%d') as week,
-        SUM(casesCount) as totalCases,
-        SUM(deathsCount) as totalDeaths
+    const [rows] = await db.execute(sql`
+      SELECT
+        DATE_FORMAT(reportDate, '%Y-%m-%d') AS week,
+        SUM(casesCount) AS totalCases,
+        SUM(deathsCount) AS totalDeaths
       FROM dbd_cases
       ${whereClause}
       GROUP BY DATE_FORMAT(reportDate, '%Y-%m-%d')
       ORDER BY DATE_FORMAT(reportDate, '%Y-%m-%d') ASC
-    `)) as any;
+    `) as unknown as [Array<{ week: string; totalCases: number; totalDeaths: number }>, unknown];
 
-    return result || [];
+    return rows;
   } catch (error) {
     console.error("Error fetching weekly trend:", error);
     return [];
