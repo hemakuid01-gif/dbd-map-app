@@ -1,6 +1,6 @@
-import { eq, sql, and, gte, lte, like, or, asc, desc } from "drizzle-orm";
+import { eq, sql, and, gte, lte, like, or, asc, desc, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, provinces, regencies, puskesmas, fasyankes, dbdCases, InsertDBDCase } from "../drizzle/schema";
+import { InsertUser, users, provinces, regencies, puskesmas, fasyankes, dbdCases, InsertDBDCase, authAudit } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { decryptPatientValue, encryptPatientFields } from './patient-crypto';
 
@@ -217,6 +217,64 @@ export function createAccountCsv(rows: Awaited<ReturnType<typeof getUsersForAdmi
     row.lastSignedIn,
   ].map(csvCell).join(","));
   return [header.map(csvCell).join(","), ...lines].join("\n");
+}
+
+const ADMIN_ACCOUNT_ACTIONS = [
+  "admin_approve_user",
+  "admin_reject_user",
+  "admin_delete_user",
+  "admin_update_user",
+  "admin_reset_password",
+] as const;
+
+export async function getAccountStatusStats() {
+  const db = await getDb();
+  if (!db) return { approved: 0, pending: 0, rejected: 0 };
+
+  const [approvedRows, pendingRows, rejectedRows] = await Promise.all([
+    db.select({ total: sql<number>`count(*)` }).from(users).where(eq(users.isApproved, true)),
+    db.select({ total: sql<number>`count(*)` }).from(users).where(eq(users.isApproved, false)),
+    db.select({ total: sql<number>`count(*)` }).from(authAudit).where(eq(authAudit.action, "admin_reject_user")),
+  ]);
+
+  return {
+    approved: Number(approvedRows[0]?.total ?? 0),
+    pending: Number(pendingRows[0]?.total ?? 0),
+    rejected: Number(rejectedRows[0]?.total ?? 0),
+  };
+}
+
+export async function getAdminAccountActivity(input: {
+  limit: number;
+  offset: number;
+  search?: string;
+  action?: (typeof ADMIN_ACCOUNT_ACTIONS)[number];
+}) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+
+  const conditions = [inArray(authAudit.action, [...ADMIN_ACCOUNT_ACTIONS])];
+  if (input.action) conditions.push(eq(authAudit.action, input.action));
+  const search = input.search?.trim();
+  if (search) {
+    const pattern = `%${search}%`;
+    conditions.push(or(like(authAudit.email, pattern), like(authAudit.details, pattern))!);
+  }
+  const whereClause = and(...conditions);
+
+  const [items, countRows] = await Promise.all([
+    db.select({
+      id: authAudit.id,
+      actorEmail: authAudit.email,
+      action: authAudit.action,
+      details: authAudit.details,
+      ipAddress: authAudit.ipAddress,
+      createdAt: authAudit.createdAt,
+    }).from(authAudit).where(whereClause).orderBy(desc(authAudit.createdAt)).limit(input.limit).offset(input.offset),
+    db.select({ total: sql<number>`count(*)` }).from(authAudit).where(whereClause),
+  ]);
+
+  return { items, total: Number(countRows[0]?.total ?? 0) };
 }
 
 export async function updateUserRole(userId: number, role: "user" | "admin") {

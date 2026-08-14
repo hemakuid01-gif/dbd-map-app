@@ -22,7 +22,7 @@ import {
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
 import { trpc } from "@/lib/trpc";
-import { FilePlus2, LayoutDashboard, LogOut, PanelLeft, ShieldCheck, Users } from "lucide-react";
+import { FilePlus2, History, LayoutDashboard, LogOut, PanelLeft, ShieldCheck, Users } from "lucide-react";
 import NotificationCenter from "./NotificationCenter";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -35,6 +35,7 @@ const menuItems = [
   { icon: FilePlus2, label: "Report New Case", path: "/admin/report", adminOnly: true },
   { icon: ShieldCheck, label: "Account Approvals", path: "/admin/approvals", adminOnly: true },
   { icon: Users, label: "User Management", path: "/admin/users", adminOnly: true },
+  { icon: History, label: "Activity History", path: "/admin/activity", adminOnly: true },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

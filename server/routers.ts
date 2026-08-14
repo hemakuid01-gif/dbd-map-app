@@ -18,6 +18,8 @@ import {
   getUsersForAdminPaginated,
   getUsersForAdminExport,
   createAccountCsv,
+  getAccountStatusStats,
+  getAdminAccountActivity,
   updateUserRole,
   updateManagedUser,
   deleteManagedUser,
@@ -664,6 +666,17 @@ export const appRouter = router({
           await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_delete_user", ctx.req.ip, `Deleted: ${result.email}`);
           return result;
         }),
+    }),
+    accountOperations: router({
+      stats: adminProcedure.query(() => getAccountStatusStats()),
+      activityHistory: adminProcedure
+        .input(z.object({
+          limit: z.number().int().min(1).max(100).default(10),
+          offset: z.number().int().min(0).default(0),
+          search: z.string().trim().max(100).optional(),
+          action: z.enum(["admin_approve_user", "admin_reject_user", "admin_delete_user", "admin_update_user", "admin_reset_password"]).optional(),
+        }))
+        .query(({ input }) => getAdminAccountActivity(input)),
     }),
   }),
 

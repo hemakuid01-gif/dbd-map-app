@@ -5102,3 +5102,12 @@
 - [x] Add CSV export controls for both account workspaces
 - [x] Verify pagination, export permission boundaries, tests, and production build
 - [x] Save a scalable account-management checkpoint
+
+## Phase 659: Account Operations Visibility
+- [x] Audit existing loading states, audit records, and dashboard chart components
+- [x] Add account status statistics and paginated activity-history contracts
+- [x] Add skeleton loaders for account tables during pagination and search
+- [x] Add account status comparison chart to Admin Dinkes dashboard
+- [x] Add Admin Activity History page and sidebar navigation
+- [x] Verify activity audit permissions, tests, typecheck, and production build
+- [x] Save operations visibility checkpoint

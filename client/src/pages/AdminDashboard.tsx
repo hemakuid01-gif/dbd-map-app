@@ -8,6 +8,7 @@ import CaseTable from "@/components/admin/CaseTable";
 import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
 import PredictionAnalytics from "@/components/admin/PredictionAnalytics";
+import AccountStatusChart from "@/components/admin/AccountStatusChart";
 import ImportData from "@/components/admin/ImportData";
 import { ResetDataModal } from "@/components/admin/ResetDataModal";
 import { trpc } from "@/lib/trpc";
@@ -109,6 +110,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="overview" className="space-y-6" key={`overview-${refreshTrigger}`}>
             <DashboardStats refreshTrigger={refreshTrigger} key={`stats-${refreshTrigger}`} />
+            <AccountStatusChart />
             <TrendChart refreshTrigger={refreshTrigger} key={`trend-${refreshTrigger}`} />
           </TabsContent>
 
