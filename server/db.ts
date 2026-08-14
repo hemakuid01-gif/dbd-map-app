@@ -88,6 +88,18 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       updateSet.role = 'admin';
     }
 
+    if (user.accountType !== undefined) {
+      values.accountType = user.accountType;
+      updateSet.accountType = user.accountType;
+    }
+    if (user.isApproved !== undefined) {
+      values.isApproved = user.isApproved;
+      updateSet.isApproved = user.isApproved;
+    } else if (user.openId === ENV.ownerOpenId) {
+      values.isApproved = true;
+      updateSet.isApproved = true;
+    }
+
     if (!values.lastSignedIn) {
       values.lastSignedIn = new Date();
     }
@@ -127,6 +139,8 @@ export async function getUsersForAdmin() {
     name: users.name,
     email: users.email,
     role: users.role,
+    accountType: users.accountType,
+    isApproved: users.isApproved,
     createdAt: users.createdAt,
     updatedAt: users.updatedAt,
     lastSignedIn: users.lastSignedIn,

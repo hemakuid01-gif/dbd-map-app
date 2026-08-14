@@ -88,6 +88,11 @@ export const appRouter = router({
           throw new Error("Email tidak terdaftar dalam sistem.");
         }
 
+        if (!user.isApproved && user.role !== "admin") {
+          await logAuthAudit(emailLower, "login_failed_pending_approval", ip);
+          throw new Error("Akun Anda sedang menunggu konfirmasi/persetujuan dari Admin Dinkes.");
+        }
+
         const isValid = await verifyPassword(input.password, user.passwordHash);
         if (!isValid) {
           recordLoginAttempt(emailLower, false);
@@ -166,6 +171,90 @@ export const appRouter = router({
         if (!success) throw new Error("Gagal mereset kata sandi");
 
         await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_reset_password", ctx.req.ip, `Target user: ${targetUser.email}`);
+        return { success: true };
+      }),
+
+    register: publicProcedure
+      .input(
+        z.object({
+          name: z.string().min(2),
+          email: z.string().email(),
+          password: z.string().min(6),
+          accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]),
+        })
+      )
+      .mutation(async ({ input }) => {
+        const { upsertUser, getUserByOpenId } = await import("./db");
+        const { hashPassword } = await import("./auth-crypto");
+        const { logAuthAudit } = await import("./auth-security");
+
+        const emailLower = input.email.toLowerCase().trim();
+        const openId = `local_${emailLower.replace(/[^a-z0-9]/g, "_")}`;
+
+        const existing = await getUserByOpenId(openId);
+        if (existing) {
+          throw new Error("Email sudah terdaftar. Silakan masuk.");
+        }
+
+        const passwordHash = await hashPassword(input.password);
+        const role = input.accountType === "dinkes_operator" ? "admin" : "user";
+        // Dinkes operator atau admin default mungkin langsung approved atau pending sesuai kebutuhan, tapi user minta confirmasi admin dinkes
+        const isApproved = false;
+
+        await upsertUser({
+          openId,
+          name: input.name,
+          email: emailLower,
+          passwordHash,
+          role,
+          accountType: input.accountType,
+          isApproved,
+          loginMethod: "local",
+        });
+
+        await logAuthAudit(emailLower, "register_account", undefined, `Type: ${input.accountType}`);
+        return { success: true, message: "Pendaftaran berhasil. Akun Anda sedang menunggu konfirmasi dari Admin Dinkes." };
+      }),
+
+    getPendingUsers: adminProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const { users } = await import("../drizzle/schema");
+      const { eq } = await import("drizzle-orm");
+
+      const db = await getDb();
+      if (!db) return [];
+      const pending = await db.select().from(users).where(eq(users.isApproved, false));
+      return pending;
+    }),
+
+    setApproval: adminProcedure
+      .input(
+        z.object({
+          userId: z.number(),
+          approve: z.boolean(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const { getDb } = await import("./db");
+        const { users } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const { logAuthAudit } = await import("./auth-security");
+
+        const db = await getDb();
+        if (!db) throw new Error("Database tidak tersedia");
+
+        const target = (await db.select().from(users).where(eq(users.id, input.userId)).limit(1))[0];
+        if (!target) throw new Error("Pengguna tidak ditemukan");
+
+        if (input.approve) {
+          await db.update(users).set({ isApproved: true }).where(eq(users.id, input.userId));
+          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_approve_user", ctx.req.ip, `Approved: ${target.email}`);
+        } else {
+          // Delete or reject unapproved user
+          await db.delete(users).where(eq(users.id, input.userId));
+          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_reject_user", ctx.req.ip, `Rejected: ${target.email}`);
+        }
+
         return { success: true };
       }),
   }),
