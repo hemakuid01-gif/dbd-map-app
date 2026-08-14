@@ -9,6 +9,7 @@ import MapView from "./pages/MapView";
 import AdminDashboard from "./pages/AdminDashboard";
 import ReportCasePage from "./pages/ReportCasePage";
 import AdminUsersPage from "./pages/AdminUsersPage";
+import AccountApprovalsPage from "./pages/AccountApprovalsPage";
 import LoginPage from "./pages/LoginPage";
 
 function Router() {
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/report" component={ReportCasePage} />
       <Route path="/admin/users" component={AdminUsersPage} />
+      <Route path="/admin/approvals" component={AccountApprovalsPage} />
       <Route path="/login" component={LoginPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

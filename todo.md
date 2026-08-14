@@ -5070,3 +5070,11 @@
 - [x] Repair the local Admin Dinkes account credentials and approved state
 - [x] Verify successful Admin Dinkes login through the application
 - [x] Save a corrective checkpoint and share stable access instructions
+
+## Phase 655: Interactive Admin Dinkes Dashboard
+- [ ] Audit existing admin dashboard, sidebar navigation, and approval workflow
+- [ ] Build interactive Admin Dinkes overview dashboard with live operational metrics and actions
+- [ ] Create a dedicated account approval page for pending registrations
+- [ ] Add dashboard and sidebar navigation for the approval workspace
+- [ ] Verify role boundaries, tests, and production build
+- [ ] Save a reviewable dashboard checkpoint
