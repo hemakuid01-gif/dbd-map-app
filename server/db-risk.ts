@@ -127,9 +127,12 @@ export async function getRiskAssessments() {
       sql`SELECT * FROM risk_assessments ORDER BY riskScore DESC`
     );
     
-    return (result as any[]).map((a: any) => ({
-      ...a,
-      frequentItems: a.frequentItems ? JSON.parse(a.frequentItems) : [],
+    const [rows] = result as unknown as [Array<Record<string, unknown>>, unknown];
+    return rows.map((assessment) => ({
+      ...assessment,
+      frequentItems: typeof assessment.frequentItems === "string"
+        ? JSON.parse(assessment.frequentItems)
+        : [],
     }));
   } catch (error) {
     console.error("Error fetching risk assessments:", error);
@@ -149,13 +152,13 @@ export async function getRiskAssessmentByRegency(regencyId: number) {
       sql`SELECT * FROM risk_assessments WHERE regencyId = ${regencyId} LIMIT 1`
     );
     
-    const assessments = result as any[];
+    const [assessments] = result as unknown as [Array<Record<string, unknown>>, unknown];
     if (!assessments || assessments.length === 0) return null;
 
     const assessment = assessments[0];
     return {
       ...assessment,
-      frequentItems: assessment.frequentItems
+      frequentItems: typeof assessment.frequentItems === "string"
         ? JSON.parse(assessment.frequentItems)
         : [],
     };

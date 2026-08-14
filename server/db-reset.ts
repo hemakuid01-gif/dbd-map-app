@@ -1,9 +1,16 @@
-import { getDb } from "./db";
+import { getDb, getDBDCases } from "./db";
 import { dbdCases } from "../drizzle/schema";
 import { sql } from "drizzle-orm";
 
+function csvEscape(value: unknown) {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 /**
- * Export all DBD cases as CSV string for backup before reset
+ * Export all DBD cases as CSV string for backup before reset.
+ * This is admin-only at the router boundary; patient values are decrypted
+ * only in memory and are never written back to the database by this helper.
  */
 export async function exportCasesAsCSV(): Promise<string> {
   const db = await getDb();
@@ -12,17 +19,25 @@ export async function exportCasesAsCSV(): Promise<string> {
   }
 
   try {
-    const cases = await db.select().from(dbdCases);
-
-    // CSV Header
+    const cases = await getDBDCases({ limit: 1_000_000 });
     const headers = [
       "ID",
       "Patient Name",
+      "Date of Birth",
+      "Gender",
+      "Identity Number",
+      "Address",
+      "Travel History",
       "Province ID",
       "Regency ID",
+      "Puskesmas ID",
+      "Fasyankes ID",
       "Cases Count",
       "Deaths Count",
       "Severity",
+      "Age",
+      "Weight (kg)",
+      "Verified",
       "Latitude",
       "Longitude",
       "Description",
@@ -32,28 +47,37 @@ export async function exportCasesAsCSV(): Promise<string> {
       "Updated At",
     ];
 
-    // CSV Rows
     const rows = cases.map((c) => [
       c.id,
-      c.patientName || "",
+      c.patientName,
+      c.dateOfBirth,
+      c.gender,
+      c.identityNumber,
+      c.address,
+      c.travelHistory,
       c.provinceId,
       c.regencyId,
+      c.puskesmasId,
+      c.fasyankesId,
       c.casesCount,
       c.deathsCount,
       c.severity,
-      c.latitude || "",
-      c.longitude || "",
-      c.description ? `"${c.description.replace(/"/g, '""')}"` : "",
-      c.reportDate.toISOString().split("T")[0],
+      c.age,
+      c.weight,
+      c.isVerified,
+      c.latitude,
+      c.longitude,
+      c.description,
+      c.reportDate,
       c.reportedBy,
-      c.createdAt.toISOString(),
-      c.updatedAt.toISOString(),
+      c.createdAt,
+      c.updatedAt,
     ]);
 
-    // Combine headers and rows
-    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-
-    return csv;
+    return [
+      headers.map(csvEscape).join(","),
+      ...rows.map((row) => row.map(csvEscape).join(",")),
+    ].join("\n");
   } catch (error) {
     console.error("Error exporting cases as CSV:", error);
     throw error;
@@ -61,8 +85,9 @@ export async function exportCasesAsCSV(): Promise<string> {
 }
 
 /**
- * Delete all DBD cases from database
- * This is a destructive operation - should only be called with proper confirmation
+ * Delete all DBD cases from database.
+ * This is a destructive operation and is protected by adminProcedure plus
+ * explicit confirmation in the router.
  */
 export async function deleteAllCases(): Promise<{ deletedCount: number }> {
   const db = await getDb();
@@ -71,16 +96,10 @@ export async function deleteAllCases(): Promise<{ deletedCount: number }> {
   }
 
   try {
-    // Get count before deletion
-    const result = await db.execute(
-      sql`DELETE FROM ${dbdCases}`
-    );
-
-    // Return number of deleted rows
-    const deletedCount = (result as any).affectedRows || 0;
-
+    const result = await db.execute(sql`DELETE FROM ${dbdCases}`);
+    const mutationResult = result as unknown as { affectedRows?: number };
+    const deletedCount = mutationResult.affectedRows ?? 0;
     console.log(`[Database] Deleted ${deletedCount} DBD cases`);
-
     return { deletedCount };
   } catch (error) {
     console.error("Error deleting all cases:", error);
@@ -88,9 +107,6 @@ export async function deleteAllCases(): Promise<{ deletedCount: number }> {
   }
 }
 
-/**
- * Get count of DBD cases before reset
- */
 export async function getCasesCount(): Promise<number> {
   const db = await getDb();
   if (!db) {
@@ -101,7 +117,6 @@ export async function getCasesCount(): Promise<number> {
     const result = await db
       .select({ count: sql<number>`COUNT(*)` })
       .from(dbdCases);
-
     return result[0]?.count || 0;
   } catch (error) {
     console.error("Error getting cases count:", error);

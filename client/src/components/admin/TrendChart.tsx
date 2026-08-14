@@ -29,7 +29,10 @@ export default function TrendChart({ refreshTrigger = 0 }: TrendChartProps) {
     return Object.keys(input).length > 0 ? input : undefined;
   }, [startDate, endDate]);
   
-  const { data: trendData, isLoading } = trpc.cases.weeklyTrend.useQuery(queryInput || {});
+  const { data: trendData, isLoading } = trpc.cases.weeklyTrend.useQuery(queryInput || {}, {
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+  });
 
   // Invalidate and refetch when refreshTrigger changes
   React.useEffect(() => {

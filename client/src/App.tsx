@@ -7,6 +7,9 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import MapView from "./pages/MapView";
 import AdminDashboard from "./pages/AdminDashboard";
+import ReportCasePage from "./pages/ReportCasePage";
+import AdminUsersPage from "./pages/AdminUsersPage";
+import LoginPage from "./pages/LoginPage";
 
 function Router() {
   return (
@@ -14,6 +17,9 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/map" component={MapView} />
       <Route path="/admin" component={AdminDashboard} />
+      <Route path="/admin/report" component={ReportCasePage} />
+      <Route path="/admin/users" component={AdminUsersPage} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

@@ -1,7 +1,35 @@
 import { eq, sql, and, gte, lte, like, or, asc, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, provinces, regencies, dbdCases, InsertDBDCase } from "../drizzle/schema";
+import { InsertUser, users, provinces, regencies, puskesmas, fasyankes, dbdCases, InsertDBDCase } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { decryptPatientValue, encryptPatientFields } from './patient-crypto';
+
+function decryptGender(value: string | null | undefined): "male" | "female" | "other" | null {
+  const decrypted = decryptPatientValue(value);
+  return decrypted === "male" || decrypted === "female" || decrypted === "other" ? decrypted : null;
+}
+
+function decryptPatientRow<T extends Record<string, unknown>>(row: T): T {
+  const {
+    patientNameEncrypted,
+    dateOfBirthEncrypted,
+    genderEncrypted,
+    identityNumberEncrypted,
+    addressEncrypted,
+    travelHistoryEncrypted,
+    ...publicRow
+  } = row;
+
+  return {
+    ...publicRow,
+    patientName: decryptPatientValue((patientNameEncrypted as string | null | undefined) ?? (row.patientName as string | null | undefined)),
+    dateOfBirth: decryptPatientValue((dateOfBirthEncrypted as string | null | undefined) ?? (row.dateOfBirth as string | null | undefined)),
+    gender: decryptGender((genderEncrypted as string | null | undefined) ?? (row.gender as string | null | undefined)),
+    identityNumber: decryptPatientValue((identityNumberEncrypted as string | null | undefined) ?? (row.identityNumber as string | null | undefined)),
+    address: decryptPatientValue((addressEncrypted as string | null | undefined) ?? (row.address as string | null | undefined)),
+    travelHistory: decryptPatientValue((travelHistoryEncrypted as string | null | undefined) ?? (row.travelHistory as string | null | undefined)),
+  } as unknown as T;
+}
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -89,6 +117,40 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function getUsersForAdmin() {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select({
+    id: users.id,
+    openId: users.openId,
+    name: users.name,
+    email: users.email,
+    role: users.role,
+    createdAt: users.createdAt,
+    updatedAt: users.updatedAt,
+    lastSignedIn: users.lastSignedIn,
+  }).from(users).orderBy(desc(users.createdAt));
+}
+
+export async function updateUserRole(userId: number, role: "user" | "admin") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const target = await db.select({ id: users.id, openId: users.openId, role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const existing = target[0];
+  if (!existing) throw new Error("User not found");
+  if (existing.openId === ENV.ownerOpenId && role !== "admin") {
+    throw new Error("The project owner must remain an admin");
+  }
+
+  await db.update(users).set({ role }).where(eq(users.id, userId));
+  return { success: true, userId, role } as const;
+}
+
 /**
  * Get all provinces
  */
@@ -121,6 +183,87 @@ export async function getRegenciesByProvince(provinceId: number) {
   }
 }
 
+export async function getPuskesmas(regencyId?: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  try {
+    const query = db.select({
+      id: puskesmas.id,
+      name: puskesmas.name,
+      regencyId: puskesmas.regencyId,
+      address: puskesmas.address,
+      phone: puskesmas.phone,
+    }).from(puskesmas);
+    return regencyId === undefined
+      ? await query.orderBy(asc(puskesmas.name))
+      : await query.where(eq(puskesmas.regencyId, regencyId)).orderBy(asc(puskesmas.name));
+  } catch (error) {
+    console.error("Error fetching puskesmas:", error);
+    return [];
+  }
+}
+
+export async function getFasyankes(regencyId?: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  try {
+    const query = db.select({
+      id: fasyankes.id,
+      name: fasyankes.name,
+      type: fasyankes.type,
+      regencyId: fasyankes.regencyId,
+      address: fasyankes.address,
+      phone: fasyankes.phone,
+    }).from(fasyankes);
+    return regencyId === undefined
+      ? await query.orderBy(asc(fasyankes.name))
+      : await query.where(eq(fasyankes.regencyId, regencyId)).orderBy(asc(fasyankes.name));
+  } catch (error) {
+    console.error("Error fetching fasyankes:", error);
+    return [];
+  }
+}
+
+export async function getOrCreateFasyankes(name: string, regencyId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const normalizedName = name.trim();
+  if (!normalizedName) return undefined;
+
+  const existing = await db.select({ id: fasyankes.id })
+    .from(fasyankes)
+    .where(eq(fasyankes.name, normalizedName))
+    .limit(1);
+  if (existing[0]) return existing[0].id;
+
+  await db.insert(fasyankes).values({
+    name: normalizedName,
+    type: "other",
+    regencyId,
+  });
+
+  const created = await db.select({ id: fasyankes.id })
+    .from(fasyankes)
+    .where(eq(fasyankes.name, normalizedName))
+    .limit(1);
+  return created[0]?.id;
+}
+
+export function calculateAge(dateOfBirth: Date | string | null | undefined, reportDate: Date | string): number | null {
+  if (!dateOfBirth) return null;
+  const birth = new Date(dateOfBirth);
+  const reference = new Date(reportDate);
+  if (Number.isNaN(birth.getTime()) || Number.isNaN(reference.getTime())) return null;
+
+  let age = reference.getUTCFullYear() - birth.getUTCFullYear();
+  const monthDelta = reference.getUTCMonth() - birth.getUTCMonth();
+  if (monthDelta < 0 || (monthDelta === 0 && reference.getUTCDate() < birth.getUTCDate())) age -= 1;
+  return age >= 0 && age <= 150 ? age : null;
+}
+
 /**
  * Get DBD cases with optional filtering
  */
@@ -137,7 +280,19 @@ export async function getDBDCases(filters?: {
   if (!db) return [];
 
   try {
-    let query = db
+    const conditions = [];
+    if (filters?.provinceId !== undefined) {
+      conditions.push(eq(dbdCases.provinceId, filters.provinceId));
+    }
+    if (filters?.regencyId !== undefined) {
+      conditions.push(eq(dbdCases.regencyId, filters.regencyId));
+    }
+    const severity = filters?.severity;
+    if (severity === "low" || severity === "medium" || severity === "high" || severity === "critical") {
+      conditions.push(eq(dbdCases.severity, severity));
+    }
+
+    const baseQuery = db
       .select({
         id: dbdCases.id,
         regencyId: dbdCases.regencyId,
@@ -148,7 +303,22 @@ export async function getDBDCases(filters?: {
         deathsCount: dbdCases.deathsCount,
         severity: dbdCases.severity,
         reportDate: dbdCases.reportDate,
+        puskesmasId: dbdCases.puskesmasId,
+        fasyankesId: dbdCases.fasyankesId,
         patientName: dbdCases.patientName,
+        dateOfBirth: dbdCases.dateOfBirth,
+        age: dbdCases.age,
+        weight: dbdCases.weight,
+        gender: dbdCases.gender,
+        identityNumber: dbdCases.identityNumber,
+        address: dbdCases.address,
+        travelHistory: dbdCases.travelHistory,
+        patientNameEncrypted: dbdCases.patientNameEncrypted,
+        dateOfBirthEncrypted: dbdCases.dateOfBirthEncrypted,
+        genderEncrypted: dbdCases.genderEncrypted,
+        identityNumberEncrypted: dbdCases.identityNumberEncrypted,
+        addressEncrypted: dbdCases.addressEncrypted,
+        travelHistoryEncrypted: dbdCases.travelHistoryEncrypted,
         description: dbdCases.description,
         reportedBy: dbdCases.reportedBy,
         isVerified: dbdCases.isVerified,
@@ -160,20 +330,13 @@ export async function getDBDCases(filters?: {
       })
       .from(dbdCases)
       .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
-      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id))
+      .leftJoin(puskesmas, eq(dbdCases.puskesmasId, puskesmas.id))
+      .leftJoin(fasyankes, eq(dbdCases.fasyankesId, fasyankes.id));
 
-    if (filters?.provinceId) {
-      query = query.where(eq(dbdCases.provinceId, filters.provinceId)) as any;
-    }
-    if (filters?.regencyId) {
-      query = query.where(eq(dbdCases.regencyId, filters.regencyId)) as any;
-    }
-    if (filters?.severity) {
-      query = query.where(eq(dbdCases.severity, filters.severity as any)) as any;
-    }
-
+    const query = conditions.length > 0 ? baseQuery.where(and(...conditions)) : baseQuery;
     const result = await query.limit(filters?.limit || 100).offset(filters?.offset || 0);
-    return result || [];
+    return (result || []).map((row) => decryptPatientRow(row));
   } catch (error) {
     console.error("Error fetching DBD cases:", error);
     return [];
@@ -242,12 +405,22 @@ export async function getDBDCasesPaginated(filters?: {
       deathsCount: dbdCases.deathsCount,
       severity: dbdCases.severity,
       reportDate: dbdCases.reportDate,
+      puskesmasId: dbdCases.puskesmasId,
+      fasyankesId: dbdCases.fasyankesId,
       patientName: dbdCases.patientName,
       dateOfBirth: dbdCases.dateOfBirth,
+      age: dbdCases.age,
+      weight: dbdCases.weight,
       gender: dbdCases.gender,
       identityNumber: dbdCases.identityNumber,
       address: dbdCases.address,
       travelHistory: dbdCases.travelHistory,
+      patientNameEncrypted: dbdCases.patientNameEncrypted,
+      dateOfBirthEncrypted: dbdCases.dateOfBirthEncrypted,
+      genderEncrypted: dbdCases.genderEncrypted,
+      identityNumberEncrypted: dbdCases.identityNumberEncrypted,
+      addressEncrypted: dbdCases.addressEncrypted,
+      travelHistoryEncrypted: dbdCases.travelHistoryEncrypted,
       description: dbdCases.description,
       reportedBy: dbdCases.reportedBy,
       isVerified: dbdCases.isVerified,
@@ -256,21 +429,27 @@ export async function getDBDCasesPaginated(filters?: {
       updatedAt: dbdCases.updatedAt,
       provinceName: provinces.name,
       regencyName: regencies.name,
+      puskesmasName: puskesmas.name,
+      fasyankesName: fasyankes.name,
     }).from(dbdCases)
       .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
-      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id))
+      .leftJoin(puskesmas, eq(dbdCases.puskesmasId, puskesmas.id))
+      .leftJoin(fasyankes, eq(dbdCases.fasyankesId, fasyankes.id));
 
     const countQuery = db.select({ total: sql<number>`COUNT(*)` })
       .from(dbdCases)
       .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
-      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+      .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id))
+      .leftJoin(puskesmas, eq(dbdCases.puskesmasId, puskesmas.id))
+      .leftJoin(fasyankes, eq(dbdCases.fasyankesId, fasyankes.id));
 
     const [items, countRows] = await Promise.all([
       (where ? itemQuery.where(where) : itemQuery).orderBy(orderBy).limit(limit).offset(offset),
       where ? countQuery.where(where) : countQuery,
     ]);
 
-    return { items, total: Number(countRows[0]?.total ?? 0) };
+    return { items: items.map((row) => decryptPatientRow(row)), total: Number(countRows[0]?.total ?? 0) };
   } catch (error) {
     console.error("Error fetching paginated DBD cases:", error);
     return { items: [], total: 0 };
@@ -354,7 +533,7 @@ export async function getDBDCaseById(id: number) {
       .where(eq(dbdCases.id, id))
       .limit(1);
 
-    return result.length > 0 ? result[0] : null;
+    return result.length > 0 ? decryptPatientRow(result[0]) : null;
   } catch (error) {
     console.error("Error fetching DBD case:", error);
     return null;
@@ -368,7 +547,21 @@ export async function createDBDCase(caseData: InsertDBDCase) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const result = await db.insert(dbdCases).values(caseData);
+  const encrypted = encryptPatientFields(caseData);
+  const values = {
+    ...caseData,
+    age: calculateAge(caseData.dateOfBirth, caseData.reportDate),
+    isVerified: true,
+
+    patientName: null,
+    dateOfBirth: null,
+    gender: null,
+    identityNumber: null,
+    address: null,
+    travelHistory: null,
+    ...encrypted,
+  };
+  const result = await db.insert(dbdCases).values(values);
   return result;
 }
 
@@ -379,7 +572,24 @@ export async function updateDBDCase(id: number, updates: Partial<InsertDBDCase>)
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const result = await db.update(dbdCases).set(updates).where(eq(dbdCases.id, id));
+  const nextUpdates: Record<string, unknown> = { ...updates };
+  const sensitiveFields = [
+    ["patientName", "patientNameEncrypted"],
+    ["dateOfBirth", "dateOfBirthEncrypted"],
+    ["gender", "genderEncrypted"],
+    ["identityNumber", "identityNumberEncrypted"],
+    ["address", "addressEncrypted"],
+    ["travelHistory", "travelHistoryEncrypted"],
+  ] as const;
+
+  for (const [field, encryptedField] of sensitiveFields) {
+    if (field in updates) {
+      nextUpdates[encryptedField] = encryptPatientFields({ [field]: updates[field as keyof InsertDBDCase] })[encryptedField];
+      nextUpdates[field] = null;
+    }
+  }
+
+  const result = await db.update(dbdCases).set(nextUpdates as Partial<InsertDBDCase>).where(eq(dbdCases.id, id));
   return result;
 }
 

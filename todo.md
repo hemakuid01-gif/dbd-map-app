@@ -5049,3 +5049,18 @@
 ## Phase 653: Audit Remediation Continuation
 - [x] Continue after user message
 - [x] Pagination task
+
+## Phase 47: Report Workflow and Final Audit Completion
+- [x] Add Puskesmas and Fasyankes master tables/relations and apply database alignment
+- [x] Seed the 21 official Jepara Puskesmas reference names from the Central Java health-office source
+- [x] Add facilities tRPC queries and persist diagnosing Fasyankes by normalized name
+- [x] Add Age auto-calculation from DOB and report date in the form and server persistence
+- [x] Add Weight (kg) across form, router, database, management response, and CSV export
+- [x] Force new cases to verified and migrate existing false verification flags to true
+- [x] Remove verification status controls and mutation from the management workflow
+- [x] Add immediate invalidation and 30-second foreground polling for dashboard data
+- [x] Add unit tests for age calculation and admin user authorization
+- [x] Add CI workflow and API/privacy documentation
+- [x] Verify homepage and protected report route in browser; admin data-entry walkthrough remains auth-gated
+- [ ] Run final health check and production build after all edits
+- [ ] Save final checkpoint and deliver remediation summary

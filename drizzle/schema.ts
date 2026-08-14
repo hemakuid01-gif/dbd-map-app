@@ -94,6 +94,40 @@ export type Regency = typeof regencies.$inferSelect;
 export type InsertRegency = typeof regencies.$inferInsert;
 
 /**
+ * Government primary-care facilities used as the reporting catchment reference.
+ */
+export const puskesmas = mysqlTable("puskesmas", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  address: text("address"),
+  phone: varchar("phone", { length: 20 }),
+  regencyId: int("regencyId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Puskesmas = typeof puskesmas.$inferSelect;
+export type InsertPuskesmas = typeof puskesmas.$inferInsert;
+
+/**
+ * Diagnosing healthcare facilities. This is intentionally separate from
+ * puskesmas because a case may be diagnosed by a hospital or private clinic.
+ */
+export const fasyankes = mysqlTable("fasyankes", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  type: varchar("type", { length: 100 }).notNull(),
+  address: text("address"),
+  phone: varchar("phone", { length: 20 }),
+  regencyId: int("regencyId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Fasyankes = typeof fasyankes.$inferSelect;
+export type InsertFasyankes = typeof fasyankes.$inferInsert;
+
+/**
  * DBD case data table.
  * Stores individual case reports with location, severity, and temporal data.
  */
@@ -107,12 +141,23 @@ export const dbdCases = mysqlTable("dbd_cases", {
   deathsCount: int("deathsCount").notNull().default(0),
   severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).notNull(),
   reportDate: date("reportDate").notNull(),
+  puskesmasId: int("puskesmasId"),
+  fasyankesId: int("fasyankesId"),
   patientName: varchar("patientName", { length: 255 }),
   dateOfBirth: date("dateOfBirth"),
+  age: int("age"),
+  weight: decimal("weight", { precision: 5, scale: 2 }),
   gender: mysqlEnum("gender", ["male", "female", "other"]),
   identityNumber: varchar("identityNumber", { length: 50 }),
   address: text("address"),
   travelHistory: text("travelHistory"),
+  // Encrypted application-layer storage for sensitive patient fields.
+  patientNameEncrypted: text("patientNameEncrypted"),
+  dateOfBirthEncrypted: text("dateOfBirthEncrypted"),
+  genderEncrypted: text("genderEncrypted"),
+  identityNumberEncrypted: text("identityNumberEncrypted"),
+  addressEncrypted: text("addressEncrypted"),
+  travelHistoryEncrypted: text("travelHistoryEncrypted"),
   description: text("description"),
   reportedBy: int("reportedBy").notNull(),
   isVerified: boolean("isVerified").default(false).notNull(),

@@ -1,10 +1,10 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Trash2, Download, ChevronUp, ChevronDown, Search, X, Check, Clock } from "lucide-react";
+import { Trash2, Download, ChevronUp, ChevronDown, Search, X } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -34,6 +34,9 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
     offset: (page - 1) * pageSize,
     sortField,
     sortOrder,
+  }, {
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
   });
   const cases = paginatedCases?.items ?? [];
   const totalCases = paginatedCases?.total ?? 0;
@@ -48,22 +51,9 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
     },
   });
 
-  const updateVerificationMutation = trpc.cases.updateVerification.useMutation({
-    onSuccess: () => {
-      toast.success("Status verifikasi berhasil diperbarui");
-      refetch();
-    },
-    onError: (error) => {
-      toast.error(error.message || "Gagal memperbarui status verifikasi");
-    },
-  });
-
-  const handleToggleVerification = async (id: number, currentStatus: boolean) => {
-    await updateVerificationMutation.mutateAsync({
-      id,
-      isVerified: !currentStatus,
-    });
-  };
+  useEffect(() => {
+    if (refreshTrigger !== undefined) void refetch();
+  }, [refreshTrigger, refetch]);
 
   // Filtering, sorting, and pagination are performed by the server query above.
 
@@ -90,13 +80,17 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
 
   const handleExport = () => {
     const csv = [
-      ["Tanggal", "Provinsi", "Kecamatan", "Nama Pasien", "Tanggal Lahir", "Jenis Kelamin", "Nomor Identitas", "Alamat", "Riwayat Perjalanan", "Kasus", "Kematian", "Severity", "Deskripsi", "Status Verifikasi", "Latitude", "Longitude"],
+      ["Tanggal", "Provinsi", "Kecamatan", "Puskesmas", "Fasyankes Diagnosa", "Nama Pasien", "Tanggal Lahir", "Umur", "Berat Badan (kg)", "Jenis Kelamin", "Nomor Identitas", "Alamat", "Riwayat Perjalanan", "Kasus", "Kematian", "Severity", "Deskripsi", "Latitude", "Longitude"],
       ...cases.map((c: any) => [
         new Date(c.reportDate).toLocaleDateString("id-ID"),
         c.provinceName || "N/A",
         c.regencyName || "N/A",
+        c.puskesmasName || "",
+        c.fasyankesName || "",
         c.patientName || "",
         c.dateOfBirth ? new Date(c.dateOfBirth).toLocaleDateString("id-ID") : "",
+        c.age ?? "",
+        c.weight ?? "",
         c.gender || "",
         c.identityNumber || "",
         c.address || "",
@@ -105,7 +99,6 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
         c.deathsCount,
         c.severity,
         c.description || "",
-        c.isVerified ? "Terverifikasi" : "Menunggu",
         c.latitude,
         c.longitude,
       ]),
@@ -226,6 +219,8 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
                   </TableHead>
                   <TableHead>Provinsi</TableHead>
                   <TableHead>Kecamatan</TableHead>
+                  <TableHead>Pasien / Klinis</TableHead>
+                  <TableHead>Fasilitas</TableHead>
                   <TableHead
                     onClick={() => handleSort("casesCount")}
                     className="cursor-pointer hover:bg-muted"
@@ -253,7 +248,6 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
                       <SortIcon field="severity" />
                     </div>
                   </TableHead>
-                  <TableHead>Status Verifikasi</TableHead>
                   <TableHead>Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -263,29 +257,22 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
                     <TableCell>{new Date(caseItem.reportDate).toLocaleDateString("id-ID")}</TableCell>
                     <TableCell>{caseItem.provinceName || "N/A"}</TableCell>
                     <TableCell>{caseItem.regencyName || "N/A"}</TableCell>
+                    <TableCell>
+                      <div className="font-medium">{caseItem.patientName || "Tanpa nama"}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {caseItem.age !== null && caseItem.age !== undefined ? `${caseItem.age} th` : "Umur —"}
+                        {caseItem.weight !== null && caseItem.weight !== undefined ? ` · ${caseItem.weight} kg` : " · BB —"}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm">{caseItem.puskesmasName || "Puskesmas —"}</div>
+                      <div className="text-xs text-muted-foreground">{caseItem.fasyankesName || "Fasyankes —"}</div>
+                    </TableCell>
                     <TableCell>{caseItem.casesCount}</TableCell>
                     <TableCell>{caseItem.deathsCount}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(caseItem.severity)}`}>
                         {caseItem.severity}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        onClick={() => handleToggleVerification(caseItem.id, caseItem.isVerified)}
-                        variant="ghost"
-                        size="sm"
-                        className={caseItem.isVerified ? "text-green-600 hover:text-green-700 hover:bg-green-50" : "text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50"}
-                        title={caseItem.isVerified ? "Klik untuk batalkan verifikasi" : "Klik untuk verifikasi"}
-                      >
-                        {caseItem.isVerified ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <Clock className="w-4 h-4" />
-                        )}
-                      </Button>
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {caseItem.isVerified ? "Terverifikasi" : "Menunggu"}
                       </span>
                     </TableCell>
                     <TableCell>

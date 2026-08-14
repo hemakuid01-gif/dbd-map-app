@@ -23,7 +23,10 @@ interface PredictionAnalyticsProps {
 
 export default function PredictionAnalytics({ refreshTrigger = 0 }: PredictionAnalyticsProps) {
   const utils = trpc.useUtils();
-  const { data: analysisData, isLoading } = trpc.prediction.jeparaAnalysis.useQuery() as any;
+  const { data: analysisData, isLoading } = trpc.prediction.jeparaAnalysis.useQuery(undefined, {
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+  }) as any;
 
   // Invalidate and refetch when refreshTrigger changes
   React.useEffect(() => {

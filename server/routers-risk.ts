@@ -1,4 +1,4 @@
-import { router, publicProcedure } from "./_core/trpc";
+import { router, publicProcedure, adminProcedure } from "./_core/trpc";
 import { getRiskAssessments, generateRiskAssessments } from "./db-risk";
 
 export const riskRouter = router({
@@ -13,7 +13,7 @@ export const riskRouter = router({
   }),
 
   // Generate/refresh risk assessments based on current case data
-  generate: publicProcedure.mutation(async () => {
+  generate: adminProcedure.mutation(async () => {
     try {
       return await generateRiskAssessments();
     } catch (error) {

@@ -67,7 +67,7 @@ describe("admin.resetData", () => {
       expect.fail("Should have thrown error");
     } catch (error) {
       expect(error).toBeDefined();
-      expect((error as Error).message).toContain("Only admins");
+      expect((error as Error).message).toContain("required permission");
     }
   });
 
@@ -119,7 +119,7 @@ describe("admin.getCasesCount", () => {
       expect.fail("Should have thrown error");
     } catch (error) {
       expect(error).toBeDefined();
-      expect((error as Error).message).toContain("Only admins");
+      expect((error as Error).message).toContain("required permission");
     }
   });
 
@@ -149,7 +149,7 @@ describe("admin.exportData", () => {
       expect.fail("Should have thrown error");
     } catch (error) {
       expect(error).toBeDefined();
-      expect((error as Error).message).toContain("Only admins");
+      expect((error as Error).message).toContain("required permission");
     }
   });
 
@@ -169,5 +169,19 @@ describe("admin.exportData", () => {
       // But the authorization check should pass
       expect((error as Error).message).not.toContain("Only admins");
     }
+  });
+});
+
+
+describe("admin.users", () => {
+  it("should reject non-admin users from listing accounts", async () => {
+    const caller = appRouter.createCaller(createUserContext().ctx);
+    await expect(caller.admin.users.list()).rejects.toThrow("required permission");
+  });
+
+  it("should prevent an admin from removing their own access", async () => {
+    const caller = appRouter.createCaller(createAdminContext().ctx);
+    await expect(caller.admin.users.updateRole({ userId: 1, role: "user" }))
+      .rejects.toThrow("cannot remove your own admin access");
   });
 });

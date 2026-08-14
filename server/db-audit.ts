@@ -1,6 +1,7 @@
 import { caseHistory, dbdCases } from "../drizzle/schema";
 import { getDb } from "./db";
 import { eq } from "drizzle-orm";
+import { redactPatientSnapshot } from "./patient-crypto";
 
 export type AuditAction = "created" | "updated" | "deleted" | "verified";
 
@@ -21,7 +22,7 @@ export async function logCaseCreated(
       action: "created",
       changedBy,
       previousData: null,
-      newData: JSON.stringify(caseData),
+      newData: JSON.stringify(redactPatientSnapshot(caseData)),
       createdAt: new Date(),
     });
   } catch (error) {
@@ -46,8 +47,8 @@ export async function logCaseUpdated(
       caseId,
       action: "updated",
       changedBy,
-      previousData: JSON.stringify(previousData),
-      newData: JSON.stringify(newData),
+      previousData: JSON.stringify(redactPatientSnapshot(previousData)),
+      newData: JSON.stringify(redactPatientSnapshot(newData)),
       createdAt: new Date(),
     });
   } catch (error) {
@@ -71,7 +72,7 @@ export async function logCaseDeleted(
       caseId,
       action: "deleted",
       changedBy,
-      previousData: JSON.stringify(caseData),
+      previousData: JSON.stringify(redactPatientSnapshot(caseData)),
       newData: null,
       createdAt: new Date(),
     });
@@ -97,8 +98,8 @@ export async function logCaseVerified(
       caseId,
       action: "verified",
       changedBy,
-      previousData: JSON.stringify(previousData),
-      newData: JSON.stringify({ isVerified }),
+      previousData: JSON.stringify(redactPatientSnapshot(previousData)),
+      newData: JSON.stringify(redactPatientSnapshot({ isVerified })),
       createdAt: new Date(),
     });
   } catch (error) {

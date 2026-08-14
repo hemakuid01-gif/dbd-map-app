@@ -9,7 +9,10 @@ interface DashboardStatsProps {
 
 export default function DashboardStats({ refreshTrigger = 0 }: DashboardStatsProps) {
   const utils = trpc.useUtils();
-  const { data: stats, isLoading } = trpc.cases.stats.useQuery();
+  const { data: stats, isLoading } = trpc.cases.stats.useQuery(undefined, {
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+  });
 
   // Invalidate and refetch when refreshTrigger changes
   React.useEffect(() => {

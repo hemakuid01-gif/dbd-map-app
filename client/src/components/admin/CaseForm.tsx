@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,10 +21,13 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   // Location fields
   const [provinceId, setProvinceId] = useState<number | null>(null);
   const [regencyId, setRegencyId] = useState<number | null>(null);
+  const [puskesmasId, setPuskesmasId] = useState<number | null>(null);
+  const [fasyankesName, setFasyankesName] = useState("");
   
   // Patient data fields
   const [patientName, setPatientName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
+  const [weight, setWeight] = useState("");
   const [gender, setGender] = useState("");
   const [identityNumber, setIdentityNumber] = useState("");
   const [address, setAddress] = useState("");
@@ -46,6 +49,15 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   const { data: regencies } = trpc.provinces.regencies.useQuery(provinceId || 0, {
     enabled: !!provinceId,
   });
+  const facilityQueryInput = useMemo(() => ({ regencyId: regencyId || undefined }), [regencyId]);
+  const { data: puskesmasOptions } = trpc.facilities.puskesmas.useQuery(
+    facilityQueryInput,
+    { enabled: !!regencyId },
+  );
+  const { data: fasyankesOptions } = trpc.facilities.fasyankes.useQuery(
+    facilityQueryInput,
+    { enabled: !!regencyId },
+  );
 
   // Get selected regency for center coordinates
   const selectedRegency = regencies?.find((r: any) => r.id === regencyId);
@@ -54,12 +66,26 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
     lng: parseFloat(selectedRegency.longitude),
   } : undefined;
 
+  const calculatedAge = useMemo(() => {
+    if (!dateOfBirth) return null;
+    const birth = new Date(`${dateOfBirth}T00:00:00Z`);
+    const reference = new Date(`${reportDate}T00:00:00Z`);
+    if (Number.isNaN(birth.getTime()) || Number.isNaN(reference.getTime())) return null;
+    let age = reference.getUTCFullYear() - birth.getUTCFullYear();
+    const monthDelta = reference.getUTCMonth() - birth.getUTCMonth();
+    if (monthDelta < 0 || (monthDelta === 0 && reference.getUTCDate() < birth.getUTCDate())) age -= 1;
+    return age >= 0 && age <= 150 ? age : null;
+  }, [dateOfBirth, reportDate]);
+
   const createCaseMutation = trpc.cases.create.useMutation({
     onSuccess: async () => {
       toast.success("Case reported successfully");
       // Reset all fields
       setPatientName("");
       setDateOfBirth("");
+      setWeight("");
+      setPuskesmasId(null);
+      setFasyankesName("");
       setGender("");
       setIdentityNumber("");
       setAddress("");
@@ -74,6 +100,7 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
       
       // Invalidate all related queries to trigger refetch
       await utils.cases.list.invalidate();
+      await utils.cases.managementList.invalidate();
       await utils.cases.stats.invalidate();
       await utils.cases.weeklyTrend.invalidate();
       await utils.prediction.jeparaAnalysis.invalidate();
@@ -90,6 +117,16 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
 
     if (!provinceId || !regencyId || !casesCount || !deathsCount) {
       toast.error("Please fill all required fields");
+      return;
+    }
+
+    if (dateOfBirth && calculatedAge === null) {
+      toast.error("Tanggal lahir harus valid dan tidak boleh menghasilkan umur negatif");
+      return;
+    }
+
+    if (weight && !Number.isFinite(Number(weight))) {
+      toast.error("Berat badan harus berupa angka dalam kilogram");
       return;
     }
 
@@ -131,8 +168,11 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
       severity: severity as "low" | "medium" | "high" | "critical",
       reportDate: new Date(reportDate),
       reportedBy: user?.id || 1,
+      puskesmasId: puskesmasId || undefined,
+      fasyankesName: fasyankesName.trim() || undefined,
       patientName: patientName || undefined,
       dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
+      weight: weight ? parseFloat(weight) : undefined,
       gender: (gender as "male" | "female" | "other" | undefined) || undefined,
       identityNumber: identityNumber || undefined,
       address: address || undefined,
@@ -158,6 +198,8 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
               <Select value={provinceId?.toString() || ""} onValueChange={(v: string) => {
                 setProvinceId(v ? parseInt(v) : null);
                 setRegencyId(null);
+                setPuskesmasId(null);
+                setFasyankesName("");
               }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select province" />
@@ -179,6 +221,8 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
               </Label>
               <Select value={regencyId?.toString() || ""} onValueChange={(v: string) => {
                 setRegencyId(v ? parseInt(v) : null);
+                setPuskesmasId(null);
+                setFasyankesName("");
               }} disabled={!provinceId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select regency" />
@@ -277,6 +321,53 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
                 onChange={(e) => setDateOfBirth(e.target.value)}
                 className="mt-1"
               />
+            </div>
+
+            {/* Puskesmas */}
+            <div>
+              <Label htmlFor="puskesmas" className="text-sm font-medium">
+                Puskesmas (Optional)
+              </Label>
+              <Select value={puskesmasId?.toString() || ""} onValueChange={(value) => setPuskesmasId(value ? parseInt(value) : null)} disabled={!regencyId}>
+                <SelectTrigger>
+                  <SelectValue placeholder={regencyId ? "Select Puskesmas" : "Select regency first"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {puskesmasOptions?.map((facility) => (
+                    <SelectItem key={facility.id} value={facility.id.toString()}>{facility.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Diagnosing facility */}
+            <div>
+              <Label htmlFor="fasyankes" className="text-sm font-medium">
+                Fasyankes yang Mendiagnosa (Optional)
+              </Label>
+              <Input
+                id="fasyankes"
+                list="fasyankes-options"
+                value={fasyankesName}
+                onChange={(e) => setFasyankesName(e.target.value)}
+                placeholder={fasyankesOptions?.length ? "Pilih atau ketik nama fasyankes" : "Ketik nama rumah sakit/klinik"}
+                className="mt-1"
+              />
+              <datalist id="fasyankes-options">
+                {fasyankesOptions?.map((facility) => <option key={facility.id} value={facility.name} />)}
+              </datalist>
+            </div>
+
+            {/* Calculated age */}
+            <div>
+              <Label htmlFor="age" className="text-sm font-medium">Age (Auto-calculated)</Label>
+              <Input id="age" type="text" value={calculatedAge === null ? "" : `${calculatedAge} tahun`} readOnly placeholder="Isi tanggal lahir" className="mt-1 bg-muted" />
+            </div>
+
+            {/* Weight */}
+            <div>
+              <Label htmlFor="weight" className="text-sm font-medium">Weight (kg) (Optional)</Label>
+              <Input id="weight" type="number" min="0" max="500" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="e.g., 55.5" className="mt-1" />
             </div>
 
             {/* Gender */}

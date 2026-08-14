@@ -96,7 +96,7 @@ export async function checkAlertTrigger(regencyId: number) {
       );
 
     const totalCases = recentCases.reduce(
-      (sum, c) => sum + ((c as any).casesCount || 0),
+      (sum, c) => sum + (c.casesCount || 0),
       0
     );
 

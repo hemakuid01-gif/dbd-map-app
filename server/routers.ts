@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router, protectedProcedure, adminProcedure } from "./_core/trpc";
+import { publicProcedure, router, adminProcedure } from "./_core/trpc";
 import { z } from "zod";
 import {
   getDBDCases,
@@ -10,7 +10,12 @@ import {
   getWeeklyTrend,
   getProvinces,
   getRegenciesByProvince,
+  getPuskesmas,
+  getFasyankes,
+  getOrCreateFasyankes,
   getDBDCaseById,
+  getUsersForAdmin,
+  updateUserRole,
 } from "./db";
 
 export const appRouter = router({
@@ -24,6 +29,51 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    localLogin: publicProcedure
+      .input(
+        z.object({
+          email: z.string().email(),
+          role: z.enum(["admin", "user"]).default("admin"),
+          name: z.string().optional(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const { upsertUser, getUserByOpenId } = await import("./db");
+        const { sdk } = await import("./_core/sdk");
+        const { getSessionCookieOptions } = await import("./_core/cookies");
+        const { COOKIE_NAME } = await import("@shared/const");
+
+        const openId = `local_${input.email.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
+        const name = input.name || input.email.split("@")[0] || "Operator Jepara";
+        const role = input.role;
+
+        await upsertUser({
+          openId,
+          name,
+          email: input.email,
+          role,
+          loginMethod: "local",
+          lastSignedIn: new Date(),
+        });
+
+        const user = await getUserByOpenId(openId);
+        if (!user) {
+          throw new Error("Gagal membuat atau mengambil user lokal");
+        }
+
+        const sessionToken = await sdk.createSessionToken(openId, {
+          name,
+          expiresInMs: 30 * 24 * 60 * 60 * 1000, // 30 days
+        });
+
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, sessionToken, {
+          ...cookieOptions,
+          maxAge: 30 * 24 * 60 * 60 * 1000,
+        });
+
+        return user;
+      }),
   }),
 
   cases: router({
@@ -37,7 +87,10 @@ export const appRouter = router({
           offset: z.number().default(0),
         })
       )
-      .query(({ input }) => getDBDCases(input)),
+      .query(async ({ input }) => {
+        const cases = await getDBDCases(input);
+        return cases.map(({ patientName: _patientName, dateOfBirth: _dateOfBirth, age: _age, weight: _weight, gender: _gender, identityNumber: _identityNumber, address: _address, travelHistory: _travelHistory, puskesmasId: _puskesmasId, fasyankesId: _fasyankesId, ...publicCase }) => publicCase);
+      }),
 
     managementList: adminProcedure
       .input(
@@ -89,8 +142,12 @@ export const appRouter = router({
             { message: "Longitude must be a valid number between -180 and 180" }
           ),
           reportDate: z.date(),
+          puskesmasId: z.number().int().positive().optional(),
+          fasyankesId: z.number().int().positive().optional(),
+          fasyankesName: z.string().trim().max(200).optional(),
           patientName: z.string().optional(),
           dateOfBirth: z.date().optional(),
+          weight: z.number().min(0).max(500).optional(),
           gender: z.enum(["male", "female", "other"]).optional(),
           identityNumber: z.string().optional(),
           address: z.string().optional(),
@@ -103,11 +160,19 @@ export const appRouter = router({
         const { createDBDCase } = await import("./db");
         const { logCaseCreated } = await import("./db-audit");
         
-        const result = await createDBDCase(input);
+        const fasyankesId = input.fasyankesName
+          ? await getOrCreateFasyankes(input.fasyankesName, input.regencyId)
+          : input.fasyankesId;
+        const { fasyankesName: _fasyankesName, ...caseInput } = input;
+        const result = await createDBDCase({
+          ...caseInput,
+          fasyankesId,
+          weight: input.weight === undefined ? undefined : String(input.weight),
+        });
         
         // Log to audit trail
         if (result && ctx.user?.id) {
-          const caseId = (result as any).insertId;
+          const caseId = Number((result as unknown as { insertId?: number | bigint }).insertId ?? 0);
           if (caseId) {
             await logCaseCreated(
               Number(caseId),
@@ -128,7 +193,6 @@ export const appRouter = router({
           deathsCount: z.number().optional(),
           severity: z.enum(["low", "medium", "high", "critical"]).optional(),
           description: z.string().optional(),
-          isVerified: z.boolean().optional(),
         })
       )
       .mutation(async ({ input, ctx }) => {
@@ -177,34 +241,6 @@ export const appRouter = router({
         return result;
       }),
 
-    updateVerification: adminProcedure
-      .input(
-        z.object({
-          id: z.number(),
-          isVerified: z.boolean(),
-        })
-      )
-      .mutation(async ({ input, ctx }) => {
-        const { logCaseVerified } = await import("./db-audit");
-        
-        // Get previous data for audit
-        const previousData = await getDBDCaseById(input.id);
-        const { updateDBDCase } = await import("./db");
-        
-        const result = await updateDBDCase(input.id, { isVerified: input.isVerified });
-        
-        // Log to audit trail
-        if (previousData && ctx.user?.id) {
-          await logCaseVerified(
-            input.id,
-            ctx.user.id,
-            input.isVerified,
-            previousData
-          );
-        }
-        
-        return result;
-      }),
 
     importBulk: adminProcedure
       .input(
@@ -216,11 +252,17 @@ export const appRouter = router({
             longitude: z.string().or(z.number()).transform(v => String(v)),
             casescount: z.string().or(z.number()).transform(v => parseInt(String(v))),
             deathscount: z.string().or(z.number()).transform(v => parseInt(String(v))),
-            severity: z.string().transform(v => v.toLowerCase()),
+            severity: z.string().transform(v => v.toLowerCase()).pipe(z.enum(["low", "medium", "high", "critical"])),
             reportdate: z.string().or(z.date()),
+            puskesmasid: z.string().or(z.number()).optional().transform(v => v === undefined || v === "" ? undefined : parseInt(String(v))),
+            fasyankesid: z.string().or(z.number()).optional().transform(v => v === undefined || v === "" ? undefined : parseInt(String(v))),
             patientname: z.string().optional(),
             dateofbirth: z.string().optional(),
-            gender: z.string().optional(),
+            weight: z.string().or(z.number()).optional().transform(v => v === undefined || v === "" ? undefined : Number(v)),
+            gender: z.string().optional().transform((value) => {
+              const normalized = value?.trim().toLowerCase();
+              return normalized === "male" || normalized === "female" || normalized === "other" ? normalized : undefined;
+            }),
             identitynumber: z.string().optional(),
             address: z.string().optional(),
             travelhistory: z.string().optional(),
@@ -245,11 +287,14 @@ export const appRouter = router({
               longitude: row.longitude,
               casesCount: row.casescount,
               deathsCount: row.deathscount,
-              severity: row.severity as any,
+              severity: row.severity,
               reportDate,
+              puskesmasId: row.puskesmasid,
+              fasyankesId: row.fasyankesid,
               patientName: row.patientname,
               dateOfBirth,
-              gender: row.gender as any,
+              weight: row.weight === undefined ? undefined : String(row.weight),
+              gender: row.gender,
               identityNumber: row.identitynumber,
               address: row.address,
               travelHistory: row.travelhistory,
@@ -265,6 +310,15 @@ export const appRouter = router({
 
         return results;
       }),
+  }),
+
+  facilities: router({
+    puskesmas: publicProcedure
+      .input(z.object({ regencyId: z.number().int().positive().optional() }).optional())
+      .query(({ input }) => getPuskesmas(input?.regencyId)),
+    fasyankes: publicProcedure
+      .input(z.object({ regencyId: z.number().int().positive().optional() }).optional())
+      .query(({ input }) => getFasyankes(input?.regencyId)),
   }),
 
   provinces: router({
@@ -306,7 +360,7 @@ export const appRouter = router({
       }
     }),
 
-    generate: publicProcedure.mutation(async () => {
+    generate: adminProcedure.mutation(async () => {
       try {
         const { generateRiskAssessments } = await import("./db-risk");
         return await generateRiskAssessments();
@@ -322,7 +376,7 @@ export const appRouter = router({
 
   // Data Reset & Management
   admin: router({
-    resetData: protectedProcedure
+    resetData: adminProcedure
       .input(
         z.object({
           confirmText: z.string(),
@@ -330,10 +384,6 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== 'admin') {
-          throw new Error('Only admins can reset data');
-        }
-
         if (input.confirmText !== 'RESET_ALL_DATA') {
           throw new Error('Invalid confirmation text');
         }
@@ -356,11 +406,7 @@ export const appRouter = router({
         }
       }),
 
-    getCasesCount: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user?.role !== 'admin') {
-        throw new Error('Only admins can view data count');
-      }
-
+    getCasesCount: adminProcedure.query(async () => {
       try {
         const { getCasesCount } = await import('./db-reset');
         const count = await getCasesCount();
@@ -371,11 +417,7 @@ export const appRouter = router({
       }
     }),
 
-    exportData: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user?.role !== 'admin') {
-        throw new Error('Only admins can export data');
-      }
-
+    exportData: adminProcedure.query(async () => {
       try {
         const { exportCasesAsCSV } = await import('./db-reset');
         const csv = await exportCasesAsCSV();
@@ -390,6 +432,21 @@ export const appRouter = router({
           error instanceof Error ? error.message : 'Failed to export data'
         );
       }
+    }),
+
+    users: router({
+      list: adminProcedure.query(() => getUsersForAdmin()),
+      updateRole: adminProcedure
+        .input(z.object({
+          userId: z.number().int().positive(),
+          role: z.enum(["user", "admin"]),
+        }))
+        .mutation(({ input, ctx }) => {
+          if (input.userId === ctx.user.id && input.role === "user") {
+            throw new Error("You cannot remove your own admin access");
+          }
+          return updateUserRole(input.userId, input.role);
+        }),
     }),
   }),
 
@@ -410,17 +467,14 @@ export const appRouter = router({
       return getUnreadNotificationCount();
     }),
 
-    markAsRead: protectedProcedure
+    markAsRead: adminProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") {
-          throw new Error("Only admins can mark notifications as read");
-        }
         const { markNotificationAsRead } = await import("./db-alerts");
         return markNotificationAsRead(input);
       }),
 
-    setThreshold: protectedProcedure
+    setThreshold: adminProcedure
       .input(
         z.object({
           regencyId: z.number(),
@@ -429,9 +483,6 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") {
-          throw new Error("Only admins can set alert thresholds");
-        }
         const { upsertAlert } = await import("./db-alerts");
         return upsertAlert(
           input.regencyId,
