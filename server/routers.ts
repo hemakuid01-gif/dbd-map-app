@@ -16,6 +16,8 @@ import {
   getDBDCaseById,
   getUsersForAdmin,
   updateUserRole,
+  updateManagedUser,
+  deleteManagedUser,
 } from "./db";
 
 export const appRouter = router({
@@ -171,8 +173,7 @@ export const appRouter = router({
         }
 
         const passwordHash = await hashPassword(input.password);
-        const role = input.accountType === "dinkes_operator" ? "admin" : "user";
-        // Dinkes operator atau admin default mungkin langsung approved atau pending sesuai kebutuhan, tapi user minta confirmasi admin dinkes
+        const role = "user";
         const isApproved = false;
 
         await upsertUser({
@@ -603,6 +604,30 @@ export const appRouter = router({
             throw new Error("You cannot remove your own admin access");
           }
           return updateUserRole(input.userId, input.role);
+        }),
+      updateAccount: adminProcedure
+        .input(z.object({
+          userId: z.number().int().positive(),
+          name: z.string().trim().min(2).max(160),
+          accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]),
+          role: z.enum(["user", "admin"]),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (input.userId === ctx.user.id && input.role !== "admin") {
+            throw new Error("You cannot remove your own admin access");
+          }
+          const result = await updateManagedUser(input);
+          const { logAuthAudit } = await import("./auth-security");
+          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_update_user", ctx.req.ip, `Updated: ${result.email}`);
+          return result;
+        }),
+      delete: adminProcedure
+        .input(z.object({ userId: z.number().int().positive() }))
+        .mutation(async ({ input, ctx }) => {
+          const result = await deleteManagedUser(input.userId, ctx.user.id);
+          const { logAuthAudit } = await import("./auth-security");
+          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_delete_user", ctx.req.ip, `Deleted: ${result.email}`);
+          return result;
         }),
     }),
   }),

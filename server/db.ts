@@ -165,6 +165,56 @@ export async function updateUserRole(userId: number, role: "user" | "admin") {
   return { success: true, userId, role } as const;
 }
 
+export async function updateManagedUser(input: {
+  userId: number;
+  name: string;
+  accountType: "puskesmas" | "rs_fasyankes" | "dinkes_operator";
+  role: "user" | "admin";
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const target = await db.select({ id: users.id, openId: users.openId, email: users.email, role: users.role })
+    .from(users)
+    .where(eq(users.id, input.userId))
+    .limit(1);
+  const existing = target[0];
+  if (!existing) throw new Error("User not found");
+  if (existing.openId === ENV.ownerOpenId && input.role !== "admin") {
+    throw new Error("The project owner must remain an admin");
+  }
+
+  await db.update(users).set({
+    name: input.name,
+    accountType: input.accountType,
+    role: input.role,
+  }).where(eq(users.id, input.userId));
+
+  return { success: true, userId: input.userId, email: existing.email } as const;
+}
+
+export async function deleteManagedUser(userId: number, actorUserId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  if (userId === actorUserId) throw new Error("You cannot delete your own account");
+
+  const target = await db.select({ id: users.id, openId: users.openId, email: users.email, role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const existing = target[0];
+  if (!existing) throw new Error("User not found");
+  if (existing.openId === ENV.ownerOpenId) throw new Error("The project owner account cannot be deleted");
+
+  if (existing.role === "admin") {
+    const admins = await db.select({ id: users.id }).from(users).where(eq(users.role, "admin"));
+    if (admins.length <= 1) throw new Error("At least one administrator must remain in the system");
+  }
+
+  await db.delete(users).where(eq(users.id, userId));
+  return { success: true, userId, email: existing.email } as const;
+}
+
 /**
  * Get all provinces
  */

@@ -5084,3 +5084,13 @@
 - [x] Render a responsive dynamic count badge on Account Approvals
 - [x] Verify automatic refresh, typecheck, tests, and production build
 - [x] Save badge enhancement checkpoint
+
+## Phase 657: Advanced Account Approval Management
+- [x] Audit approval data contract and existing user-management safeguards
+- [x] Add safe backend operations to edit and delete managed accounts
+- [x] Add pendaftar detail modal before approval or rejection
+- [x] Add approval-page search and account-type filter
+- [x] Notify Admin Dinkes with a toast when a new registration arrives
+- [x] Add edit and delete controls for managed accounts
+- [x] Verify tests, permissions, and production build
+- [x] Save an account-management checkpoint

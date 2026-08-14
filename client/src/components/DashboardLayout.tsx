@@ -28,6 +28,7 @@ import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
+import { toast } from "sonner";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/admin", adminOnly: true },
@@ -116,12 +117,32 @@ function DashboardLayoutContent({
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const knownPendingApprovalIds = useRef<Set<number> | null>(null);
   const pendingApprovalsQuery = trpc.auth.getPendingUsers.useQuery(undefined, {
     enabled: user?.role === "admin",
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
   const pendingApprovals = pendingApprovalsQuery.data?.length ?? 0;
+
+  useEffect(() => {
+    const currentPending = pendingApprovalsQuery.data;
+    if (!currentPending) return;
+
+    const currentIds = new Set(currentPending.map((account) => account.id));
+    if (knownPendingApprovalIds.current) {
+      const newAccounts = currentPending.filter((account) => !knownPendingApprovalIds.current?.has(account.id));
+      if (newAccounts.length > 0) {
+        toast.info(
+          newAccounts.length === 1
+            ? `Pendaftaran baru dari ${newAccounts[0]?.name || "fasilitas kesehatan"}`
+            : `${newAccounts.length} pendaftaran akun baru memerlukan persetujuan`,
+          { description: "Tinjau melalui Account Approvals." }
+        );
+      }
+    }
+    knownPendingApprovalIds.current = currentIds;
+  }, [pendingApprovalsQuery.data]);
   const visibleMenuItems = menuItems.filter(item => !item.adminOnly || user?.role === "admin");
   const activeMenuItem = visibleMenuItems.find(item => item.path === location);
   const isMobile = useIsMobile();

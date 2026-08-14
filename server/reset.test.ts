@@ -184,4 +184,24 @@ describe("admin.users", () => {
     await expect(caller.admin.users.updateRole({ userId: 1, role: "user" }))
       .rejects.toThrow("cannot remove your own admin access");
   });
+
+  it("should reject non-admin users from editing managed accounts", async () => {
+    const caller = appRouter.createCaller(createUserContext().ctx);
+    await expect(caller.admin.users.updateAccount({
+      userId: 1,
+      name: "Changed User",
+      accountType: "puskesmas",
+      role: "user",
+    })).rejects.toThrow("required permission");
+  });
+
+  it("should reject non-admin users from deleting managed accounts", async () => {
+    const caller = appRouter.createCaller(createUserContext().ctx);
+    await expect(caller.admin.users.delete({ userId: 1 })).rejects.toThrow("required permission");
+  });
+
+  it("should prevent an admin from deleting their own account", async () => {
+    const caller = appRouter.createCaller(createAdminContext().ctx);
+    await expect(caller.admin.users.delete({ userId: 1 })).rejects.toThrow("cannot delete your own account");
+  });
 });
