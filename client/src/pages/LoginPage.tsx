@@ -11,6 +11,7 @@ import { useLocation } from "wouter";
 export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("admin.jepara@dinkes.go.id");
+  const [password, setPassword] = useState("jepara2026");
   const [name, setName] = useState("Admin Dinkes Jepara");
   const [role, setRole] = useState<"admin" | "user">("admin");
   const [isLoading, setIsLoading] = useState(false);
@@ -42,6 +43,7 @@ export default function LoginPage() {
     setIsLoading(true);
     await localLoginMutation.mutateAsync({
       email: email.trim(),
+      password: password.trim() || undefined,
       role,
       name: name.trim() || undefined,
     });
@@ -49,11 +51,13 @@ export default function LoginPage() {
 
   const handleQuickLogin = (presetEmail: string, presetName: string, presetRole: "admin" | "user") => {
     setEmail(presetEmail);
+    setPassword("jepara2026");
     setName(presetName);
     setRole(presetRole);
     setIsLoading(true);
     localLoginMutation.mutate({
       email: presetEmail,
+      password: "jepara2026",
       role: presetRole,
       name: presetName,
     });
@@ -123,6 +127,21 @@ export default function LoginPage() {
                     placeholder="nama@dinkes.go.id"
                     className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
                     required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="password" className="text-xs font-medium text-slate-300">Kata Sandi (Opsional / jepara2026)</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <Input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
                   />
                 </div>
               </div>

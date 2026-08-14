@@ -33,6 +33,7 @@ export const appRouter = router({
       .input(
         z.object({
           email: z.string().email(),
+          password: z.string().optional(),
           role: z.enum(["admin", "user"]).default("admin"),
           name: z.string().optional(),
         })
@@ -43,14 +44,20 @@ export const appRouter = router({
         const { getSessionCookieOptions } = await import("./_core/cookies");
         const { COOKIE_NAME } = await import("@shared/const");
 
-        const openId = `local_${input.email.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
-        const name = input.name || input.email.split("@")[0] || "Operator Jepara";
-        const role = input.role;
+        const emailLower = input.email.toLowerCase().trim();
+        // Optional demo password check for seeded accounts
+        if (emailLower === "admin.jepara@dinkes.go.id" && input.password && input.password !== "jepara2026") {
+          throw new Error("Password salah untuk Admin Dinkes Jepara (Gunakan: jepara2026 atau tombol quick login)");
+        }
+
+        const openId = `local_${emailLower.replace(/[^a-z0-9]/g, "_")}`;
+        const name = input.name || emailLower.split("@")[0] || "Operator Jepara";
+        const role = emailLower.includes("admin") ? "admin" : input.role;
 
         await upsertUser({
           openId,
           name,
-          email: input.email,
+          email: emailLower,
           role,
           loginMethod: "local",
           lastSignedIn: new Date(),
