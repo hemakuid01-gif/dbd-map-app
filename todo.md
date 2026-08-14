@@ -5126,3 +5126,9 @@
 - [x] Link the warning to activity history for follow-up
 - [x] Verify authorization, tests, and production build
 - [x] Save security-alert checkpoint
+
+## Phase 662: Home Navigation
+- [x] Audit existing layout navigation and Home route
+- [x] Add accessible Beranda navigation to admin application layout
+- [x] Verify navigation, typecheck, tests, and production build
+- [x] Save Home navigation checkpoint

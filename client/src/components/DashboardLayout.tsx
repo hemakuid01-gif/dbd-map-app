@@ -22,7 +22,7 @@ import {
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
 import { trpc } from "@/lib/trpc";
-import { FilePlus2, History, LayoutDashboard, LogOut, PanelLeft, ShieldCheck, Users } from "lucide-react";
+import { FilePlus2, History, House, LayoutDashboard, LogOut, PanelLeft, ShieldCheck, Users } from "lucide-react";
 import NotificationCenter from "./NotificationCenter";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -31,6 +31,7 @@ import { Button } from "./ui/button";
 import { toast } from "sonner";
 
 const menuItems = [
+  { icon: House, label: "Beranda", path: "/", adminOnly: false },
   { icon: LayoutDashboard, label: "Dashboard", path: "/admin", adminOnly: true },
   { icon: FilePlus2, label: "Report New Case", path: "/admin/report", adminOnly: true },
   { icon: ShieldCheck, label: "Account Approvals", path: "/admin/approvals", adminOnly: true },
@@ -297,12 +298,18 @@ function DashboardLayoutContent({
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setLocation("/")} aria-label="Kembali ke Beranda">
+                <House className="h-4 w-4" /><span className="hidden sm:inline">Beranda</span>
+              </Button>
               <NotificationCenter />
             </div>
           </div>
         )}
         {!isMobile && (
-          <div className="flex border-b h-14 items-center justify-end bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
+          <div className="flex border-b h-14 items-center justify-end gap-2 bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:backdrop-blur sticky top-0 z-40">
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setLocation("/")} aria-label="Kembali ke Beranda">
+              <House className="h-4 w-4" /><span>Beranda</span>
+            </Button>
             <NotificationCenter />
           </div>
         )}
