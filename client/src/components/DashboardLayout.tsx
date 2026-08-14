@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
+import { trpc } from "@/lib/trpc";
 import { FilePlus2, LayoutDashboard, LogOut, PanelLeft, ShieldCheck, Users } from "lucide-react";
 import NotificationCenter from "./NotificationCenter";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -115,6 +116,12 @@ function DashboardLayoutContent({
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const pendingApprovalsQuery = trpc.auth.getPendingUsers.useQuery(undefined, {
+    enabled: user?.role === "admin",
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+  });
+  const pendingApprovals = pendingApprovalsQuery.data?.length ?? 0;
   const visibleMenuItems = menuItems.filter(item => !item.adminOnly || user?.role === "admin");
   const activeMenuItem = visibleMenuItems.find(item => item.path === location);
   const isMobile = useIsMobile();
@@ -198,6 +205,14 @@ function DashboardLayoutContent({
                         className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}
                       />
                       <span>{item.label}</span>
+                      {item.path === "/admin/approvals" && pendingApprovals > 0 ? (
+                        <span
+                          aria-label={`${pendingApprovals} akun menunggu persetujuan`}
+                          className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold leading-none text-white shadow-sm group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-1 group-data-[collapsible=icon]:top-1"
+                        >
+                          {pendingApprovals > 99 ? "99+" : pendingApprovals}
+                        </span>
+                      ) : null}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );

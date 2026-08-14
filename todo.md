@@ -5072,9 +5072,15 @@
 - [x] Save a corrective checkpoint and share stable access instructions
 
 ## Phase 655: Interactive Admin Dinkes Dashboard
-- [ ] Audit existing admin dashboard, sidebar navigation, and approval workflow
-- [ ] Build interactive Admin Dinkes overview dashboard with live operational metrics and actions
-- [ ] Create a dedicated account approval page for pending registrations
-- [ ] Add dashboard and sidebar navigation for the approval workspace
-- [ ] Verify role boundaries, tests, and production build
-- [ ] Save a reviewable dashboard checkpoint
+- [x] Audit existing admin dashboard, sidebar navigation, and approval workflow
+- [x] Build interactive Admin Dinkes overview dashboard with live operational metrics and actions
+- [x] Create a dedicated account approval page for pending registrations
+- [x] Add dashboard and sidebar navigation for the approval workspace
+- [x] Verify role boundaries, tests, and production build
+- [x] Save a reviewable dashboard checkpoint
+
+## Phase 656: Pending Approval Sidebar Badge
+- [x] Read pending-account count for the Admin Dinkes sidebar
+- [x] Render a responsive dynamic count badge on Account Approvals
+- [x] Verify automatic refresh, typecheck, tests, and production build
+- [x] Save badge enhancement checkpoint
