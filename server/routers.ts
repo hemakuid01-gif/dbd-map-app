@@ -324,11 +324,16 @@ export const appRouter = router({
           provinceId: z.number().optional(),
           regencyId: z.number().optional(),
           clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]).optional(),
+          startDate: z.date().optional(),
+          endDate: z.date().optional(),
           search: z.string().trim().max(100).optional(),
           limit: z.number().int().min(1).max(100).default(10),
           offset: z.number().int().min(0).default(0),
           sortField: z.enum(["reportDate", "clinicalStatus"]).default("reportDate"),
           sortOrder: z.enum(["asc", "desc"]).default("desc"),
+        }).refine((input) => !input.startDate || !input.endDate || input.startDate <= input.endDate, {
+          message: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.",
+          path: ["endDate"],
         })
       )
       .query(({ input }) => getDBDCasesPaginated(input)),

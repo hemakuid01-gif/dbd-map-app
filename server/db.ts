@@ -585,6 +585,8 @@ export async function getDBDCasesPaginated(filters?: {
   regencyId?: number;
   severity?: "low" | "medium" | "high" | "critical";
   clinicalStatus?: "outpatient" | "inpatient" | "recovered" | "deceased";
+  startDate?: Date;
+  endDate?: Date;
   search?: string;
   limit?: number;
   offset?: number;
@@ -610,6 +612,12 @@ export async function getDBDCasesPaginated(filters?: {
     }
     if (filters?.clinicalStatus) {
       conditions.push(eq(dbdCases.clinicalStatus, filters.clinicalStatus));
+    }
+    if (filters?.startDate) {
+      conditions.push(gte(dbdCases.reportDate, filters.startDate));
+    }
+    if (filters?.endDate) {
+      conditions.push(lte(dbdCases.reportDate, filters.endDate));
     }
     if (filters?.search?.trim()) {
       const term = `%${filters.search.trim()}%`;

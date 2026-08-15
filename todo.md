@@ -5173,3 +5173,11 @@
 - [x] Add automatic monthly and annual recap aggregation from patient records
 - [x] Add or update unit tests, verify typecheck, tests, and production build
 - [x] Save checkpoint for individual patient reporting and recaps
+
+## Phase 668: Patient PDF, Deceased Confirmation, and Date Filters
+- [x] Review patient fields, table actions, dialogs, and current list-query filters
+- [x] Add per-patient PDF download and print action with protected patient details
+- [x] Add confirmation before changing a patient status to deceased
+- [x] Add validated start-date and end-date filtering to the patient list query and UI
+- [x] Add or update tests, verify typecheck, tests, and production build
+- [x] Save checkpoint for patient document and list safety enhancements

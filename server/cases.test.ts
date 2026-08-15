@@ -171,6 +171,26 @@ describe("DBD Cases API", () => {
     });
   });
 
+  describe("cases.managementList date range", () => {
+    it("should reject an end date earlier than the start date", async () => {
+      const caller = appRouter.createCaller(createContext(adminUser));
+      await expect(caller.cases.managementList({
+        startDate: new Date(2026, 7, 31),
+        endDate: new Date(2026, 7, 1),
+      })).rejects.toBeDefined();
+    });
+
+    it("should accept a valid report-date range", async () => {
+      const caller = appRouter.createCaller(createContext(adminUser));
+      const result = await caller.cases.managementList({
+        startDate: new Date(2026, 0, 1),
+        endDate: new Date(2026, 11, 31),
+      });
+      expect(Array.isArray(result.items)).toBe(true);
+      expect(typeof result.total).toBe("number");
+    });
+  });
+
   describe("provinces.list", () => {
     it("should return list of provinces", async () => {
       const caller = appRouter.createCaller(createContext(null));
