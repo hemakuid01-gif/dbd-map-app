@@ -5181,3 +5181,23 @@
 - [x] Add validated start-date and end-date filtering to the patient list query and UI
 - [x] Add or update tests, verify typecheck, tests, and production build
 - [x] Save checkpoint for patient document and list safety enhancements
+
+## Phase 669: Surveillance Spreadsheet Analysis and Sync Recommendations
+- [x] Inspect workbook sheets, header structures, row counts, and data completeness in the supplied DBD files
+- [x] Compare fields, time periods, and aggregation levels across 2020, 2023, and 2024 data
+- [x] Assess which fields can be synchronized to individual patient records versus aggregate surveillance recaps
+- [x] Recommend useful dropdown fields and a safe integration mapping for the patient form
+- [x] Deliver analysis findings and implementation recommendations
+
+## Phase 670: Historical Excel Staging Database Design
+- [x] Review production case schema and historical workbook mapping requirements
+- [x] Design master reference, clinical detail, import batch, staging row, validation issue, and promotion audit tables
+- [x] Define validation, normalization, deduplication, and approval-to-promotion rules
+- [x] Produce SQL-oriented schema and migration workflow documentation
+- [x] Deliver the design for implementation approval
+
+## Phase 671: Monthly DBD Response Prioritization
+- [x] Review available case counts, outcomes, map layers, and existing risk analytics
+- [x] Define transparent monthly indicators and normal-to-critical priority levels
+- [x] Map each priority level to an operational response recommendation
+- [x] Deliver the simplified priority-flow design and suggested implementation order
