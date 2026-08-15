@@ -5147,3 +5147,12 @@
 - [x] Add a confirmation dialog before logout from any profile menu
 - [x] Add or update unit tests, verify typecheck, tests, and production build
 - [x] Save checkpoint for profile photo and logout safety improvements
+
+## Phase 665: Profile Photo Crop, Removal, and Progress
+- [x] Review existing profile-photo upload flow and available UI primitives
+- [x] Add a square crop editor before profile-photo upload
+- [x] Add visible processing and upload progress feedback
+- [x] Add a protected action to remove the saved profile photo
+- [x] Add account-settings control to restore the default avatar
+- [x] Add or update tests, verify typecheck, tests, and production build
+- [x] Save checkpoint for profile photo refinement

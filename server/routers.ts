@@ -154,6 +154,19 @@ export const appRouter = router({
         return { url };
       }),
 
+    removeProfilePhoto: adminProcedure.mutation(async ({ ctx }) => {
+      const { logAuthAudit } = await import("./auth-security");
+      const { getDb } = await import("./db");
+      const { users } = await import("../drizzle/schema");
+      const { eq } = await import("drizzle-orm");
+
+      const database = await getDb();
+      if (!database) throw new Error("Database tidak tersedia");
+      await database.update(users).set({ profilePhotoUrl: null }).where(eq(users.id, ctx.user.id));
+      await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_photo_removed", ctx.req.ip);
+      return { success: true };
+    }),
+
     adminResetPassword: adminProcedure
       .input(
         z.object({

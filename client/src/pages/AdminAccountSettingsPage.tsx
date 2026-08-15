@@ -1,12 +1,15 @@
 import DashboardLayout from "@/components/DashboardLayout";
+import ProfilePhotoCropDialog from "@/components/admin/ProfilePhotoCropDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { BadgeCheck, Camera, KeyRound, Loader2, ShieldCheck, Upload, UserRound } from "lucide-react";
+import { BadgeCheck, Camera, KeyRound, Loader2, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -21,6 +24,9 @@ export default function AdminAccountSettingsPage() {
   const utils = trpc.useUtils();
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(() => user?.profilePhotoUrl ?? null);
+  const [cropSource, setCropSource] = useState<string | null>(null);
+  const [uploadStage, setUploadStage] = useState<"idle" | "preparing" | "uploading">("idle");
+  const [isRemovePhotoOpen, setIsRemovePhotoOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -36,10 +42,23 @@ export default function AdminAccountSettingsPage() {
   const updateProfilePhoto = trpc.auth.updateProfilePhoto.useMutation({
     onSuccess: ({ url }) => {
       setProfilePhotoUrl(url);
+      setUploadStage("idle");
       utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: url } : currentUser);
       toast.success("Foto profil berhasil diperbarui.");
     },
-    onError: (error) => toast.error(error.message || "Foto profil belum dapat diunggah."),
+    onError: (error) => {
+      setUploadStage("idle");
+      toast.error(error.message || "Foto profil belum dapat diunggah.");
+    },
+  });
+  const removeProfilePhoto = trpc.auth.removeProfilePhoto.useMutation({
+    onSuccess: () => {
+      setProfilePhotoUrl(null);
+      setIsRemovePhotoOpen(false);
+      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: null } : currentUser);
+      toast.success("Foto profil dihapus. Avatar bawaan dipulihkan.");
+    },
+    onError: (error) => toast.error(error.message || "Foto profil belum dapat dihapus."),
   });
 
   const submitPasswordChange = (event: React.FormEvent<HTMLFormElement>) => {
@@ -73,14 +92,29 @@ export default function AdminAccountSettingsPage() {
       return;
     }
 
+    setUploadStage("preparing");
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") updateProfilePhoto.mutate({ imageData: reader.result });
+      if (typeof reader.result === "string") setCropSource(reader.result);
+      setUploadStage("idle");
     };
-    reader.onerror = () => toast.error("Foto tidak dapat dibaca. Silakan pilih berkas lain.");
+    reader.onerror = () => {
+      setUploadStage("idle");
+      toast.error("Foto tidak dapat dibaca. Silakan pilih berkas lain.");
+    };
     reader.readAsDataURL(file);
     event.target.value = "";
   };
+
+  const applyCroppedPhoto = (croppedPhoto: string) => {
+    setCropSource(null);
+    setUploadStage("uploading");
+    updateProfilePhoto.mutate({ imageData: croppedPhoto });
+  };
+
+  const isPhotoBusy = uploadStage !== "idle" || updateProfilePhoto.isPending || removeProfilePhoto.isPending;
+  const progressValue = uploadStage === "preparing" ? 35 : uploadStage === "uploading" ? 72 : 0;
+  const progressLabel = uploadStage === "preparing" ? "Menyiapkan editor foto..." : "Mengunggah foto profil dengan aman...";
 
   return (
     <DashboardLayout>
@@ -107,13 +141,17 @@ export default function AdminAccountSettingsPage() {
                   <p className="truncate font-semibold">{user?.name || "Admin Dinkes"}</p>
                   <p className="truncate text-sm text-muted-foreground">{user?.email || "-"}</p>
                   <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleProfilePhotoChange} />
-                  <Button type="button" variant="outline" size="sm" className="mt-3 gap-1.5" onClick={() => photoInputRef.current?.click()} disabled={updateProfilePhoto.isPending}>
-                    {updateProfilePhoto.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                    {updateProfilePhoto.isPending ? "Mengunggah..." : "Unggah foto"}
-                  </Button>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => photoInputRef.current?.click()} disabled={isPhotoBusy}>
+                      {isPhotoBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                      {isPhotoBusy ? "Memproses..." : profilePhotoUrl ? "Ganti foto" : "Unggah foto"}
+                    </Button>
+                    {profilePhotoUrl ? <Button type="button" variant="outline" size="sm" className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsRemovePhotoOpen(true)} disabled={isPhotoBusy}><Trash2 className="h-3.5 w-3.5" /> Hapus foto</Button> : null}
+                  </div>
                 </div>
               </div>
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Camera className="h-3.5 w-3.5" /> JPG, PNG, atau WEBP dengan ukuran maksimal 2 MB.</p>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Camera className="h-3.5 w-3.5" /> JPG, PNG, atau WEBP maksimal 2 MB. Sesuaikan crop persegi sebelum diunggah.</p>
+              {uploadStage !== "idle" ? <div className="space-y-2 rounded-lg border bg-muted/30 p-3" role="status"><div className="flex items-center justify-between gap-3 text-xs font-medium"><span>{progressLabel}</span><span>{progressValue}%</span></div><Progress value={progressValue} className="h-2" /></div> : null}
               <dl className="space-y-3 text-sm">
                 <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Peran</dt><dd className="font-medium">{user?.role === "admin" ? "Admin Dinkes" : "Pengguna"}</dd></div>
                 <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Kategori akun</dt><dd className="font-medium text-right">{accountType}</dd></div>
@@ -152,6 +190,26 @@ export default function AdminAccountSettingsPage() {
           </Card>
         </div>
       </div>
+      <ProfilePhotoCropDialog
+        source={cropSource}
+        open={Boolean(cropSource)}
+        onOpenChange={(open) => { if (!open) setCropSource(null); }}
+        onConfirm={applyCroppedPhoto}
+      />
+      <AlertDialog open={isRemovePhotoOpen} onOpenChange={setIsRemovePhotoOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus foto profil?</AlertDialogTitle>
+            <AlertDialogDescription>Foto saat ini akan tidak lagi digunakan dan akun Anda kembali memakai avatar bawaan dengan inisial nama.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeProfilePhoto.isPending}>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={() => removeProfilePhoto.mutate()} disabled={removeProfilePhoto.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {removeProfilePhoto.isPending ? "Menghapus..." : "Hapus foto"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }
