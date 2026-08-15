@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `avatarPreset` varchar(32);

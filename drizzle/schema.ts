@@ -20,6 +20,7 @@ export const users = mysqlTable("users", {
   name: text("name"),
   email: varchar("email", { length: 320 }),
   profilePhotoUrl: varchar("profilePhotoUrl", { length: 1024 }),
+  avatarPreset: varchar("avatarPreset", { length: 32 }),
   passwordHash: varchar("passwordHash", { length: 255 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),

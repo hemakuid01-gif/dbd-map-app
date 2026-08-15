@@ -131,7 +131,7 @@ export const appRouter = router({
       }),
 
     updateProfilePhoto: adminProcedure
-      .input(z.object({ imageData: z.string().min(1).max(3_000_000) }))
+      .input(z.object({ imageData: z.string().min(1, "Foto profil kosong.").max(3_000_000, "Hasil crop terlalu besar. Pilih foto dengan ukuran lebih kecil.") }))
       .mutation(async ({ input, ctx }) => {
         const { parseProfilePhotoDataUrl } = await import("./profile-photo");
         const { storagePut } = await import("./storage");
@@ -149,9 +149,24 @@ export const appRouter = router({
         const database = await getDb();
         if (!database) throw new Error("Database tidak tersedia");
 
-        await database.update(users).set({ profilePhotoUrl: url }).where(eq(users.id, ctx.user.id));
+        await database.update(users).set({ profilePhotoUrl: url, avatarPreset: null }).where(eq(users.id, ctx.user.id));
         await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_photo_updated", ctx.req.ip);
         return { url };
+      }),
+
+    setAvatarPreset: adminProcedure
+      .input(z.object({ preset: z.enum(["teal-shield", "sunset-map", "violet-pulse", "emerald-leaf"]).nullable() }))
+      .mutation(async ({ input, ctx }) => {
+        const { logAuthAudit } = await import("./auth-security");
+        const { getDb } = await import("./db");
+        const { users } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+
+        const database = await getDb();
+        if (!database) throw new Error("Database tidak tersedia");
+        await database.update(users).set({ avatarPreset: input.preset, profilePhotoUrl: null }).where(eq(users.id, ctx.user.id));
+        await logAuthAudit(ctx.user.email || ctx.user.openId, "avatar_preset_selected", ctx.req.ip, input.preset || "initials");
+        return { preset: input.preset };
       }),
 
     removeProfilePhoto: adminProcedure.mutation(async ({ ctx }) => {
@@ -162,7 +177,7 @@ export const appRouter = router({
 
       const database = await getDb();
       if (!database) throw new Error("Database tidak tersedia");
-      await database.update(users).set({ profilePhotoUrl: null }).where(eq(users.id, ctx.user.id));
+      await database.update(users).set({ profilePhotoUrl: null, avatarPreset: null }).where(eq(users.id, ctx.user.id));
       await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_photo_removed", ctx.req.ip);
       return { success: true };
     }),

@@ -5156,3 +5156,11 @@
 - [x] Add account-settings control to restore the default avatar
 - [x] Add or update tests, verify typecheck, tests, and production build
 - [x] Save checkpoint for profile photo refinement
+
+## Phase 666: Avatar Validation and Presets
+- [x] Review current validation, cached auth profile, and avatar rendering paths
+- [x] Improve file-size and format validation with clear user-facing error messages
+- [x] Add protected selection and persistence of default avatar presets
+- [x] Synchronize uploaded or selected avatars immediately across account settings, header, and sidebar
+- [x] Add or update unit tests, verify typecheck, tests, and production build
+- [x] Save checkpoint for validation and avatar preset enhancements

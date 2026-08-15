@@ -1,5 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import ProfileAvatar from "./admin/ProfileAvatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -301,12 +301,7 @@ function DashboardLayoutContent({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-accent/50 transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <Avatar className="h-9 w-9 border shrink-0">
-                    {user?.profilePhotoUrl ? <AvatarImage src={user.profilePhotoUrl} alt={`Foto profil ${user?.name || "Admin Dinkes"}`} /> : null}
-                    <AvatarFallback className="text-xs font-medium">
-                      {user?.name?.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <ProfileAvatar name={user?.name} photoUrl={user?.profilePhotoUrl} preset={user?.avatarPreset} className="h-9 w-9 shrink-0" />
                   <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
                     <p className="text-sm font-medium truncate leading-none">
                       {user?.name || "-"}
@@ -351,7 +346,7 @@ function DashboardLayoutContent({
                 <House className="h-4 w-4" /><span className="hidden sm:inline">Beranda</span>
               </Button>
               <NotificationCenter />
-              <HeaderProfileMenu name={user?.name} email={user?.email} profilePhotoUrl={user?.profilePhotoUrl} compact onOpenSettings={openAccountSettings} onLogout={requestLogout} />
+              <HeaderProfileMenu name={user?.name} email={user?.email} profilePhotoUrl={user?.profilePhotoUrl} avatarPreset={user?.avatarPreset} compact onOpenSettings={openAccountSettings} onLogout={requestLogout} />
             </div>
           </div>
         )}
@@ -361,7 +356,7 @@ function DashboardLayoutContent({
               <House className="h-4 w-4" /><span>Beranda</span>
             </Button>
             <NotificationCenter />
-            <HeaderProfileMenu name={user?.name} email={user?.email} profilePhotoUrl={user?.profilePhotoUrl} onOpenSettings={openAccountSettings} onLogout={requestLogout} />
+            <HeaderProfileMenu name={user?.name} email={user?.email} profilePhotoUrl={user?.profilePhotoUrl} avatarPreset={user?.avatarPreset} onOpenSettings={openAccountSettings} onLogout={requestLogout} />
           </div>
         )}
         <main className="flex-1 space-y-3 p-4">
@@ -398,10 +393,11 @@ function HeaderProfileMenu({
   name,
   email,
   profilePhotoUrl,
+  avatarPreset,
   compact = false,
   onOpenSettings,
   onLogout,
-}: ProfileMenuContentProps & { profilePhotoUrl?: string | null; compact?: boolean }) {
+}: ProfileMenuContentProps & { profilePhotoUrl?: string | null; avatarPreset?: string | null; compact?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -410,10 +406,7 @@ function HeaderProfileMenu({
           className="inline-flex h-9 items-center gap-2 rounded-lg border bg-background px-1.5 pr-2 transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Buka menu profil"
         >
-          <Avatar className="h-6 w-6 border">
-            {profilePhotoUrl ? <AvatarImage src={profilePhotoUrl} alt={`Foto profil ${name || "Admin Dinkes"}`} /> : null}
-            <AvatarFallback className="bg-teal-100 text-[10px] font-semibold text-teal-800">{name?.charAt(0).toUpperCase() || "A"}</AvatarFallback>
-          </Avatar>
+          <ProfileAvatar name={name} photoUrl={profilePhotoUrl} preset={avatarPreset} className="h-6 w-6" />
           {!compact ? <span className="max-w-28 truncate text-sm font-medium">{name || "Admin"}</span> : null}
           {!compact ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : null}
         </button>

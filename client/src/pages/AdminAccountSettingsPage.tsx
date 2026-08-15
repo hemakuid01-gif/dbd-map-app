@@ -1,6 +1,6 @@
 import DashboardLayout from "@/components/DashboardLayout";
 import ProfilePhotoCropDialog from "@/components/admin/ProfilePhotoCropDialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import ProfileAvatar, { AVATAR_PRESETS, type AvatarPresetId } from "@/components/admin/ProfileAvatar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { validateProfilePhotoFile } from "@/lib/profilePhotoValidation";
 import { BadgeCheck, Camera, KeyRound, Loader2, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ export default function AdminAccountSettingsPage() {
   const utils = trpc.useUtils();
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(() => user?.profilePhotoUrl ?? null);
+  const [avatarPreset, setAvatarPreset] = useState<string | null>(() => user?.avatarPreset ?? null);
   const [cropSource, setCropSource] = useState<string | null>(null);
   const [uploadStage, setUploadStage] = useState<"idle" | "preparing" | "uploading">("idle");
   const [isRemovePhotoOpen, setIsRemovePhotoOpen] = useState(false);
@@ -42,8 +44,10 @@ export default function AdminAccountSettingsPage() {
   const updateProfilePhoto = trpc.auth.updateProfilePhoto.useMutation({
     onSuccess: ({ url }) => {
       setProfilePhotoUrl(url);
+      setAvatarPreset(null);
       setUploadStage("idle");
-      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: url } : currentUser);
+      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: url, avatarPreset: null } : currentUser);
+      void utils.auth.me.invalidate();
       toast.success("Foto profil berhasil diperbarui.");
     },
     onError: (error) => {
@@ -54,11 +58,23 @@ export default function AdminAccountSettingsPage() {
   const removeProfilePhoto = trpc.auth.removeProfilePhoto.useMutation({
     onSuccess: () => {
       setProfilePhotoUrl(null);
+      setAvatarPreset(null);
       setIsRemovePhotoOpen(false);
-      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: null } : currentUser);
+      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: null, avatarPreset: null } : currentUser);
+      void utils.auth.me.invalidate();
       toast.success("Foto profil dihapus. Avatar bawaan dipulihkan.");
     },
     onError: (error) => toast.error(error.message || "Foto profil belum dapat dihapus."),
+  });
+  const setAvatarPresetMutation = trpc.auth.setAvatarPreset.useMutation({
+    onSuccess: ({ preset }) => {
+      setProfilePhotoUrl(null);
+      setAvatarPreset(preset);
+      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: null, avatarPreset: preset } : currentUser);
+      void utils.auth.me.invalidate();
+      toast.success(preset ? "Avatar bawaan berhasil dipilih." : "Avatar bawaan dengan inisial dipulihkan.");
+    },
+    onError: (error) => toast.error(error.message || "Avatar bawaan belum dapat diperbarui."),
   });
 
   const submitPasswordChange = (event: React.FormEvent<HTMLFormElement>) => {
@@ -80,14 +96,9 @@ export default function AdminAccountSettingsPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!supportedTypes.includes(file.type)) {
-      toast.error("Gunakan foto berformat JPG, PNG, atau WEBP.");
-      event.target.value = "";
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("Ukuran foto maksimal 2 MB.");
+    const validation = validateProfilePhotoFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
       event.target.value = "";
       return;
     }
@@ -112,7 +123,11 @@ export default function AdminAccountSettingsPage() {
     updateProfilePhoto.mutate({ imageData: croppedPhoto });
   };
 
-  const isPhotoBusy = uploadStage !== "idle" || updateProfilePhoto.isPending || removeProfilePhoto.isPending;
+  const chooseAvatarPreset = (preset: AvatarPresetId | null) => {
+    setAvatarPresetMutation.mutate({ preset });
+  };
+
+  const isPhotoBusy = uploadStage !== "idle" || updateProfilePhoto.isPending || removeProfilePhoto.isPending || setAvatarPresetMutation.isPending;
   const progressValue = uploadStage === "preparing" ? 35 : uploadStage === "uploading" ? 72 : 0;
   const progressLabel = uploadStage === "preparing" ? "Menyiapkan editor foto..." : "Mengunggah foto profil dengan aman...";
 
@@ -133,10 +148,7 @@ export default function AdminAccountSettingsPage() {
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="flex items-center gap-4 rounded-xl border bg-muted/30 p-4">
-                <Avatar className="h-14 w-14 border bg-background">
-                  {profilePhotoUrl ? <AvatarImage src={profilePhotoUrl} alt={`Foto profil ${user?.name || "Admin Dinkes"}`} /> : null}
-                  <AvatarFallback className="bg-teal-100 font-semibold text-teal-800">{user?.name?.charAt(0).toUpperCase() || "A"}</AvatarFallback>
-                </Avatar>
+                <ProfileAvatar name={user?.name} photoUrl={profilePhotoUrl} preset={avatarPreset} className="h-14 w-14" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{user?.name || "Admin Dinkes"}</p>
                   <p className="truncate text-sm text-muted-foreground">{user?.email || "-"}</p>
@@ -152,6 +164,16 @@ export default function AdminAccountSettingsPage() {
               </div>
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Camera className="h-3.5 w-3.5" /> JPG, PNG, atau WEBP maksimal 2 MB. Sesuaikan crop persegi sebelum diunggah.</p>
               {uploadStage !== "idle" ? <div className="space-y-2 rounded-lg border bg-muted/30 p-3" role="status"><div className="flex items-center justify-between gap-3 text-xs font-medium"><span>{progressLabel}</span><span>{progressValue}%</span></div><Progress value={progressValue} className="h-2" /></div> : null}
+              <section className="space-y-3 border-t pt-4" aria-labelledby="avatar-preset-title">
+                <div><p id="avatar-preset-title" className="text-sm font-medium">Pilih avatar bawaan</p><p className="mt-1 text-xs text-muted-foreground">Gunakan identitas visual tanpa mengunggah foto pribadi.</p></div>
+                <div className="grid grid-cols-5 gap-2">
+                  <button type="button" title="Avatar inisial" aria-label="Pilih avatar inisial" onClick={() => chooseAvatarPreset(null)} disabled={isPhotoBusy} className={`rounded-xl border p-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${!profilePhotoUrl && !avatarPreset ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted"}`}>
+                    <ProfileAvatar name={user?.name} className="mx-auto h-10 w-10" />
+                  </button>
+                  {AVATAR_PRESETS.map((preset) => <button key={preset.id} type="button" title={preset.label} aria-label={`Pilih avatar ${preset.label}`} onClick={() => chooseAvatarPreset(preset.id)} disabled={isPhotoBusy} className={`rounded-xl border p-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${!profilePhotoUrl && avatarPreset === preset.id ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted"}`}><ProfileAvatar name={user?.name} preset={preset.id} className="mx-auto h-10 w-10" /></button>)}
+                </div>
+                {setAvatarPresetMutation.isPending ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memperbarui avatar di seluruh aplikasi...</p> : null}
+              </section>
               <dl className="space-y-3 text-sm">
                 <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Peran</dt><dd className="font-medium">{user?.role === "admin" ? "Admin Dinkes" : "Pengguna"}</dd></div>
                 <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Kategori akun</dt><dd className="font-medium text-right">{accountType}</dd></div>
