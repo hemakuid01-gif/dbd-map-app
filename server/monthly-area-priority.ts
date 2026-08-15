@@ -78,7 +78,7 @@ export function buildMonthlyAreaPriorities(
       if (deathCount > 0 || growthPercent !== null && growthPercent >= 50 || patientCount >= highPatientThreshold) {
         priorityLevel = "high";
       }
-      if (deathCount > 0 && (growthPercent !== null && growthPercent > 0 || patientCount >= highPatientThreshold)) {
+      if (deathCount > 0 && ((previousPatientCount > 0 && growthPercent !== null && growthPercent > 0) || patientCount >= highPatientThreshold)) {
         priorityLevel = "critical";
       }
 

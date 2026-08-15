@@ -27,6 +27,15 @@ describe("buildMonthlyAreaPriorities", () => {
     expect(result[0]).toMatchObject({ priorityLevel: "normal", priorityScore: 0 });
   });
 
+  it("menjadikan kematian tanpa pembanding sebagai tinggi, bukan sangat tinggi", () => {
+    const result = buildMonthlyAreaPriorities(
+      [{ regencyId: 3, regencyName: "Welahan", period: "2026-08", patientCount: 1, deathCount: 1, reportingFacilityCount: 1 }],
+      [],
+    );
+
+    expect(result[0]).toMatchObject({ priorityLevel: "high", growthPercent: 100 });
+  });
+
   it("mengurutkan wilayah paling prioritas terlebih dahulu", () => {
     const result = buildMonthlyAreaPriorities(
       [

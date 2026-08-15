@@ -5209,3 +5209,4 @@
 - [x] Add unit tests, run typecheck, test suite, production build, and health check
 - [x] Save checkpoint for dashboard priority panel
 - [x] Show all Kecamatan as Normal when no monthly cases are recorded
+- [x] Keep a first-month death at High until a month-over-month trend is available
