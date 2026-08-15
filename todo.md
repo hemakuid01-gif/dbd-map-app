@@ -5208,3 +5208,4 @@
 - [x] Add a dashboard panel with priority levels, reasons, and response guidance
 - [x] Add unit tests, run typecheck, test suite, production build, and health check
 - [x] Save checkpoint for dashboard priority panel
+- [x] Show all Kecamatan as Normal when no monthly cases are recorded

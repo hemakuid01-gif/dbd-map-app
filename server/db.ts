@@ -772,8 +772,8 @@ export async function getMonthlyAreaPriorities(period?: string) {
       SELECT DATE_FORMAT(MAX(reportDate), '%Y-%m') AS period
       FROM dbd_cases
     `) as unknown as [Array<{ period: string | null }>, unknown];
-    const selectedPeriod = requestedPeriod ?? latestRows[0]?.period;
-    if (!selectedPeriod) return { period: null, areas: [] };
+    const currentPeriod = new Date().toISOString().slice(0, 7);
+    const selectedPeriod = requestedPeriod ?? latestRows[0]?.period ?? currentPeriod;
 
     const [yearText, monthText] = selectedPeriod.split("-");
     const year = Number(yearText);
@@ -784,16 +784,22 @@ export async function getMonthlyAreaPriorities(period?: string) {
 
     const [rows] = await db.execute(sql`
       SELECT
-        c.regencyId AS regencyId,
+        r.id AS regencyId,
         r.name AS regencyName,
-        DATE_FORMAT(c.reportDate, '%Y-%m') AS period,
-        SUM(c.casesCount) AS patientCount,
-        SUM(CASE WHEN c.clinicalStatus = 'deceased' THEN c.casesCount ELSE c.deathsCount END) AS deathCount,
+        periods.period AS period,
+        COALESCE(SUM(c.casesCount), 0) AS patientCount,
+        COALESCE(SUM(CASE WHEN c.clinicalStatus = 'deceased' THEN c.casesCount ELSE c.deathsCount END), 0) AS deathCount,
         COUNT(DISTINCT COALESCE(c.fasyankesId, c.puskesmasId)) AS reportingFacilityCount
-      FROM dbd_cases c
-      INNER JOIN regencies r ON r.id = c.regencyId
-      WHERE DATE_FORMAT(c.reportDate, '%Y-%m') IN (${selectedPeriod}, ${previousPeriod})
-      GROUP BY c.regencyId, r.name, DATE_FORMAT(c.reportDate, '%Y-%m')
+      FROM regencies r
+      CROSS JOIN (
+        SELECT ${selectedPeriod} AS period
+        UNION ALL
+        SELECT ${previousPeriod} AS period
+      ) periods
+      LEFT JOIN dbd_cases c
+        ON c.regencyId = r.id
+        AND DATE_FORMAT(c.reportDate, '%Y-%m') = periods.period
+      GROUP BY r.id, r.name, periods.period
     `) as unknown as [MonthlyAreaSourceRow[], unknown];
 
     const currentRows = rows.filter((row) => row.period === selectedPeriod);

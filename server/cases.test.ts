@@ -182,6 +182,7 @@ describe("DBD Cases API", () => {
       const result = await caller.cases.monthlyAreaPriorities();
       expect(result).toHaveProperty("period");
       expect(Array.isArray(result.areas)).toBe(true);
+      expect(result.areas.length).toBeGreaterThanOrEqual(16);
     });
   });
 
