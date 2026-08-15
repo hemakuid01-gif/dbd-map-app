@@ -1,5 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +31,16 @@ import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
 import { toast } from "sonner";
 
 const menuItems = [
@@ -149,6 +159,8 @@ function DashboardLayoutContent({
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
+  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const knownPendingApprovalIds = useRef<Set<number> | null>(null);
   const pendingApprovalsQuery = trpc.auth.getPendingUsers.useQuery(undefined, {
@@ -180,6 +192,16 @@ function DashboardLayoutContent({
   const activeMenuItem = visibleMenuItems.find(item => item.path === location);
   const isMobile = useIsMobile();
   const openAccountSettings = () => setLocation("/admin/account");
+  const requestLogout = () => setIsLogoutDialogOpen(true);
+  const confirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal keluar dari akun. Coba lagi.");
+      setIsLoggingOut(false);
+    }
+  };
 
   useEffect(() => {
     if (isCollapsed) {
@@ -280,6 +302,7 @@ function DashboardLayoutContent({
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-accent/50 transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <Avatar className="h-9 w-9 border shrink-0">
+                    {user?.profilePhotoUrl ? <AvatarImage src={user.profilePhotoUrl} alt={`Foto profil ${user?.name || "Admin Dinkes"}`} /> : null}
                     <AvatarFallback className="text-xs font-medium">
                       {user?.name?.charAt(0).toUpperCase()}
                     </AvatarFallback>
@@ -295,7 +318,7 @@ function DashboardLayoutContent({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <ProfileMenuContent name={user?.name} email={user?.email} onOpenSettings={openAccountSettings} onLogout={logout} />
+                <ProfileMenuContent name={user?.name} email={user?.email} onOpenSettings={openAccountSettings} onLogout={requestLogout} />
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarFooter>
@@ -328,7 +351,7 @@ function DashboardLayoutContent({
                 <House className="h-4 w-4" /><span className="hidden sm:inline">Beranda</span>
               </Button>
               <NotificationCenter />
-              <HeaderProfileMenu name={user?.name} email={user?.email} compact onOpenSettings={openAccountSettings} onLogout={logout} />
+              <HeaderProfileMenu name={user?.name} email={user?.email} profilePhotoUrl={user?.profilePhotoUrl} compact onOpenSettings={openAccountSettings} onLogout={requestLogout} />
             </div>
           </div>
         )}
@@ -338,7 +361,7 @@ function DashboardLayoutContent({
               <House className="h-4 w-4" /><span>Beranda</span>
             </Button>
             <NotificationCenter />
-            <HeaderProfileMenu name={user?.name} email={user?.email} onOpenSettings={openAccountSettings} onLogout={logout} />
+            <HeaderProfileMenu name={user?.name} email={user?.email} profilePhotoUrl={user?.profilePhotoUrl} onOpenSettings={openAccountSettings} onLogout={requestLogout} />
           </div>
         )}
         <main className="flex-1 space-y-3 p-4">
@@ -346,6 +369,27 @@ function DashboardLayoutContent({
           {children}
         </main>
       </SidebarInset>
+      <AlertDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Keluar dari akun?</AlertDialogTitle>
+            <AlertDialogDescription>Anda akan keluar dari sesi Admin Dinkes pada perangkat ini. Pastikan pekerjaan penting sudah tersimpan.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoggingOut}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isLoggingOut}
+              onClick={(event) => {
+                event.preventDefault();
+                void confirmLogout();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isLoggingOut ? "Mengeluarkan..." : "Ya, keluar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
@@ -353,10 +397,11 @@ function DashboardLayoutContent({
 function HeaderProfileMenu({
   name,
   email,
+  profilePhotoUrl,
   compact = false,
   onOpenSettings,
   onLogout,
-}: ProfileMenuContentProps & { compact?: boolean }) {
+}: ProfileMenuContentProps & { profilePhotoUrl?: string | null; compact?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -366,6 +411,7 @@ function HeaderProfileMenu({
           aria-label="Buka menu profil"
         >
           <Avatar className="h-6 w-6 border">
+            {profilePhotoUrl ? <AvatarImage src={profilePhotoUrl} alt={`Foto profil ${name || "Admin Dinkes"}`} /> : null}
             <AvatarFallback className="bg-teal-100 text-[10px] font-semibold text-teal-800">{name?.charAt(0).toUpperCase() || "A"}</AvatarFallback>
           </Avatar>
           {!compact ? <span className="max-w-28 truncate text-sm font-medium">{name || "Admin"}</span> : null}

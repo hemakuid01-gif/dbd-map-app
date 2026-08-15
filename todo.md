@@ -5139,3 +5139,11 @@
 - [x] Add reusable route-aware breadcrumb navigation to every admin page
 - [x] Verify UI behavior, typecheck, tests, and production build
 - [x] Save checkpoint for profile navigation improvements
+
+## Phase 664: Profile Photo and Logout Confirmation
+- [x] Review account schema, storage helpers, and existing dialog components
+- [x] Add secure profile-photo upload and persistence for the signed-in admin
+- [x] Render the saved profile photo in the header and account settings
+- [x] Add a confirmation dialog before logout from any profile menu
+- [x] Add or update unit tests, verify typecheck, tests, and production build
+- [x] Save checkpoint for profile photo and logout safety improvements

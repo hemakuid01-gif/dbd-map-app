@@ -1,13 +1,13 @@
 import DashboardLayout from "@/components/DashboardLayout";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { BadgeCheck, KeyRound, Loader2, ShieldCheck, UserRound } from "lucide-react";
-import { useState } from "react";
+import { BadgeCheck, Camera, KeyRound, Loader2, ShieldCheck, Upload, UserRound } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 const accountTypeLabels = {
@@ -18,6 +18,9 @@ const accountTypeLabels = {
 
 export default function AdminAccountSettingsPage() {
   const { user } = useAuth();
+  const utils = trpc.useUtils();
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(() => user?.profilePhotoUrl ?? null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -29,6 +32,14 @@ export default function AdminAccountSettingsPage() {
       toast.success("Kata sandi berhasil diperbarui.");
     },
     onError: (error) => toast.error(error.message || "Kata sandi belum dapat diperbarui."),
+  });
+  const updateProfilePhoto = trpc.auth.updateProfilePhoto.useMutation({
+    onSuccess: ({ url }) => {
+      setProfilePhotoUrl(url);
+      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, profilePhotoUrl: url } : currentUser);
+      toast.success("Foto profil berhasil diperbarui.");
+    },
+    onError: (error) => toast.error(error.message || "Foto profil belum dapat diunggah."),
   });
 
   const submitPasswordChange = (event: React.FormEvent<HTMLFormElement>) => {
@@ -45,6 +56,31 @@ export default function AdminAccountSettingsPage() {
   };
 
   const accountType = user?.accountType ? accountTypeLabels[user.accountType] : "Akun Dinkes";
+
+  const handleProfilePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!supportedTypes.includes(file.type)) {
+      toast.error("Gunakan foto berformat JPG, PNG, atau WEBP.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Ukuran foto maksimal 2 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") updateProfilePhoto.mutate({ imageData: reader.result });
+    };
+    reader.onerror = () => toast.error("Foto tidak dapat dibaca. Silakan pilih berkas lain.");
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
 
   return (
     <DashboardLayout>
@@ -63,14 +99,21 @@ export default function AdminAccountSettingsPage() {
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="flex items-center gap-4 rounded-xl border bg-muted/30 p-4">
-                <Avatar className="h-12 w-12 border bg-background">
+                <Avatar className="h-14 w-14 border bg-background">
+                  {profilePhotoUrl ? <AvatarImage src={profilePhotoUrl} alt={`Foto profil ${user?.name || "Admin Dinkes"}`} /> : null}
                   <AvatarFallback className="bg-teal-100 font-semibold text-teal-800">{user?.name?.charAt(0).toUpperCase() || "A"}</AvatarFallback>
                 </Avatar>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{user?.name || "Admin Dinkes"}</p>
                   <p className="truncate text-sm text-muted-foreground">{user?.email || "-"}</p>
+                  <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleProfilePhotoChange} />
+                  <Button type="button" variant="outline" size="sm" className="mt-3 gap-1.5" onClick={() => photoInputRef.current?.click()} disabled={updateProfilePhoto.isPending}>
+                    {updateProfilePhoto.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                    {updateProfilePhoto.isPending ? "Mengunggah..." : "Unggah foto"}
+                  </Button>
                 </div>
               </div>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Camera className="h-3.5 w-3.5" /> JPG, PNG, atau WEBP dengan ukuran maksimal 2 MB.</p>
               <dl className="space-y-3 text-sm">
                 <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Peran</dt><dd className="font-medium">{user?.role === "admin" ? "Admin Dinkes" : "Pengguna"}</dd></div>
                 <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Kategori akun</dt><dd className="font-medium text-right">{accountType}</dd></div>

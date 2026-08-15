@@ -130,6 +130,30 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateProfilePhoto: adminProcedure
+      .input(z.object({ imageData: z.string().min(1).max(3_000_000) }))
+      .mutation(async ({ input, ctx }) => {
+        const { parseProfilePhotoDataUrl } = await import("./profile-photo");
+        const { storagePut } = await import("./storage");
+        const { logAuthAudit } = await import("./auth-security");
+        const { getDb } = await import("./db");
+        const { users } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+
+        const photo = parseProfilePhotoDataUrl(input.imageData);
+        const { url } = await storagePut(
+          `profile-photos/${ctx.user.id}/avatar.${photo.extension}`,
+          photo.bytes,
+          photo.mimeType,
+        );
+        const database = await getDb();
+        if (!database) throw new Error("Database tidak tersedia");
+
+        await database.update(users).set({ profilePhotoUrl: url }).where(eq(users.id, ctx.user.id));
+        await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_photo_updated", ctx.req.ip);
+        return { url };
+      }),
+
     adminResetPassword: adminProcedure
       .input(
         z.object({
