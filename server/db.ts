@@ -814,6 +814,28 @@ export async function getMonthlyAreaPriorities(period?: string) {
   }
 }
 
+export async function getMonthlyAreaPriorityPeriods() {
+  const fallbackPeriod = new Date().toISOString().slice(0, 7);
+  const db = await getDb();
+  if (!db) return [fallbackPeriod];
+
+  try {
+    const [rows] = await db.execute(sql`
+      SELECT DISTINCT DATE_FORMAT(reportDate, '%Y-%m') AS period
+      FROM dbd_cases
+      WHERE reportDate IS NOT NULL
+      ORDER BY period DESC
+    `) as unknown as [Array<{ period: string | null }>, unknown];
+    const periods = rows
+      .map((row) => row.period)
+      .filter((period): period is string => Boolean(period && /^\d{4}-(0[1-9]|1[0-2])$/.test(period)));
+    return periods.length > 0 ? periods : [fallbackPeriod];
+  } catch (error) {
+    console.error("Error fetching monthly area priority periods:", error);
+    return [fallbackPeriod];
+  }
+}
+
 /**
  * Get weekly trend data with parameterized filters.
  * The query text is fixed; date values and the day interval are bound parameters.

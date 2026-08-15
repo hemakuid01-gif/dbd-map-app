@@ -5210,3 +5210,10 @@
 - [x] Save checkpoint for dashboard priority panel
 - [x] Show all Kecamatan as Normal when no monthly cases are recorded
 - [x] Keep a first-month death at High until a month-over-month trend is available
+
+## Phase 673: Priority Dashboard Period Selector
+- [x] Review existing period input contract and dashboard select components
+- [x] Return available historical reporting months from the admin-only priority endpoint
+- [x] Add a Month and Year dropdown with the latest period selected by default
+- [x] Add or update tests, verify typecheck, test suite, production build, and health check
+- [x] Save checkpoint for historical priority period selection

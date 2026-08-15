@@ -1,6 +1,8 @@
-import { AlertTriangle, CheckCircle2, CircleAlert, ClipboardCheck, Loader2, Minus, ShieldAlert, TrendingDown, TrendingUp } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CalendarDays, CheckCircle2, CircleAlert, ClipboardCheck, Loader2, Minus, ShieldAlert, TrendingDown, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 
 type PriorityLevel = "normal" | "monitor" | "high" | "critical";
@@ -19,7 +21,22 @@ function formatPeriod(period: string | null) {
 }
 
 export default function MonthlyResponsePriority() {
-  const priorityQuery = trpc.cases.monthlyAreaPriorities.useQuery(undefined, {
+  const [selectedPeriod, setSelectedPeriod] = useState<string | undefined>();
+  const periodsQuery = trpc.cases.monthlyAreaPriorityPeriods.useQuery(undefined, {
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+  const periods = periodsQuery.data ?? [];
+
+  useEffect(() => {
+    if (!selectedPeriod && periods[0]) setSelectedPeriod(periods[0]);
+  }, [periods, selectedPeriod]);
+
+  const priorityInput = useMemo(
+    () => selectedPeriod ? { period: selectedPeriod } : undefined,
+    [selectedPeriod],
+  );
+  const priorityQuery = trpc.cases.monthlyAreaPriorities.useQuery(priorityInput, {
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
@@ -47,7 +64,22 @@ export default function MonthlyResponsePriority() {
             <CardTitle className="flex items-center gap-2 text-lg"><ClipboardCheck className="h-5 w-5 text-teal-700" /> Prioritas Penanggulangan</CardTitle>
             <CardDescription className="mt-1">Ringkasan wilayah berdasarkan pasien tercatat, perubahan dari bulan sebelumnya, dan status meninggal.</CardDescription>
           </div>
-          <Badge variant="outline" className="w-fit border-teal-200 bg-white text-teal-800">Periode {formatPeriod(priorityQuery.data?.period ?? null)}</Badge>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:items-end">
+            <span className="text-xs font-medium text-slate-600">Bulan & Tahun</span>
+            {periods.length > 0 ? (
+              <Select value={selectedPeriod ?? periods[0]} onValueChange={setSelectedPeriod}>
+                <SelectTrigger aria-label="Pilih bulan dan tahun prioritas" className="w-full bg-white sm:w-52">
+                  <CalendarDays className="h-4 w-4 text-teal-700" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {periods.map((period) => <SelectItem key={period} value={period}>{formatPeriod(period)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Badge variant="outline" className="w-fit border-teal-200 bg-white text-teal-800">Memuat periode…</Badge>
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-5 pt-5">

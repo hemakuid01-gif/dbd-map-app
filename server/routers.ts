@@ -10,6 +10,7 @@ import {
   getWeeklyTrend,
   getPatientRecap,
   getMonthlyAreaPriorities,
+  getMonthlyAreaPriorityPeriods,
   getProvinces,
   getRegenciesByProvince,
   getPuskesmas,
@@ -358,6 +359,8 @@ export const appRouter = router({
     monthlyAreaPriorities: adminProcedure
       .input(z.object({ period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).optional())
       .query(({ input }) => getMonthlyAreaPriorities(input?.period)),
+
+    monthlyAreaPriorityPeriods: adminProcedure.query(() => getMonthlyAreaPriorityPeriods()),
 
     create: adminProcedure
       .input(

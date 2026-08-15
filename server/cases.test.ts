@@ -186,6 +186,20 @@ describe("DBD Cases API", () => {
     });
   });
 
+  describe("cases.monthlyAreaPriorityPeriods", () => {
+    it("should require admin access", async () => {
+      const caller = appRouter.createCaller(createContext(publicUser));
+      await expect(caller.cases.monthlyAreaPriorityPeriods()).rejects.toBeDefined();
+    });
+
+    it("should return at least one valid period for admins", async () => {
+      const caller = appRouter.createCaller(createContext(adminUser));
+      const periods = await caller.cases.monthlyAreaPriorityPeriods();
+      expect(periods.length).toBeGreaterThan(0);
+      expect(periods[0]).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+    });
+  });
+
   describe("cases.managementList date range", () => {
     it("should reject an end date earlier than the start date", async () => {
       const caller = appRouter.createCaller(createContext(adminUser));
