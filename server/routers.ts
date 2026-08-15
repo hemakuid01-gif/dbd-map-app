@@ -9,6 +9,7 @@ import {
   getDBDStats,
   getWeeklyTrend,
   getPatientRecap,
+  getMonthlyAreaPriorities,
   getProvinces,
   getRegenciesByProvince,
   getPuskesmas,
@@ -353,6 +354,10 @@ export const appRouter = router({
     patientRecap: publicProcedure
       .input(z.object({ year: z.number().int().min(2000).max(2100).optional() }).optional())
       .query(({ input }) => getPatientRecap(input?.year)),
+
+    monthlyAreaPriorities: adminProcedure
+      .input(z.object({ period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).optional())
+      .query(({ input }) => getMonthlyAreaPriorities(input?.period)),
 
     create: adminProcedure
       .input(

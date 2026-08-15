@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, provinces, regencies, puskesmas, fasyankes, dbdCases, InsertDBDCase, authAudit } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { decryptPatientValue, encryptPatientFields } from './patient-crypto';
+import { buildMonthlyAreaPriorities, type MonthlyAreaSourceRow } from './monthly-area-priority';
 
 function decryptGender(value: string | null | undefined): "male" | "female" | "other" | null {
   const decrypted = decryptPatientValue(value);
@@ -757,6 +758,53 @@ export async function getPatientRecap(year?: number) {
   } catch (error) {
     console.error("Error fetching patient recap:", error);
     return { year: selectedYear, monthly: [], annual: [] };
+  }
+}
+
+export async function getMonthlyAreaPriorities(period?: string) {
+  const db = await getDb();
+  if (!db) return { period: null, areas: [] };
+
+  const requestedPeriod = /^\d{4}-(0[1-9]|1[0-2])$/.test(period ?? "") ? period! : undefined;
+
+  try {
+    const [latestRows] = await db.execute(sql`
+      SELECT DATE_FORMAT(MAX(reportDate), '%Y-%m') AS period
+      FROM dbd_cases
+    `) as unknown as [Array<{ period: string | null }>, unknown];
+    const selectedPeriod = requestedPeriod ?? latestRows[0]?.period;
+    if (!selectedPeriod) return { period: null, areas: [] };
+
+    const [yearText, monthText] = selectedPeriod.split("-");
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const previousPeriod = month === 1
+      ? `${year - 1}-12`
+      : `${year}-${String(month - 1).padStart(2, "0")}`;
+
+    const [rows] = await db.execute(sql`
+      SELECT
+        c.regencyId AS regencyId,
+        r.name AS regencyName,
+        DATE_FORMAT(c.reportDate, '%Y-%m') AS period,
+        SUM(c.casesCount) AS patientCount,
+        SUM(CASE WHEN c.clinicalStatus = 'deceased' THEN c.casesCount ELSE c.deathsCount END) AS deathCount,
+        COUNT(DISTINCT COALESCE(c.fasyankesId, c.puskesmasId)) AS reportingFacilityCount
+      FROM dbd_cases c
+      INNER JOIN regencies r ON r.id = c.regencyId
+      WHERE DATE_FORMAT(c.reportDate, '%Y-%m') IN (${selectedPeriod}, ${previousPeriod})
+      GROUP BY c.regencyId, r.name, DATE_FORMAT(c.reportDate, '%Y-%m')
+    `) as unknown as [MonthlyAreaSourceRow[], unknown];
+
+    const currentRows = rows.filter((row) => row.period === selectedPeriod);
+    const previousRows = rows.filter((row) => row.period === previousPeriod);
+    return {
+      period: selectedPeriod,
+      areas: buildMonthlyAreaPriorities(currentRows, previousRows),
+    };
+  } catch (error) {
+    console.error("Error fetching monthly area priorities:", error);
+    return { period: requestedPeriod ?? null, areas: [] };
   }
 }
 

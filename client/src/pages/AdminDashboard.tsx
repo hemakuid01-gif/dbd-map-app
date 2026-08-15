@@ -9,6 +9,7 @@ import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
 import PredictionAnalytics from "@/components/admin/PredictionAnalytics";
 import PatientRecap from "@/components/admin/PatientRecap";
+import MonthlyResponsePriority from "@/components/admin/MonthlyResponsePriority";
 import LoginSecurityAlert from "@/components/admin/LoginSecurityAlert";
 import { ResetDataModal } from "@/components/admin/ResetDataModal";
 import { trpc } from "@/lib/trpc";
@@ -100,6 +101,7 @@ export default function AdminDashboard() {
 
           <TabsContent value="overview" className="space-y-6" key={`overview-${refreshTrigger}`}>
             <DashboardStats refreshTrigger={refreshTrigger} key={`stats-${refreshTrigger}`} />
+            <MonthlyResponsePriority />
             <TrendChart refreshTrigger={refreshTrigger} key={`trend-${refreshTrigger}`} />
           </TabsContent>
 

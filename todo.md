@@ -5201,3 +5201,10 @@
 - [x] Define transparent monthly indicators and normal-to-critical priority levels
 - [x] Map each priority level to an operational response recommendation
 - [x] Deliver the simplified priority-flow design and suggested implementation order
+
+## Phase 672: Dashboard Monthly Response Priorities
+- [x] Review monthly recap data contract and dashboard tab composition
+- [x] Add an admin-only monthly area priority calculation endpoint
+- [x] Add a dashboard panel with priority levels, reasons, and response guidance
+- [x] Add unit tests, run typecheck, test suite, production build, and health check
+- [x] Save checkpoint for dashboard priority panel
