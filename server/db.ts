@@ -533,6 +533,7 @@ export async function getDBDCases(filters?: {
         casesCount: dbdCases.casesCount,
         deathsCount: dbdCases.deathsCount,
         severity: dbdCases.severity,
+        clinicalStatus: dbdCases.clinicalStatus,
         reportDate: dbdCases.reportDate,
         puskesmasId: dbdCases.puskesmasId,
         fasyankesId: dbdCases.fasyankesId,
@@ -583,10 +584,11 @@ export async function getDBDCasesPaginated(filters?: {
   provinceId?: number;
   regencyId?: number;
   severity?: "low" | "medium" | "high" | "critical";
+  clinicalStatus?: "outpatient" | "inpatient" | "recovered" | "deceased";
   search?: string;
   limit?: number;
   offset?: number;
-  sortField?: "reportDate" | "casesCount" | "deathsCount" | "severity";
+  sortField?: "reportDate" | "clinicalStatus";
   sortOrder?: "asc" | "desc";
 }) {
   const db = await getDb();
@@ -606,6 +608,9 @@ export async function getDBDCasesPaginated(filters?: {
     if (filters?.severity) {
       conditions.push(eq(dbdCases.severity, filters.severity));
     }
+    if (filters?.clinicalStatus) {
+      conditions.push(eq(dbdCases.clinicalStatus, filters.clinicalStatus));
+    }
     if (filters?.search?.trim()) {
       const term = `%${filters.search.trim()}%`;
       conditions.push(or(
@@ -613,16 +618,14 @@ export async function getDBDCasesPaginated(filters?: {
         like(dbdCases.description, term),
         like(provinces.name, term),
         like(regencies.name, term),
-        like(sql`CAST(${dbdCases.casesCount} AS CHAR)`, term),
+        like(dbdCases.clinicalStatus, term),
       ));
     }
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
     const sortColumn = {
       reportDate: dbdCases.reportDate,
-      casesCount: dbdCases.casesCount,
-      deathsCount: dbdCases.deathsCount,
-      severity: dbdCases.severity,
+      clinicalStatus: dbdCases.clinicalStatus,
     }[filters?.sortField ?? "reportDate"];
     const orderBy = (filters?.sortOrder ?? "desc") === "asc" ? asc(sortColumn) : desc(sortColumn);
 
@@ -635,6 +638,7 @@ export async function getDBDCasesPaginated(filters?: {
       casesCount: dbdCases.casesCount,
       deathsCount: dbdCases.deathsCount,
       severity: dbdCases.severity,
+      clinicalStatus: dbdCases.clinicalStatus,
       reportDate: dbdCases.reportDate,
       puskesmasId: dbdCases.puskesmasId,
       fasyankesId: dbdCases.fasyankesId,
@@ -692,19 +696,59 @@ export async function getDBDCasesPaginated(filters?: {
  */
 export async function getDBDStats() {
   const db = await getDb();
-  if (!db) return { totalCases: 0, totalDeaths: 0, affectedRegencies: 0 };
+  if (!db) return { totalCases: 0, totalDeaths: 0, activePatients: 0, recoveredPatients: 0, affectedRegencies: 0 };
 
   try {
     const result = await db.select({
       totalCases: sql<number>`SUM(${dbdCases.casesCount})`,
-      totalDeaths: sql<number>`SUM(${dbdCases.deathsCount})`,
+      totalDeaths: sql<number>`SUM(CASE WHEN ${dbdCases.clinicalStatus} = 'deceased' THEN ${dbdCases.casesCount} ELSE ${dbdCases.deathsCount} END)`,
+      activePatients: sql<number>`SUM(CASE WHEN ${dbdCases.clinicalStatus} IN ('outpatient', 'inpatient') THEN ${dbdCases.casesCount} ELSE 0 END)`,
+      recoveredPatients: sql<number>`SUM(CASE WHEN ${dbdCases.clinicalStatus} = 'recovered' THEN ${dbdCases.casesCount} ELSE 0 END)`,
       affectedRegencies: sql<number>`COUNT(DISTINCT ${dbdCases.regencyId})`,
     }).from(dbdCases);
 
-    return result[0] || { totalCases: 0, totalDeaths: 0, affectedRegencies: 0 };
+    return result[0] || { totalCases: 0, totalDeaths: 0, activePatients: 0, recoveredPatients: 0, affectedRegencies: 0 };
   } catch (error) {
     console.error("Error fetching DBD stats:", error);
-    return { totalCases: 0, totalDeaths: 0, affectedRegencies: 0 };
+    return { totalCases: 0, totalDeaths: 0, activePatients: 0, recoveredPatients: 0, affectedRegencies: 0 };
+  }
+}
+
+export async function getPatientRecap(year?: number) {
+  const db = await getDb();
+  const selectedYear = Number.isInteger(year) && (year ?? 0) >= 2000 && (year ?? 0) <= 2100 ? year! : new Date().getUTCFullYear();
+  if (!db) return { year: selectedYear, monthly: [], annual: [] };
+
+  try {
+    const [monthlyRows] = await db.execute(sql`
+      SELECT
+        DATE_FORMAT(reportDate, '%Y-%m') AS period,
+        SUM(casesCount) AS patients,
+        SUM(CASE WHEN clinicalStatus = 'deceased' THEN casesCount ELSE deathsCount END) AS deaths,
+        SUM(CASE WHEN clinicalStatus IN ('outpatient', 'inpatient') THEN casesCount ELSE 0 END) AS activePatients,
+        SUM(CASE WHEN clinicalStatus = 'recovered' THEN casesCount ELSE 0 END) AS recoveredPatients
+      FROM dbd_cases
+      WHERE YEAR(reportDate) = ${selectedYear}
+      GROUP BY DATE_FORMAT(reportDate, '%Y-%m')
+      ORDER BY DATE_FORMAT(reportDate, '%Y-%m') ASC
+    `) as unknown as [Array<{ period: string; patients: number; deaths: number; activePatients: number; recoveredPatients: number }>, unknown];
+
+    const [annualRows] = await db.execute(sql`
+      SELECT
+        YEAR(reportDate) AS year,
+        SUM(casesCount) AS patients,
+        SUM(CASE WHEN clinicalStatus = 'deceased' THEN casesCount ELSE deathsCount END) AS deaths,
+        SUM(CASE WHEN clinicalStatus IN ('outpatient', 'inpatient') THEN casesCount ELSE 0 END) AS activePatients,
+        SUM(CASE WHEN clinicalStatus = 'recovered' THEN casesCount ELSE 0 END) AS recoveredPatients
+      FROM dbd_cases
+      GROUP BY YEAR(reportDate)
+      ORDER BY YEAR(reportDate) DESC
+    `) as unknown as [Array<{ year: number; patients: number; deaths: number; activePatients: number; recoveredPatients: number }>, unknown];
+
+    return { year: selectedYear, monthly: monthlyRows, annual: annualRows };
+  } catch (error) {
+    console.error("Error fetching patient recap:", error);
+    return { year: selectedYear, monthly: [], annual: [] };
   }
 }
 
@@ -736,7 +780,7 @@ export async function getWeeklyTrend(options?: { days?: number; startDate?: Date
       SELECT
         DATE_FORMAT(reportDate, '%Y-%m-%d') AS week,
         SUM(casesCount) AS totalCases,
-        SUM(deathsCount) AS totalDeaths
+        SUM(CASE WHEN clinicalStatus = 'deceased' THEN casesCount ELSE deathsCount END) AS totalDeaths
       FROM dbd_cases
       ${whereClause}
       GROUP BY DATE_FORMAT(reportDate, '%Y-%m-%d')

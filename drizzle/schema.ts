@@ -9,6 +9,7 @@ import {
   date,
   boolean,
 } from "drizzle-orm/mysql-core";
+import { clinicalStatuses } from "../shared/clinical-status";
 
 /**
  * Core user table backing auth flow.
@@ -157,6 +158,7 @@ export const dbdCases = mysqlTable("dbd_cases", {
   casesCount: int("casesCount").notNull().default(1),
   deathsCount: int("deathsCount").notNull().default(0),
   severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).notNull(),
+  clinicalStatus: mysqlEnum("clinicalStatus", clinicalStatuses).notNull().default("outpatient"),
   reportDate: date("reportDate").notNull(),
   puskesmasId: int("puskesmasId"),
   fasyankesId: int("fasyankesId"),

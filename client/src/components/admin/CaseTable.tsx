@@ -1,322 +1,74 @@
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { clinicalStatusLabels, clinicalStatuses, type ClinicalStatus } from "@shared/clinical-status";
 import { trpc } from "@/lib/trpc";
+import { ChevronDown, ChevronUp, Download, Loader2, Search, Trash2, UsersRound, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Trash2, Download, ChevronUp, ChevronDown, Search, X } from "lucide-react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
-type SortField = "reportDate" | "casesCount" | "deathsCount" | "severity";
+type SortField = "reportDate" | "clinicalStatus";
 type SortOrder = "asc" | "desc";
 
-interface CaseTableProps {
-  refreshTrigger?: number;
-}
+interface CaseTableProps { refreshTrigger?: number; }
+
+const statusClass: Record<ClinicalStatus, string> = {
+  outpatient: "bg-sky-100 text-sky-800",
+  inpatient: "bg-amber-100 text-amber-800",
+  recovered: "bg-emerald-100 text-emerald-800",
+  deceased: "bg-rose-100 text-rose-800",
+};
 
 export default function CaseTable({ refreshTrigger }: CaseTableProps) {
+  const utils = trpc.useUtils();
   const [sortField, setSortField] = useState<SortField>("reportDate");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<ClinicalStatus | "all">("all");
   const pageSize = 10;
-
-  const { data: paginatedCases, isLoading, refetch } = trpc.cases.managementList.useQuery({
+  const { data: paginatedCases, isLoading, isFetching, refetch } = trpc.cases.managementList.useQuery({
     search: searchQuery.trim() || undefined,
+    clinicalStatus: statusFilter === "all" ? undefined : statusFilter,
     limit: pageSize,
     offset: (page - 1) * pageSize,
     sortField,
     sortOrder,
-  }, {
-    refetchInterval: 30000,
-    refetchIntervalInBackground: false,
-  });
+  }, { refetchInterval: 30000, refetchIntervalInBackground: false });
   const cases = paginatedCases?.items ?? [];
-  const totalCases = paginatedCases?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCases / pageSize));
+  const totalPatients = paginatedCases?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalPatients / pageSize));
+
+  const refreshPatientData = async () => {
+    await Promise.all([utils.cases.stats.invalidate(), utils.cases.weeklyTrend.invalidate(), utils.cases.patientRecap.invalidate(), utils.prediction.jeparaAnalysis.invalidate()]);
+    await refetch();
+  };
   const deleteMutation = trpc.cases.delete.useMutation({
-    onSuccess: () => {
-      toast.success("Kasus berhasil dihapus");
-      refetch();
-    },
-    onError: (error) => {
-      toast.error(error.message || "Gagal menghapus kasus");
-    },
+    onSuccess: () => { toast.success("Data pasien berhasil dihapus."); void refreshPatientData(); },
+    onError: (error) => toast.error(error.message || "Data pasien gagal dihapus."),
+  });
+  const updateStatusMutation = trpc.cases.update.useMutation({
+    onSuccess: () => { toast.success("Status klinis pasien diperbarui."); void refreshPatientData(); },
+    onError: (error) => toast.error(error.message || "Status klinis belum dapat diperbarui."),
   });
 
-  useEffect(() => {
-    if (refreshTrigger !== undefined) void refetch();
-  }, [refreshTrigger, refetch]);
+  useEffect(() => { if (refreshTrigger !== undefined) void refetch(); }, [refreshTrigger, refetch]);
 
-  // Filtering, sorting, and pagination are performed by the server query above.
-
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortOrder("desc");
-    }
-    setPage(1);
+  const handleSort = (field: SortField) => { if (sortField === field) setSortOrder((value) => value === "asc" ? "desc" : "asc"); else { setSortField(field); setSortOrder("desc"); } setPage(1); };
+  const clearSearch = () => { setSearchQuery(""); setPage(1); };
+  const exportCurrentPage = () => {
+    const csv = [["Tanggal Laporan", "Nama Pasien", "Umur", "Jenis Kelamin", "Kecamatan", "Puskesmas", "Fasyankes Diagnosa", "Status Klinis", "Catatan", "Latitude", "Longitude"], ...cases.map((item: any) => [new Date(item.reportDate).toLocaleDateString("id-ID"), item.patientName || "", item.age ?? "", item.gender === "male" ? "Laki-laki" : item.gender === "female" ? "Perempuan" : item.gender || "", item.regencyName || "", item.puskesmasName || "", item.fasyankesName || "", clinicalStatusLabels[item.clinicalStatus as ClinicalStatus] || "", item.description || "", item.latitude, item.longitude])].map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a"); link.href = url; link.download = `daftar-pasien-dbd-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(url);
+    toast.success("Daftar pasien pada halaman ini berhasil diekspor.");
   };
+  const SortIcon = ({ field }: { field: SortField }) => sortField !== field ? <ChevronUp className="h-4 w-4 opacity-30" /> : sortOrder === "asc" ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />;
 
-  const handleClearSearch = () => {
-    setSearchQuery("");
-    setPage(1);
-  };
-
-  const handleDelete = async (id: number) => {
-    if (confirm("Apakah Anda yakin ingin menghapus kasus ini?")) {
-      await deleteMutation.mutateAsync(id);
-    }
-  };
-
-  const handleExport = () => {
-    const csv = [
-      ["Tanggal", "Provinsi", "Kecamatan", "Puskesmas", "Fasyankes Diagnosa", "Nama Pasien", "Tanggal Lahir", "Umur", "Berat Badan (kg)", "Jenis Kelamin", "Nomor Identitas", "Alamat", "Riwayat Perjalanan", "Kasus", "Kematian", "Severity", "Deskripsi", "Latitude", "Longitude"],
-      ...cases.map((c: any) => [
-        new Date(c.reportDate).toLocaleDateString("id-ID"),
-        c.provinceName || "N/A",
-        c.regencyName || "N/A",
-        c.puskesmasName || "",
-        c.fasyankesName || "",
-        c.patientName || "",
-        c.dateOfBirth ? new Date(c.dateOfBirth).toLocaleDateString("id-ID") : "",
-        c.age ?? "",
-        c.weight ?? "",
-        c.gender || "",
-        c.identityNumber || "",
-        c.address || "",
-        c.travelHistory || "",
-        c.casesCount,
-        c.deathsCount,
-        c.severity,
-        c.description || "",
-        c.latitude,
-        c.longitude,
-      ]),
-    ]
-      .map((row) => row.map((cell) => {
-        // Escape quotes and wrap in quotes if contains comma or quote
-        const str = String(cell);
-        if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-          return `"${str.replace(/"/g, '""')}"`;
-        }
-        return `"${str}"`;
-      }).join(","))
-      .join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `dbd-cases-${new Date().toISOString().split("T")[0]}.csv`);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success("Data berhasil diexport");
-  };
-
-  const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case "low":
-        return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100";
-      case "medium":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100";
-      case "high":
-        return "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-100";
-      case "critical":
-        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return <ChevronUp className="w-4 h-4 opacity-30" />;
-    return sortOrder === "asc" ? (
-      <ChevronUp className="w-4 h-4" />
-    ) : (
-      <ChevronDown className="w-4 h-4" />
-    );
-  };
-
-  return (
-    <Card className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-foreground">Data Kasus DBD</h3>
-        <Button onClick={handleExport} variant="outline" className="gap-2">
-          <Download className="w-4 h-4" />
-          Export CSV
-        </Button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="mb-4 flex gap-2">
-        <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Cari nama pasien, deskripsi, lokasi, atau jumlah kasus..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            className="pl-10"
-          />
-          {searchQuery && (
-            <button
-              onClick={handleClearSearch}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Search Results Info */}
-      {searchQuery && (
-        <div className="mb-4 text-sm text-muted-foreground">
-          Ditemukan {totalCases} kasus
-        </div>
-      )}
-
-      {isLoading ? (
-        <div className="text-center py-8">
-          <p className="text-muted-foreground">Memuat kasus...</p>
-        </div>
-      ) : totalCases === 0 && !searchQuery ? (
-        <div className="text-center py-8">
-          <p className="text-muted-foreground">Belum ada kasus yang dilaporkan</p>
-        </div>
-      ) : totalCases === 0 ? (
-        <div className="text-center py-8">
-          <p className="text-muted-foreground">Tidak ada kasus yang cocok dengan pencarian</p>
-        </div>
-      ) : (
-        <>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead
-                    onClick={() => handleSort("reportDate")}
-                    className="cursor-pointer hover:bg-muted"
-                  >
-                    <div className="flex items-center gap-2">
-                      Tanggal
-                      <SortIcon field="reportDate" />
-                    </div>
-                  </TableHead>
-                  <TableHead>Provinsi</TableHead>
-                  <TableHead>Kecamatan</TableHead>
-                  <TableHead>Pasien / Klinis</TableHead>
-                  <TableHead>Fasilitas</TableHead>
-                  <TableHead
-                    onClick={() => handleSort("casesCount")}
-                    className="cursor-pointer hover:bg-muted"
-                  >
-                    <div className="flex items-center gap-2">
-                      Kasus
-                      <SortIcon field="casesCount" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    onClick={() => handleSort("deathsCount")}
-                    className="cursor-pointer hover:bg-muted"
-                  >
-                    <div className="flex items-center gap-2">
-                      Kematian
-                      <SortIcon field="deathsCount" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    onClick={() => handleSort("severity")}
-                    className="cursor-pointer hover:bg-muted"
-                  >
-                    <div className="flex items-center gap-2">
-                      Severity
-                      <SortIcon field="severity" />
-                    </div>
-                  </TableHead>
-                  <TableHead>Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {cases.map((caseItem: any) => (
-                  <TableRow key={caseItem.id}>
-                    <TableCell>{new Date(caseItem.reportDate).toLocaleDateString("id-ID")}</TableCell>
-                    <TableCell>{caseItem.provinceName || "N/A"}</TableCell>
-                    <TableCell>{caseItem.regencyName || "N/A"}</TableCell>
-                    <TableCell>
-                      <div className="font-medium">{caseItem.patientName || "Tanpa nama"}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {caseItem.age !== null && caseItem.age !== undefined ? `${caseItem.age} th` : "Umur —"}
-                        {caseItem.weight !== null && caseItem.weight !== undefined ? ` · ${caseItem.weight} kg` : " · BB —"}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-sm">{caseItem.puskesmasName || "Puskesmas —"}</div>
-                      <div className="text-xs text-muted-foreground">{caseItem.fasyankesName || "Fasyankes —"}</div>
-                    </TableCell>
-                    <TableCell>{caseItem.casesCount}</TableCell>
-                    <TableCell>{caseItem.deathsCount}</TableCell>
-                    <TableCell>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSeverityColor(caseItem.severity)}`}>
-                        {caseItem.severity}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        onClick={() => handleDelete(caseItem.id)}
-                        variant="ghost"
-                        size="sm"
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Pagination */}
-          <div className="flex items-center justify-between mt-6">
-            <p className="text-sm text-muted-foreground">
-              Halaman {page} dari {totalPages} ({totalCases} kasus)
-            </p>
-            <div className="flex gap-2">
-              <Button
-                onClick={() => setPage(Math.max(1, page - 1))}
-                disabled={page === 1}
-                variant="outline"
-                size="sm"
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                onClick={() => setPage(Math.min(totalPages, page + 1))}
-                disabled={page === totalPages}
-                variant="outline"
-                size="sm"
-              >
-                Berikutnya
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
-    </Card>
-  );
+  return <Card className="overflow-hidden border-slate-200 shadow-sm">
+    <div className="flex flex-col gap-4 border-b bg-gradient-to-r from-slate-50 to-teal-50/50 p-5 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><UsersRound className="h-5 w-5 text-teal-700" /><h3 className="text-lg font-semibold">Daftar Pasien DBD</h3></div><p className="mt-1 text-sm text-muted-foreground">Satu baris mewakili satu pasien dan satu laporan kasus.</p></div><Button onClick={exportCurrentPage} variant="outline" className="gap-2"><Download className="h-4 w-4" /> Ekspor CSV</Button></div>
+    <div className="space-y-3 p-5"><div className="flex flex-col gap-2 sm:flex-row"><div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input placeholder="Cari pasien, catatan, atau lokasi..." value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setPage(1); }} className="pl-10 pr-9" />{searchQuery ? <button onClick={clearSearch} aria-label="Hapus pencarian" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button> : null}</div><Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value as ClinicalStatus | "all"); setPage(1); }}><SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Semua status" /></SelectTrigger><SelectContent><SelectItem value="all">Semua status</SelectItem>{clinicalStatuses.map((status) => <SelectItem key={status} value={status}>{clinicalStatusLabels[status]}</SelectItem>)}</SelectContent></Select></div>{searchQuery || statusFilter !== "all" ? <p className="text-xs text-muted-foreground">Ditemukan {totalPatients} pasien.</p> : null}</div>
+    {isLoading ? <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Memuat daftar pasien...</div> : totalPatients === 0 ? <div className="py-12 text-center"><p className="font-medium">Belum ada pasien pada daftar ini.</p><p className="mt-1 text-sm text-muted-foreground">Gunakan form Laporan Pasien Baru untuk menambahkan catatan pertama.</p></div> : <><div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead onClick={() => handleSort("reportDate")} className="cursor-pointer hover:bg-muted"><span className="flex items-center gap-2">Tanggal <SortIcon field="reportDate" /></span></TableHead><TableHead>Pasien</TableHead><TableHead>Lokasi</TableHead><TableHead>Fasilitas</TableHead><TableHead onClick={() => handleSort("clinicalStatus")} className="cursor-pointer hover:bg-muted"><span className="flex items-center gap-2">Status klinis <SortIcon field="clinicalStatus" /></span></TableHead><TableHead className="text-right">Aksi</TableHead></TableRow></TableHeader><TableBody>{cases.map((item: any) => { const status = item.clinicalStatus as ClinicalStatus; return <TableRow key={item.id}><TableCell className="whitespace-nowrap">{new Date(item.reportDate).toLocaleDateString("id-ID")}</TableCell><TableCell><p className="font-medium">{item.patientName || "Pasien tanpa nama"}</p><p className="text-xs text-muted-foreground">{item.age ?? "Umur —"}{item.weight ? ` · ${item.weight} kg` : ""}</p></TableCell><TableCell><p>{item.regencyName || "—"}</p><p className="text-xs text-muted-foreground">{item.provinceName || ""}</p></TableCell><TableCell><p className="text-sm">{item.puskesmasName || "Puskesmas —"}</p><p className="text-xs text-muted-foreground">{item.fasyankesName || "Fasyankes —"}</p></TableCell><TableCell><Select value={status} onValueChange={(value) => updateStatusMutation.mutate({ id: item.id, clinicalStatus: value as ClinicalStatus })} disabled={updateStatusMutation.isPending}><SelectTrigger className={`h-8 w-36 border-0 text-xs font-medium ${statusClass[status] || "bg-slate-100"}`}><SelectValue /></SelectTrigger><SelectContent>{clinicalStatuses.map((candidate) => <SelectItem key={candidate} value={candidate}>{clinicalStatusLabels[candidate]}</SelectItem>)}</SelectContent></Select></TableCell><TableCell className="text-right"><Button onClick={() => { if (confirm("Hapus catatan pasien ini?")) deleteMutation.mutate(item.id); }} variant="ghost" size="icon" aria-label={`Hapus ${item.patientName || "pasien"}`} className="text-destructive hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button></TableCell></TableRow>; })}</TableBody></Table></div><div className="flex flex-col gap-3 border-t px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between"><p className="text-muted-foreground">Halaman {page} dari {totalPages} · {totalPatients} pasien {isFetching ? "· memperbarui..." : ""}</p><div className="flex gap-2"><Button onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1} variant="outline" size="sm">Sebelumnya</Button><Button onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page === totalPages} variant="outline" size="sm">Berikutnya</Button></div></div></>}
+  </Card>;
 }

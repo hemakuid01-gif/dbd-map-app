@@ -1,7 +1,7 @@
 import React from "react";
 import { Card } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
-import { Users, AlertTriangle, MapPin, TrendingUp, Loader2 } from "lucide-react";
+import { Users, AlertTriangle, Hospital, HeartPulse, Loader2 } from "lucide-react";
 
 interface DashboardStatsProps {
   refreshTrigger?: number;
@@ -35,32 +35,32 @@ export default function DashboardStats({ refreshTrigger = 0 }: DashboardStatsPro
 
   const statCards = [
     {
-      title: "Total Cases",
+      title: "Total Pasien",
       value: Number(stats.totalCases) || 0,
       icon: Users,
       color: "text-blue-600",
       bgColor: "bg-blue-50 dark:bg-blue-950",
     },
     {
-      title: "Total Deaths",
+      title: "Pasien Meninggal",
       value: Number(stats.totalDeaths) || 0,
       icon: AlertTriangle,
       color: "text-red-600",
       bgColor: "bg-red-50 dark:bg-red-950",
     },
     {
-      title: "Affected Regencies",
-      value: Number(stats.affectedRegencies) || 0,
-      icon: MapPin,
-      color: "text-teal-600",
-      bgColor: "bg-teal-50 dark:bg-teal-950",
+      title: "Dalam Perawatan",
+      value: Number(stats.activePatients) || 0,
+      icon: Hospital,
+      color: "text-amber-600",
+      bgColor: "bg-amber-50 dark:bg-amber-950",
     },
     {
-      title: "Provinces",
-      value: Number(stats.affectedRegencies) || 0,
-      icon: TrendingUp,
-      color: "text-purple-600",
-      bgColor: "bg-purple-50 dark:bg-purple-950",
+      title: "Pasien Sembuh",
+      value: Number(stats.recoveredPatients) || 0,
+      icon: HeartPulse,
+      color: "text-emerald-600",
+      bgColor: "bg-emerald-50 dark:bg-emerald-950",
     },
   ];
 

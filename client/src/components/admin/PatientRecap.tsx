@@ -1,0 +1,25 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { normalizeMonthlyPatientRecap, patientRecapTotals } from "@/lib/patientRecap";
+import { trpc } from "@/lib/trpc";
+import { BarChart3, CalendarDays, HeartPulse, Hospital, Loader2, UsersRound } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+export default function PatientRecap() {
+  const currentYear = new Date().getFullYear();
+  const [year, setYear] = useState(currentYear);
+  const { data, isLoading } = trpc.cases.patientRecap.useQuery({ year }, { refetchInterval: 30000, refetchIntervalInBackground: false });
+  const monthly = useMemo(() => normalizeMonthlyPatientRecap(data?.monthly ?? [], year), [data?.monthly, year]);
+  const totals = useMemo(() => patientRecapTotals(monthly), [monthly]);
+  const availableYears = useMemo(() => Array.from(new Set([currentYear, ...(data?.annual ?? []).map((row) => Number(row.year))])).sort((a, b) => b - a), [currentYear, data?.annual]);
+
+  return <Card className="overflow-hidden border-slate-200 shadow-sm"><CardHeader className="border-b bg-gradient-to-r from-blue-50 to-teal-50/40"><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><CardTitle className="flex items-center gap-2"><CalendarDays className="h-5 w-5 text-blue-700" /> Rekap Pasien Otomatis</CardTitle><CardDescription className="mt-1">Rekap dihitung dari setiap laporan pasien—tanpa input jumlah kasus atau kematian manual.</CardDescription></div><Select value={String(year)} onValueChange={(value) => setYear(Number(value))}><SelectTrigger className="w-full bg-background sm:w-32"><SelectValue /></SelectTrigger><SelectContent>{availableYears.map((option) => <SelectItem key={option} value={String(option)}>{option}</SelectItem>)}</SelectContent></Select></div></CardHeader><CardContent className="space-y-6 p-5">
+    {isLoading ? <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Menghitung rekap pasien...</div> : <><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><RecapKpi icon={UsersRound} label="Pasien tercatat" value={totals.patients} tone="blue" /><RecapKpi icon={Hospital} label="Dalam perawatan" value={totals.activePatients} tone="amber" /><RecapKpi icon={HeartPulse} label="Pasien sembuh" value={totals.recoveredPatients} tone="emerald" /><RecapKpi icon={BarChart3} label="Pasien meninggal" value={totals.deaths} tone="rose" /></div><div className="h-72"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthly} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}><CartesianGrid vertical={false} strokeDasharray="3 3" /><XAxis dataKey="month" tickLine={false} axisLine={false} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} /><Tooltip /><Legend /><Bar dataKey="patients" name="Pasien" fill="#0f766e" radius={[4, 4, 0, 0]} /><Bar dataKey="deaths" name="Meninggal" fill="#e11d48" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead className="border-b text-left text-muted-foreground"><tr><th className="px-3 py-2 font-medium">Bulan</th><th className="px-3 py-2 text-right font-medium">Pasien</th><th className="px-3 py-2 text-right font-medium">Dalam perawatan</th><th className="px-3 py-2 text-right font-medium">Sembuh</th><th className="px-3 py-2 text-right font-medium">Meninggal</th></tr></thead><tbody>{monthly.map((row) => <tr key={row.period} className="border-b last:border-b-0"><td className="px-3 py-2.5 font-medium">{row.month}</td><td className="px-3 py-2.5 text-right">{row.patients}</td><td className="px-3 py-2.5 text-right">{row.activePatients}</td><td className="px-3 py-2.5 text-right">{row.recoveredPatients}</td><td className="px-3 py-2.5 text-right">{row.deaths}</td></tr>)}</tbody></table></div>{data?.annual?.length ? <div className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">Rekap tahunan tersedia untuk: {data.annual.map((row) => `${row.year}: ${Number(row.patients)} pasien`).join(" · ")}</div> : null}</>}
+  </CardContent></Card>;
+}
+
+function RecapKpi({ icon: Icon, label, value, tone }: { icon: typeof UsersRound; label: string; value: number; tone: "blue" | "amber" | "emerald" | "rose" }) {
+  const tones = { blue: "bg-blue-50 text-blue-700", amber: "bg-amber-50 text-amber-700", emerald: "bg-emerald-50 text-emerald-700", rose: "bg-rose-50 text-rose-700" };
+  return <div className="rounded-xl border bg-background p-4"><div className={`mb-3 inline-flex rounded-lg p-2 ${tones[tone]}`}><Icon className="h-4 w-4" /></div><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value.toLocaleString("id-ID")}</p></div>;
+}

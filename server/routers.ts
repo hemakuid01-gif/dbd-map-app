@@ -8,6 +8,7 @@ import {
   getDBDCasesPaginated,
   getDBDStats,
   getWeeklyTrend,
+  getPatientRecap,
   getProvinces,
   getRegenciesByProvince,
   getPuskesmas,
@@ -322,11 +323,11 @@ export const appRouter = router({
         z.object({
           provinceId: z.number().optional(),
           regencyId: z.number().optional(),
-          severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+          clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]).optional(),
           search: z.string().trim().max(100).optional(),
           limit: z.number().int().min(1).max(100).default(10),
           offset: z.number().int().min(0).default(0),
-          sortField: z.enum(["reportDate", "casesCount", "deathsCount", "severity"]).default("reportDate"),
+          sortField: z.enum(["reportDate", "clinicalStatus"]).default("reportDate"),
           sortOrder: z.enum(["asc", "desc"]).default("desc"),
         })
       )
@@ -344,14 +345,16 @@ export const appRouter = router({
       )
       .query(({ input }) => getWeeklyTrend(input)),
 
+    patientRecap: publicProcedure
+      .input(z.object({ year: z.number().int().min(2000).max(2100).optional() }).optional())
+      .query(({ input }) => getPatientRecap(input?.year)),
+
     create: adminProcedure
       .input(
         z.object({
           provinceId: z.number(),
           regencyId: z.number(),
-          casesCount: z.number().min(1),
-          deathsCount: z.number().min(0),
-          severity: z.enum(["low", "medium", "high", "critical"]),
+          clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]),
           latitude: z.string().refine(
             (val) => {
               const num = parseFloat(val);
@@ -378,7 +381,6 @@ export const appRouter = router({
           address: z.string().optional(),
           travelHistory: z.string().optional(),
           description: z.string().optional(),
-          reportedBy: z.number(),
         })
       )
       .mutation(async ({ input, ctx }) => {
@@ -389,9 +391,13 @@ export const appRouter = router({
           ? await getOrCreateFasyankes(input.fasyankesName, input.regencyId)
           : input.fasyankesId;
         const { fasyankesName: _fasyankesName, ...caseInput } = input;
-        const result = await createDBDCase({
+          const result = await createDBDCase({
           ...caseInput,
           fasyankesId,
+          casesCount: 1,
+          deathsCount: input.clinicalStatus === "deceased" ? 1 : 0,
+          severity: "medium",
+          reportedBy: ctx.user.id,
           weight: input.weight === undefined ? undefined : String(input.weight),
         });
         
@@ -414,9 +420,7 @@ export const appRouter = router({
       .input(
         z.object({
           id: z.number(),
-          casesCount: z.number().optional(),
-          deathsCount: z.number().optional(),
-          severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+          clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]).optional(),
           description: z.string().optional(),
         })
       )

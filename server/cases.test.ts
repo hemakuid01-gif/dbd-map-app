@@ -49,11 +49,8 @@ describe("DBD Cases API", () => {
           provinceId: 1,
           latitude: "-6.2088",
           longitude: "106.8456",
-          casesCount: 10,
-          deathsCount: 2,
-          severity: "high",
+          clinicalStatus: "outpatient",
           reportDate: new Date(),
-          reportedBy: 1,
         });
         expect.fail("Should have thrown error");
       } catch (error: any) {
@@ -69,11 +66,8 @@ describe("DBD Cases API", () => {
           provinceId: 1,
           latitude: "-6.2088",
           longitude: "106.8456",
-          casesCount: 10,
-          deathsCount: 2,
-          severity: "high",
+          clinicalStatus: "outpatient",
           reportDate: new Date(),
-          reportedBy: publicUser.id,
         });
         expect.fail("Should have thrown error");
       } catch (error: any) {
@@ -89,11 +83,8 @@ describe("DBD Cases API", () => {
           provinceId: 1,
           latitude: "-6.2088",
           longitude: "106.8456",
-          casesCount: 10,
-          deathsCount: 2,
-          severity: "high",
+          clinicalStatus: "inpatient",
           reportDate: new Date(),
-          reportedBy: adminUser.id,
         });
         expect(result).toBeDefined();
       } catch (error: any) {
@@ -101,7 +92,7 @@ describe("DBD Cases API", () => {
       }
     });
 
-    it("should validate required fields", async () => {
+    it("should reject an unsupported clinical status", async () => {
       const caller = appRouter.createCaller(createContext(adminUser));
       try {
         await caller.cases.create({
@@ -109,13 +100,10 @@ describe("DBD Cases API", () => {
           provinceId: 1,
           latitude: "-6.2088",
           longitude: "106.8456",
-          casesCount: 0,
-          deathsCount: 2,
-          severity: "high",
+          clinicalStatus: "unknown" as never,
           reportDate: new Date(),
-          reportedBy: adminUser.id,
         });
-        expect.fail("Should have thrown error for invalid casesCount");
+        expect.fail("Should have thrown error for invalid clinical status");
       } catch (error: any) {
         expect(error).toBeDefined();
       }
@@ -151,6 +139,8 @@ describe("DBD Cases API", () => {
       const result = await caller.cases.stats();
       expect(result).toHaveProperty("totalCases");
       expect(result).toHaveProperty("totalDeaths");
+      expect(result).toHaveProperty("activePatients");
+      expect(result).toHaveProperty("recoveredPatients");
       expect(result).toHaveProperty("affectedRegencies");
     });
   });
@@ -168,6 +158,16 @@ describe("DBD Cases API", () => {
       const endDate = new Date(2023, 11, 31); // Dec 31, 2023
       const result = await caller.cases.weeklyTrend({ startDate, endDate });
       expect(Array.isArray(result)).toBe(true);
+    });
+  });
+
+  describe("cases.patientRecap", () => {
+    it("should return monthly and annual recaps without manual aggregate input", async () => {
+      const caller = appRouter.createCaller(createContext(null));
+      const result = await caller.cases.patientRecap({ year: 2026 });
+      expect(result).toHaveProperty("year", 2026);
+      expect(Array.isArray(result.monthly)).toBe(true);
+      expect(Array.isArray(result.annual)).toBe(true);
     });
   });
 

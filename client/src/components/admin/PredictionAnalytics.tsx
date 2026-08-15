@@ -190,7 +190,7 @@ export default function PredictionAnalytics({ refreshTrigger = 0 }: PredictionAn
           <h3 className="text-lg font-semibold text-foreground mb-4">Risk Assessment Summary</h3>
           <div className="space-y-4">
             <div>
-              <p className="text-sm font-medium text-foreground mb-2">Total Cases Analyzed</p>
+              <p className="text-sm font-medium text-foreground mb-2">Total Pasien Dianalisis</p>
               <p className="text-3xl font-bold text-teal-600">{analysisData.total_cases}</p>
             </div>
             <div>

@@ -8,9 +8,8 @@ import CaseTable from "@/components/admin/CaseTable";
 import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
 import PredictionAnalytics from "@/components/admin/PredictionAnalytics";
-import AccountStatusChart from "@/components/admin/AccountStatusChart";
+import PatientRecap from "@/components/admin/PatientRecap";
 import LoginSecurityAlert from "@/components/admin/LoginSecurityAlert";
-import ImportData from "@/components/admin/ImportData";
 import { ResetDataModal } from "@/components/admin/ResetDataModal";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -18,7 +17,6 @@ import { Link } from "wouter";
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
-  const [showImport, setShowImport] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [showResetModal, setShowResetModal] = useState(false);
   const { user } = useAuth();
@@ -39,7 +37,7 @@ export default function AdminDashboard() {
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Pantau situasi DBD Jepara, lakukan pelaporan kasus, dan tindak lanjuti pendaftaran fasilitas kesehatan dari satu dashboard.</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3"><p className="text-xs text-slate-300">Kasus tercatat</p><p className="mt-1 text-2xl font-bold">{Number(stats?.totalCases || 0).toLocaleString("id-ID")}</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3"><p className="text-xs text-slate-300">Pasien tercatat</p><p className="mt-1 text-2xl font-bold">{Number(stats?.totalCases || 0).toLocaleString("id-ID")}</p></div>
               <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3"><p className="text-xs text-slate-300">Wilayah terdampak</p><p className="mt-1 text-2xl font-bold">{Number(stats?.affectedRegencies || 0)}</p></div>
               <Link href="/admin/approvals" className="rounded-xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 transition-colors hover:bg-amber-300/20"><p className="text-xs text-amber-100">Akun menunggu</p><p className="mt-1 flex items-center gap-1 text-2xl font-bold"><ShieldCheck className="h-5 w-5" />{pendingCount}</p></Link>
             </div>
@@ -51,7 +49,7 @@ export default function AdminDashboard() {
         <section className="grid gap-4 md:grid-cols-3">
           <Link href="/admin/report" className="group rounded-xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-500/40 hover:shadow-md">
             <ClipboardPlus className="mb-4 h-7 w-7 text-teal-600" />
-            <h2 className="font-semibold">Laporkan Kasus Baru</h2><p className="mt-1 text-sm text-muted-foreground">Input kasus beserta data fasilitas dan lokasi pasien.</p><span className="mt-4 flex items-center gap-1 text-sm font-medium text-teal-600">Buka form <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+            <h2 className="font-semibold">Catat Pasien Baru</h2><p className="mt-1 text-sm text-muted-foreground">Satu laporan untuk satu pasien, fasilitas, dan lokasi.</p><span className="mt-4 flex items-center gap-1 text-sm font-medium text-teal-600">Buka form <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
           </Link>
           <Link href="/admin/approvals" className="group rounded-xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-amber-500/40 hover:shadow-md">
             <ShieldCheck className="mb-4 h-7 w-7 text-amber-600" />
@@ -69,10 +67,6 @@ export default function AdminDashboard() {
             <p className="mt-1 text-sm text-muted-foreground">Data aktif diperbarui otomatis selama dashboard terbuka.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setShowImport(!showImport)} variant="outline" className="gap-2">
-              <BarChart3 className="w-4 h-4" />
-              Import Data
-            </Button>
             <Button
               onClick={() => setShowResetModal(true)}
               variant="outline"
@@ -83,13 +77,6 @@ export default function AdminDashboard() {
             </Button>
           </div>
         </div>
-
-        {showImport && (
-          <ImportData onImportSuccess={() => {
-            setShowImport(false);
-            setRefreshTrigger((prev) => prev + 1);
-          }} />
-        )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4">
@@ -103,7 +90,7 @@ export default function AdminDashboard() {
             </TabsTrigger>
             <TabsTrigger value="analytics" className="gap-2">
               <BarChart3 className="w-4 h-4" />
-              Trends
+              Tren & Rekap
             </TabsTrigger>
             <TabsTrigger value="prediction" className="gap-2">
               <Brain className="w-4 h-4" />
@@ -113,7 +100,6 @@ export default function AdminDashboard() {
 
           <TabsContent value="overview" className="space-y-6" key={`overview-${refreshTrigger}`}>
             <DashboardStats refreshTrigger={refreshTrigger} key={`stats-${refreshTrigger}`} />
-            <AccountStatusChart />
             <TrendChart refreshTrigger={refreshTrigger} key={`trend-${refreshTrigger}`} />
           </TabsContent>
 
@@ -122,6 +108,7 @@ export default function AdminDashboard() {
           </TabsContent>
 
           <TabsContent value="analytics" className="space-y-6" key={`analytics-${refreshTrigger}`}>
+            <PatientRecap />
             <TrendChart refreshTrigger={refreshTrigger} key={`trend-analytics-${refreshTrigger}`} />
           </TabsContent>
 

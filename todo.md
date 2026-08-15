@@ -5164,3 +5164,12 @@
 - [x] Synchronize uploaded or selected avatars immediately across account settings, header, and sidebar
 - [x] Add or update unit tests, verify typecheck, tests, and production build
 - [x] Save checkpoint for validation and avatar preset enhancements
+
+## Phase 667: Individual Patient Case Reporting and Recaps
+- [x] Review existing case schema, reporting form, patient table, dashboard cards, and trend queries
+- [x] Replace per-report Number of Cases and Number of Deaths inputs with per-patient clinical status
+- [x] Update data contracts and dashboard metrics to count individual patient records and mortality status
+- [x] Redesign the new-patient form and DBD patient table for clearer individual-case workflows
+- [x] Add automatic monthly and annual recap aggregation from patient records
+- [x] Add or update unit tests, verify typecheck, tests, and production build
+- [x] Save checkpoint for individual patient reporting and recaps

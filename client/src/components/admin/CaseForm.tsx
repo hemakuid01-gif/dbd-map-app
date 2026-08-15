@@ -1,30 +1,27 @@
-import React, { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card } from "@/components/ui/card";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { toast } from "sonner";
-import { Loader2, MapPin } from "lucide-react";
 import { LocationPicker } from "@/components/LocationPicker";
+import { clinicalStatusLabels, clinicalStatuses, type ClinicalStatus } from "@shared/clinical-status";
+import { trpc } from "@/lib/trpc";
+import { CircleUserRound, Info, Loader2, MapPin, Stethoscope } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 interface CaseFormProps {
   onSuccess?: () => void;
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+
 export default function CaseForm({ onSuccess }: CaseFormProps) {
   const utils = trpc.useUtils();
-  const { user } = useAuth();
-  
-  // Location fields
   const [provinceId, setProvinceId] = useState<number | null>(null);
   const [regencyId, setRegencyId] = useState<number | null>(null);
   const [puskesmasId, setPuskesmasId] = useState<number | null>(null);
   const [fasyankesName, setFasyankesName] = useState("");
-  
-  // Patient data fields
   const [patientName, setPatientName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [weight, setWeight] = useState("");
@@ -32,39 +29,20 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   const [identityNumber, setIdentityNumber] = useState("");
   const [address, setAddress] = useState("");
   const [travelHistory, setTravelHistory] = useState("");
-  
-  // Case data fields
-  const [casesCount, setCasesCount] = useState("");
-  const [deathsCount, setDeathsCount] = useState("");
-  const [severity, setSeverity] = useState("medium");
-  const [reportDate, setReportDate] = useState(new Date().toISOString().split("T")[0]);
-  
-  // Location fields
+  const [reportDate, setReportDate] = useState(today);
+  const [clinicalStatus, setClinicalStatus] = useState<ClinicalStatus>("outpatient");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [description, setDescription] = useState("");
   const [showLocationPicker, setShowLocationPicker] = useState(false);
 
   const { data: provinces } = trpc.provinces.list.useQuery();
-  const { data: regencies } = trpc.provinces.regencies.useQuery(provinceId || 0, {
-    enabled: !!provinceId,
-  });
+  const { data: regencies } = trpc.provinces.regencies.useQuery(provinceId || 0, { enabled: Boolean(provinceId) });
   const facilityQueryInput = useMemo(() => ({ regencyId: regencyId || undefined }), [regencyId]);
-  const { data: puskesmasOptions } = trpc.facilities.puskesmas.useQuery(
-    facilityQueryInput,
-    { enabled: !!regencyId },
-  );
-  const { data: fasyankesOptions } = trpc.facilities.fasyankes.useQuery(
-    facilityQueryInput,
-    { enabled: !!regencyId },
-  );
-
-  // Get selected regency for center coordinates
-  const selectedRegency = regencies?.find((r: any) => r.id === regencyId);
-  const regencyCenter = selectedRegency ? {
-    lat: parseFloat(selectedRegency.latitude),
-    lng: parseFloat(selectedRegency.longitude),
-  } : undefined;
+  const { data: puskesmasOptions } = trpc.facilities.puskesmas.useQuery(facilityQueryInput, { enabled: Boolean(regencyId) });
+  const { data: fasyankesOptions } = trpc.facilities.fasyankes.useQuery(facilityQueryInput, { enabled: Boolean(regencyId) });
+  const selectedRegency = regencies?.find((regency) => regency.id === regencyId);
+  const regencyCenter = selectedRegency ? { lat: Number(selectedRegency.latitude), lng: Number(selectedRegency.longitude) } : undefined;
 
   const calculatedAge = useMemo(() => {
     if (!dateOfBirth) return null;
@@ -77,84 +55,64 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
     return age >= 0 && age <= 150 ? age : null;
   }, [dateOfBirth, reportDate]);
 
+  const resetForm = () => {
+    setPuskesmasId(null);
+    setFasyankesName("");
+    setPatientName("");
+    setDateOfBirth("");
+    setWeight("");
+    setGender("");
+    setIdentityNumber("");
+    setAddress("");
+    setTravelHistory("");
+    setReportDate(today());
+    setClinicalStatus("outpatient");
+    setLatitude("");
+    setLongitude("");
+    setDescription("");
+  };
+
   const createCaseMutation = trpc.cases.create.useMutation({
     onSuccess: async () => {
-      toast.success("Case reported successfully");
-      // Reset all fields
-      setPatientName("");
-      setDateOfBirth("");
-      setWeight("");
-      setPuskesmasId(null);
-      setFasyankesName("");
-      setGender("");
-      setIdentityNumber("");
-      setAddress("");
-      setTravelHistory("");
-      setCasesCount("");
-      setDeathsCount("");
-      setSeverity("medium");
-      setLatitude("");
-      setLongitude("");
-      setDescription("");
-      setReportDate(new Date().toISOString().split("T")[0]);
-      
-      // Invalidate all related queries to trigger refetch
-      await utils.cases.list.invalidate();
-      await utils.cases.managementList.invalidate();
-      await utils.cases.stats.invalidate();
-      await utils.cases.weeklyTrend.invalidate();
-      await utils.prediction.jeparaAnalysis.invalidate();
-      await utils.risk.assessments.invalidate();
+      resetForm();
+      toast.success("Data pasien DBD berhasil dicatat.");
+      await Promise.all([
+        utils.cases.list.invalidate(),
+        utils.cases.managementList.invalidate(),
+        utils.cases.stats.invalidate(),
+        utils.cases.weeklyTrend.invalidate(),
+        utils.cases.patientRecap.invalidate(),
+        utils.prediction.jeparaAnalysis.invalidate(),
+        utils.risk.assessments.invalidate(),
+      ]);
       onSuccess?.();
     },
-    onError: (error) => {
-      toast.error(error.message || "Failed to report case");
-    },
+    onError: (error) => toast.error(error.message || "Data pasien belum dapat disimpan."),
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!provinceId || !regencyId || !casesCount || !deathsCount) {
-      toast.error("Please fill all required fields");
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!provinceId || !regencyId || !reportDate) {
+      toast.error("Pilih provinsi, kecamatan, dan tanggal laporan terlebih dahulu.");
       return;
     }
-
     if (dateOfBirth && calculatedAge === null) {
-      toast.error("Tanggal lahir harus valid dan tidak boleh menghasilkan umur negatif");
+      toast.error("Tanggal lahir tidak valid untuk tanggal laporan yang dipilih.");
+      return;
+    }
+    if (weight && (!Number.isFinite(Number(weight)) || Number(weight) < 0 || Number(weight) > 500)) {
+      toast.error("Berat badan harus berupa angka antara 0 dan 500 kg.");
+      return;
+    }
+    if (!selectedRegency) {
+      toast.error("Kecamatan yang dipilih tidak ditemukan.");
       return;
     }
 
-    if (weight && !Number.isFinite(Number(weight))) {
-      toast.error("Berat badan harus berupa angka dalam kilogram");
-      return;
-    }
-
-    const caseData = provinces?.find((p: any) => p.id === provinceId);
-    const regency = regencies?.find((r: any) => r.id === regencyId);
-
-    if (!caseData || !regency) {
-      toast.error("Invalid province or regency");
-      return;
-    }
-
-    // Use custom coordinates if provided, otherwise use regency center
-    let finalLat = latitude ? parseFloat(latitude) : parseFloat(regency.latitude);
-    let finalLng = longitude ? parseFloat(longitude) : parseFloat(regency.longitude);
-
-    // Validate coordinates
-    if (isNaN(finalLat) || isNaN(finalLng)) {
-      toast.error("Invalid coordinates. Please enter valid latitude and longitude.");
-      return;
-    }
-
-    if (finalLat < -90 || finalLat > 90) {
-      toast.error("Latitude must be between -90 and 90");
-      return;
-    }
-
-    if (finalLng < -180 || finalLng > 180) {
-      toast.error("Longitude must be between -180 and 180");
+    const finalLat = latitude ? Number(latitude) : Number(selectedRegency.latitude);
+    const finalLng = longitude ? Number(longitude) : Number(selectedRegency.longitude);
+    if (!Number.isFinite(finalLat) || finalLat < -90 || finalLat > 90 || !Number.isFinite(finalLng) || finalLng < -180 || finalLng > 180) {
+      toast.error("Koordinat lokasi tidak valid. Pilih lokasi pada peta atau periksa latitude dan longitude.");
       return;
     }
 
@@ -163,388 +121,64 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
       regencyId,
       latitude: finalLat.toString(),
       longitude: finalLng.toString(),
-      casesCount: parseInt(casesCount),
-      deathsCount: parseInt(deathsCount),
-      severity: severity as "low" | "medium" | "high" | "critical",
-      reportDate: new Date(reportDate),
-      reportedBy: user?.id || 1,
+      reportDate: new Date(`${reportDate}T00:00:00`),
+      clinicalStatus,
       puskesmasId: puskesmasId || undefined,
       fasyankesName: fasyankesName.trim() || undefined,
-      patientName: patientName || undefined,
-      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
-      weight: weight ? parseFloat(weight) : undefined,
+      patientName: patientName.trim() || undefined,
+      dateOfBirth: dateOfBirth ? new Date(`${dateOfBirth}T00:00:00`) : undefined,
+      weight: weight ? Number(weight) : undefined,
       gender: (gender as "male" | "female" | "other" | undefined) || undefined,
-      identityNumber: identityNumber || undefined,
-      address: address || undefined,
-      travelHistory: travelHistory || undefined,
-      description: description || undefined,
+      identityNumber: identityNumber.trim() || undefined,
+      address: address.trim() || undefined,
+      travelHistory: travelHistory.trim() || undefined,
+      description: description.trim() || undefined,
     });
   };
 
   return (
-    <Card className="p-6 bg-white dark:bg-slate-900">
-      <h2 className="text-2xl font-bold text-foreground mb-6">Report New DBD Case</h2>
-
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* SECTION 1: Location */}
-        <div className="border-b pb-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Location Information</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Province */}
-            <div>
-              <Label htmlFor="province" className="text-sm font-medium">
-                Province *
-              </Label>
-              <Select value={provinceId?.toString() || ""} onValueChange={(v: string) => {
-                setProvinceId(v ? parseInt(v) : null);
-                setRegencyId(null);
-                setPuskesmasId(null);
-                setFasyankesName("");
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select province" />
-                </SelectTrigger>
-                <SelectContent>
-                  {provinces?.map((prov: any) => (
-                    <SelectItem key={prov.id} value={prov.id.toString()}>
-                      {prov.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Regency */}
-            <div>
-              <Label htmlFor="regency" className="text-sm font-medium">
-                Regency/City *
-              </Label>
-              <Select value={regencyId?.toString() || ""} onValueChange={(v: string) => {
-                setRegencyId(v ? parseInt(v) : null);
-                setPuskesmasId(null);
-                setFasyankesName("");
-              }} disabled={!provinceId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select regency" />
-                </SelectTrigger>
-                <SelectContent>
-                  {regencies?.map((reg: any) => (
-                    <SelectItem key={reg.id} value={reg.id.toString()}>
-                      {reg.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Latitude */}
-            <div>
-              <Label htmlFor="latitude" className="text-sm font-medium">
-                Latitude (Optional - uses regency center if empty)
-              </Label>
-              <Input
-                id="latitude"
-                type="number"
-                step="0.0001"
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-                placeholder="e.g., -6.8667"
-                className="mt-1"
-              />
-            </div>
-
-            {/* Longitude */}
-            <div>
-              <Label htmlFor="longitude" className="text-sm font-medium">
-                Longitude (Optional - uses regency center if empty)
-              </Label>
-              <Input
-                id="longitude"
-                type="number"
-                step="0.0001"
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-                placeholder="e.g., 110.6667"
-                className="mt-1"
-              />
-            </div>
-          </div>
-
-          {/* Location Picker Button */}
-          <div className="mt-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowLocationPicker(true)}
-              disabled={!regencyId}
-              className="w-full flex items-center justify-center gap-2"
-            >
-              <MapPin className="w-4 h-4" />
-              Pilih Lokasi di Map
-            </Button>
-            {latitude && longitude && (
-              <p className="text-sm text-gray-600 mt-2">
-                Lokasi terpilih: {parseFloat(latitude).toFixed(4)}, {parseFloat(longitude).toFixed(4)}
-              </p>
-            )}
-          </div>
+    <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
+      <div className="border-b bg-gradient-to-r from-teal-50 via-white to-cyan-50 px-6 py-6">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-teal-600 p-2.5 text-white"><CircleUserRound className="h-5 w-5" /></div>
+          <div><h2 className="text-xl font-bold tracking-tight">Catat Pasien DBD Baru</h2><p className="mt-1 text-sm text-muted-foreground">Satu formulir merepresentasikan satu pasien dan satu laporan kasus.</p></div>
         </div>
+      </div>
 
-        {/* SECTION 2: Patient Information */}
-        <div className="border-b pb-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Patient Information</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Patient Name */}
-            <div>
-              <Label htmlFor="patientName" className="text-sm font-medium">
-                Patient Name (Optional)
-              </Label>
-              <Input
-                id="patientName"
-                type="text"
-                value={patientName}
-                onChange={(e) => setPatientName(e.target.value)}
-                placeholder="Enter patient name"
-                className="mt-1"
-              />
-            </div>
+      <form onSubmit={handleSubmit} className="space-y-8 p-6">
+        <div className="flex gap-3 rounded-xl border border-teal-100 bg-teal-50/70 p-4 text-sm text-teal-950"><Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><p><strong>Rekap dihitung otomatis.</strong> Jumlah pasien, pasien meninggal, dan tren bulanan/tahunan dihitung dari seluruh laporan pasien. Anda tidak perlu mengisi jumlah kasus atau jumlah kematian secara manual.</p></div>
 
-            {/* Date of Birth */}
-            <div>
-              <Label htmlFor="dateOfBirth" className="text-sm font-medium">
-                Date of Birth (Optional)
-              </Label>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
-                className="mt-1"
-              />
-            </div>
+        <section className="space-y-4 border-b pb-7"><div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-teal-700" /><h3 className="font-semibold">1. Lokasi Pasien</h3></div><div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="province">Provinsi <span className="text-destructive">*</span></Label><Select value={provinceId?.toString() || ""} onValueChange={(value) => { setProvinceId(Number(value)); setRegencyId(null); setPuskesmasId(null); setFasyankesName(""); }}><SelectTrigger id="province"><SelectValue placeholder="Pilih provinsi" /></SelectTrigger><SelectContent>{provinces?.map((province) => <SelectItem key={province.id} value={String(province.id)}>{province.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-2"><Label htmlFor="regency">Kecamatan <span className="text-destructive">*</span></Label><Select value={regencyId?.toString() || ""} onValueChange={(value) => { setRegencyId(Number(value)); setPuskesmasId(null); setFasyankesName(""); }} disabled={!provinceId}><SelectTrigger id="regency"><SelectValue placeholder={provinceId ? "Pilih kecamatan" : "Pilih provinsi dahulu"} /></SelectTrigger><SelectContent>{regencies?.map((regency) => <SelectItem key={regency.id} value={String(regency.id)}>{regency.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-2"><Label htmlFor="latitude">Latitude <span className="text-muted-foreground">(opsional)</span></Label><Input id="latitude" type="number" step="0.0001" value={latitude} onChange={(event) => setLatitude(event.target.value)} placeholder="Terisi dari kecamatan bila kosong" /></div>
+          <div className="space-y-2"><Label htmlFor="longitude">Longitude <span className="text-muted-foreground">(opsional)</span></Label><Input id="longitude" type="number" step="0.0001" value={longitude} onChange={(event) => setLongitude(event.target.value)} placeholder="Terisi dari kecamatan bila kosong" /></div>
+        </div><Button type="button" variant="outline" className="mt-4 w-full gap-2" onClick={() => setShowLocationPicker(true)} disabled={!regencyId}><MapPin className="h-4 w-4" /> Pilih Lokasi di Peta</Button>{latitude && longitude ? <p className="mt-2 text-xs text-muted-foreground">Lokasi terpilih: {Number(latitude).toFixed(4)}, {Number(longitude).toFixed(4)}</p> : null}</section>
 
-            {/* Puskesmas */}
-            <div>
-              <Label htmlFor="puskesmas" className="text-sm font-medium">
-                Puskesmas (Optional)
-              </Label>
-              <Select value={puskesmasId?.toString() || ""} onValueChange={(value) => setPuskesmasId(value ? parseInt(value) : null)} disabled={!regencyId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={regencyId ? "Select Puskesmas" : "Select regency first"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {puskesmasOptions?.map((facility) => (
-                    <SelectItem key={facility.id} value={facility.id.toString()}>{facility.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+        <section className="space-y-4 border-b pb-7"><div className="flex items-center gap-2"><CircleUserRound className="h-4 w-4 text-teal-700" /><h3 className="font-semibold">2. Informasi Pasien</h3></div><div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="patientName">Nama pasien <span className="text-muted-foreground">(opsional)</span></Label><Input id="patientName" value={patientName} onChange={(event) => setPatientName(event.target.value)} placeholder="Nama sesuai pencatatan fasilitas" /></div>
+          <div className="space-y-2"><Label htmlFor="dateOfBirth">Tanggal lahir <span className="text-muted-foreground">(opsional)</span></Label><Input id="dateOfBirth" type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="age">Umur</Label><Input id="age" value={calculatedAge === null ? "" : `${calculatedAge} tahun`} readOnly placeholder="Terhitung dari tanggal lahir" className="bg-muted" /></div>
+          <div className="space-y-2"><Label htmlFor="weight">Berat badan (kg) <span className="text-muted-foreground">(opsional)</span></Label><Input id="weight" type="number" min="0" max="500" step="0.1" value={weight} onChange={(event) => setWeight(event.target.value)} placeholder="Contoh: 55,5" /></div>
+          <div className="space-y-2"><Label htmlFor="gender">Jenis kelamin <span className="text-muted-foreground">(opsional)</span></Label><Select value={gender} onValueChange={setGender}><SelectTrigger id="gender"><SelectValue placeholder="Pilih jenis kelamin" /></SelectTrigger><SelectContent><SelectItem value="male">Laki-laki</SelectItem><SelectItem value="female">Perempuan</SelectItem><SelectItem value="other">Lainnya</SelectItem></SelectContent></Select></div>
+          <div className="space-y-2"><Label htmlFor="identityNumber">Nomor identitas <span className="text-muted-foreground">(opsional)</span></Label><Input id="identityNumber" value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value)} placeholder="NIK atau nomor rekam medis" /></div>
+          <div className="space-y-2"><Label htmlFor="puskesmas">Puskesmas <span className="text-muted-foreground">(opsional)</span></Label><Select value={puskesmasId?.toString() || ""} onValueChange={(value) => setPuskesmasId(Number(value))} disabled={!regencyId}><SelectTrigger id="puskesmas"><SelectValue placeholder={regencyId ? "Pilih puskesmas" : "Pilih kecamatan dahulu"} /></SelectTrigger><SelectContent>{puskesmasOptions?.map((facility) => <SelectItem key={facility.id} value={String(facility.id)}>{facility.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-2"><Label htmlFor="fasyankes">Fasyankes yang mendiagnosis <span className="text-muted-foreground">(opsional)</span></Label><Input id="fasyankes" list="fasyankes-options" value={fasyankesName} onChange={(event) => setFasyankesName(event.target.value)} placeholder="Pilih atau ketik nama fasilitas" /><datalist id="fasyankes-options">{fasyankesOptions?.map((facility) => <option key={facility.id} value={facility.name} />)}</datalist></div>
+          <div className="space-y-2 md:col-span-2"><Label htmlFor="address">Alamat <span className="text-muted-foreground">(opsional)</span></Label><textarea id="address" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Alamat lengkap pasien" className="min-h-20 w-full rounded-md border border-input bg-background p-2 text-sm" /></div>
+          <div className="space-y-2 md:col-span-2"><Label htmlFor="travelHistory">Riwayat perjalanan <span className="text-muted-foreground">(opsional)</span></Label><textarea id="travelHistory" value={travelHistory} onChange={(event) => setTravelHistory(event.target.value)} placeholder="Wilayah yang dikunjungi sebelum sakit, bila ada" className="min-h-20 w-full rounded-md border border-input bg-background p-2 text-sm" /></div>
+        </div></section>
 
-            {/* Diagnosing facility */}
-            <div>
-              <Label htmlFor="fasyankes" className="text-sm font-medium">
-                Fasyankes yang Mendiagnosa (Optional)
-              </Label>
-              <Input
-                id="fasyankes"
-                list="fasyankes-options"
-                value={fasyankesName}
-                onChange={(e) => setFasyankesName(e.target.value)}
-                placeholder={fasyankesOptions?.length ? "Pilih atau ketik nama fasyankes" : "Ketik nama rumah sakit/klinik"}
-                className="mt-1"
-              />
-              <datalist id="fasyankes-options">
-                {fasyankesOptions?.map((facility) => <option key={facility.id} value={facility.name} />)}
-              </datalist>
-            </div>
+        <section className="space-y-4 border-b pb-7"><div className="flex items-center gap-2"><Stethoscope className="h-4 w-4 text-teal-700" /><h3 className="font-semibold">3. Status Laporan dan Klinis</h3></div><div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="reportDate">Tanggal laporan <span className="text-destructive">*</span></Label><Input id="reportDate" type="date" value={reportDate} onChange={(event) => setReportDate(event.target.value)} required /></div>
+          <div className="space-y-2"><Label htmlFor="clinicalStatus">Status klinis <span className="text-destructive">*</span></Label><Select value={clinicalStatus} onValueChange={(value) => setClinicalStatus(value as ClinicalStatus)}><SelectTrigger id="clinicalStatus"><SelectValue /></SelectTrigger><SelectContent>{clinicalStatuses.map((status) => <SelectItem key={status} value={status}>{clinicalStatusLabels[status]}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">Pilih kondisi pasien pada saat laporan dibuat. Status dapat diperbarui bila kondisinya berubah.</p></div>
+        </div></section>
 
-            {/* Calculated age */}
-            <div>
-              <Label htmlFor="age" className="text-sm font-medium">Age (Auto-calculated)</Label>
-              <Input id="age" type="text" value={calculatedAge === null ? "" : `${calculatedAge} tahun`} readOnly placeholder="Isi tanggal lahir" className="mt-1 bg-muted" />
-            </div>
+        <section className="space-y-2"><Label htmlFor="description">Catatan tambahan <span className="text-muted-foreground">(opsional)</span></Label><textarea id="description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Informasi penting lain terkait pasien atau laporan" className="min-h-28 w-full rounded-md border border-input bg-background p-2 text-sm" /></section>
 
-            {/* Weight */}
-            <div>
-              <Label htmlFor="weight" className="text-sm font-medium">Weight (kg) (Optional)</Label>
-              <Input id="weight" type="number" min="0" max="500" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="e.g., 55.5" className="mt-1" />
-            </div>
-
-            {/* Gender */}
-            <div>
-              <Label htmlFor="gender" className="text-sm font-medium">
-                Gender (Optional)
-              </Label>
-              <Select value={gender} onValueChange={setGender}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Identity Number */}
-            <div>
-              <Label htmlFor="identityNumber" className="text-sm font-medium">
-                Identity Number (Optional)
-              </Label>
-              <Input
-                id="identityNumber"
-                type="text"
-                value={identityNumber}
-                onChange={(e) => setIdentityNumber(e.target.value)}
-                placeholder="e.g., KTP/NIK"
-                className="mt-1"
-              />
-            </div>
-
-            {/* Address */}
-            <div className="md:col-span-2">
-              <Label htmlFor="address" className="text-sm font-medium">
-                Address (Optional)
-              </Label>
-              <textarea
-                id="address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Enter full address"
-                className="mt-1 w-full p-2 border border-input rounded-md bg-background text-foreground"
-                rows={3}
-              />
-            </div>
-
-            {/* Travel History */}
-            <div className="md:col-span-2">
-              <Label htmlFor="travelHistory" className="text-sm font-medium">
-                Travel History (Optional)
-              </Label>
-              <textarea
-                id="travelHistory"
-                value={travelHistory}
-                onChange={(e) => setTravelHistory(e.target.value)}
-                placeholder="Enter travel history and locations visited"
-                className="mt-1 w-full p-2 border border-input rounded-md bg-background text-foreground"
-                rows={3}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 3: Case Details */}
-        <div className="border-b pb-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Case Details</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Report Date */}
-            <div>
-              <Label htmlFor="reportDate" className="text-sm font-medium">
-                Report Date *
-              </Label>
-              <Input
-                id="reportDate"
-                type="date"
-                value={reportDate}
-                onChange={(e) => setReportDate(e.target.value)}
-                className="mt-1"
-              />
-            </div>
-
-            {/* Number of Cases */}
-            <div>
-              <Label htmlFor="casesCount" className="text-sm font-medium">
-                Number of Cases *
-              </Label>
-              <Input
-                id="casesCount"
-                type="number"
-                min="1"
-                value={casesCount}
-                onChange={(e) => setCasesCount(e.target.value)}
-                placeholder="Enter number of cases"
-                className="mt-1"
-              />
-            </div>
-
-            {/* Number of Deaths */}
-            <div>
-              <Label htmlFor="deathsCount" className="text-sm font-medium">
-                Number of Deaths *
-              </Label>
-              <Input
-                id="deathsCount"
-                type="number"
-                min="0"
-                value={deathsCount}
-                onChange={(e) => setDeathsCount(e.target.value)}
-                placeholder="Enter number of deaths"
-                className="mt-1"
-              />
-            </div>
-
-            {/* Severity Level */}
-            <div>
-              <Label htmlFor="severity" className="text-sm font-medium">
-                Severity Level *
-              </Label>
-              <Select value={severity} onValueChange={setSeverity}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select severity" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 4: Additional Information */}
-        <div className="pb-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Additional Information</h3>
-          <div>
-            <Label htmlFor="description" className="text-sm font-medium">
-              Description (Optional)
-            </Label>
-            <textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Enter additional details about the case"
-              className="mt-1 w-full p-2 border border-input rounded-md bg-background text-foreground"
-              rows={4}
-            />
-          </div>
-        </div>
-
-        {/* Submit Button */}
-        <div className="flex gap-4 pt-4 border-t">
-          <Button type="submit" disabled={createCaseMutation.isPending} className="gap-2">
-            {createCaseMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-            {createCaseMutation.isPending ? "Submitting..." : "Submit Report"}
-          </Button>
-          <p className="text-xs text-slate-500 self-center">* Required fields</p>
-        </div>
+        <div className="flex flex-wrap items-center gap-3 border-t pt-6"><Button type="submit" disabled={createCaseMutation.isPending} className="gap-2"><Loader2 className={`h-4 w-4 ${createCaseMutation.isPending ? "animate-spin" : "hidden"}`} />{createCaseMutation.isPending ? "Menyimpan pasien..." : "Simpan Laporan Pasien"}</Button><p className="text-xs text-muted-foreground"><span className="text-destructive">*</span> Wajib diisi</p></div>
       </form>
 
-      {/* Location Picker Modal */}
-      {showLocationPicker && (
-        <LocationPicker
-          initialLat={latitude ? parseFloat(latitude) : undefined}
-          initialLng={longitude ? parseFloat(longitude) : undefined}
-          regencyCenter={regencyCenter}
-          onLocationSelect={(lat, lng) => {
-            setLatitude(lat.toString());
-            setLongitude(lng.toString());
-          }}
-          onClose={() => setShowLocationPicker(false)}
-        />
-      )}
+      {showLocationPicker ? <LocationPicker initialLat={latitude ? Number(latitude) : undefined} initialLng={longitude ? Number(longitude) : undefined} regencyCenter={regencyCenter} onLocationSelect={(lat, lng) => { setLatitude(String(lat)); setLongitude(String(lng)); }} onClose={() => setShowLocationPicker(false)} /> : null}
     </Card>
   );
 }

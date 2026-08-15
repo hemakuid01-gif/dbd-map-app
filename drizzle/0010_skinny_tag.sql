@@ -1,0 +1,1 @@
+ALTER TABLE `dbd_cases` ADD `clinicalStatus` enum('outpatient','inpatient','recovered','deceased') DEFAULT 'outpatient' NOT NULL;

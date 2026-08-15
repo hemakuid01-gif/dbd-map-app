@@ -8,7 +8,7 @@ export type BreadcrumbItem = {
 
 const adminRouteLabels: Record<string, string> = {
   "/admin": "Dashboard",
-  "/admin/report": "Lapor Kasus Baru",
+  "/admin/report": "Catat Pasien Baru",
   "/admin/approvals": "Persetujuan Akun",
   "/admin/users": "Manajemen Pengguna",
   "/admin/activity": "Riwayat Aktivitas",
