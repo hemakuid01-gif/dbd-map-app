@@ -19,6 +19,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [shouldShakeLogin, setShouldShakeLogin] = useState(false);
 
   // Register states
   const [regName, setRegName] = useState("");
@@ -32,15 +34,22 @@ export default function LoginPage() {
   const { data: puskesmasOptions } = trpc.facilities.puskesmas.useQuery();
   const { data: fasyankesOptions } = trpc.facilities.fasyankes.useQuery();
   const registrationFacilities = regFacilityKind === "puskesmas" ? (puskesmasOptions ?? []) : (fasyankesOptions ?? []);
+  const presentLoginError = (message: string) => {
+    setLoginError(message);
+    setShouldShakeLogin(false);
+    window.requestAnimationFrame(() => setShouldShakeLogin(true));
+  };
   const localLoginMutation = trpc.auth.localLogin.useMutation({
     onSuccess: async (user) => {
+      setLoginError(null);
+      setShouldShakeLogin(false);
       utils.auth.me.setData(undefined, user);
       await utils.auth.me.invalidate();
       toast.success(`Berhasil masuk sebagai ${user.name} (${user.role})`);
       setLocation(getPostLoginPath(user));
     },
     onError: (err) => {
-      toast.error(err.message || "Gagal melakukan login");
+      presentLoginError(err.message || "Email atau kata sandi tidak dapat diverifikasi.");
       setIsLoading(false);
     },
   });
@@ -64,7 +73,7 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
-      toast.error("Masukkan email dan kata sandi");
+      presentLoginError("Masukkan email dan kata sandi terlebih dahulu.");
       return;
     }
     setIsLoading(true);
@@ -150,7 +159,8 @@ export default function LoginPage() {
           <CardContent className="space-y-4">
             {tab === "login" ? (
               <>
-                <form onSubmit={handleLogin} className="space-y-3">
+                <form onSubmit={handleLogin} className={`space-y-3 ${shouldShakeLogin ? "login-error-shake" : ""}`} onAnimationEnd={() => setShouldShakeLogin(false)} noValidate>
+                  {loginError ? <div role="alert" aria-live="assertive" className="flex items-start gap-2 rounded-lg border border-red-400/40 bg-red-950/40 px-3 py-2.5 text-sm text-red-100"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-300" /><div><p className="font-semibold">Tidak dapat masuk</p><p className="mt-0.5 text-xs leading-5 text-red-200">{loginError}</p></div></div> : null}
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs font-medium text-slate-300">Email Instansi</Label>
                     <div className="relative">
@@ -159,9 +169,9 @@ export default function LoginPage() {
                         id="email"
                         type="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => { setEmail(e.target.value); if (loginError) setLoginError(null); }}
                         placeholder="nama@dinkes.go.id"
-                        className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
+                        className={`pl-9 bg-slate-950 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500 ${loginError ? "border-red-400/70 focus-visible:ring-red-400" : "border-slate-800"}`}
                         required
                       />
                     </div>
@@ -175,9 +185,9 @@ export default function LoginPage() {
                         id="password"
                         type="password"
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => { setPassword(e.target.value); if (loginError) setLoginError(null); }}
                         placeholder="••••••••"
-                        className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
+                        className={`pl-9 bg-slate-950 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500 ${loginError ? "border-red-400/70 focus-visible:ring-red-400" : "border-slate-800"}`}
                         required
                       />
                     </div>

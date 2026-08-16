@@ -27,6 +27,7 @@ function Router() {
       <Route path="/admin/approvals" component={AccountApprovalsPage} />
       <Route path="/admin/activity" component={AdminActivityHistoryPage} />
       <Route path="/admin/account" component={AdminAccountSettingsPage} />
+      <Route path="/account" component={AdminAccountSettingsPage} />
       <Route path="/facility" component={FacilityPortalPage} />
       <Route path="/facility/report" component={ReportCasePage} />
       <Route path="/facility/staff" component={FacilityStaffPage} />

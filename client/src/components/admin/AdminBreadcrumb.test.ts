@@ -13,4 +13,17 @@ describe("getAdminBreadcrumbItems", () => {
   it("keeps a useful fallback label for an unrecognized admin route", () => {
     expect(getAdminBreadcrumbItems("/admin/unknown").at(-1)).toEqual({ label: "Halaman Admin" });
   });
+
+  it("uses the correct context for shared profile and facility management routes", () => {
+    expect(getAdminBreadcrumbItems("/account")).toEqual([
+      { label: "Beranda", path: "/" },
+      { label: "Akun Saya" },
+      { label: "Profil & Keamanan" },
+    ]);
+    expect(getAdminBreadcrumbItems("/facility/staff")).toEqual([
+      { label: "Beranda", path: "/" },
+      { label: "Fasilitas Kesehatan", path: "/facility" },
+      { label: "Kelola Petugas" },
+    ]);
+  });
 });

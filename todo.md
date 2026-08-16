@@ -5257,3 +5257,11 @@
 - [x] Trace the reported behavior through application code and logs
 - [x] Apply and verify a fix if the issue is reproducible
 - [x] Report the diagnosis and outcome to the user
+
+## Phase 679: Account Experience Improvements
+- [x] Review the existing local login form, Admin Utama staff page, and shared profile menu
+- [x] Add inline credential error messaging and reduced-motion-safe shake feedback to local login
+- [x] Improve the Admin Utama staff management page for adding, reviewing, and activating or deactivating staff
+- [x] Make profile and account settings obvious and consistently reachable for all dashboard roles
+- [x] Add or update unit tests and verify typecheck, full test suite, production build, and health check
+- [x] Save checkpoint for account experience improvements

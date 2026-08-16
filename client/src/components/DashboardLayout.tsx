@@ -142,7 +142,7 @@ function ProfileMenuContent({ name, email, onOpenSettings, onLogout }: ProfileMe
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={onOpenSettings} className="cursor-pointer">
         <Settings className="mr-2 h-4 w-4" />
-        <span>Pengaturan akun</span>
+        <span>Profil & keamanan</span>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={onLogout} className="cursor-pointer text-destructive focus:text-destructive">
@@ -199,7 +199,7 @@ function DashboardLayoutContent({
   });
   const activeMenuItem = visibleMenuItems.find(item => item.path === location);
   const isMobile = useIsMobile();
-  const openAccountSettings = () => setLocation("/admin/account");
+  const openAccountSettings = () => setLocation("/account");
   const requestLogout = () => setIsLogoutDialogOpen(true);
   const confirmLogout = async () => {
     setIsLoggingOut(true);

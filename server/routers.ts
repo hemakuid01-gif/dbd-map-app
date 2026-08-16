@@ -160,6 +160,20 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateProfile: protectedProcedure
+      .input(z.object({ name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(160, "Nama terlalu panjang.") }))
+      .mutation(async ({ input, ctx }) => {
+        const { logAuthAudit } = await import("./auth-security");
+        const { getDb } = await import("./db");
+        const { users } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const database = await getDb();
+        if (!database) throw new Error("Database tidak tersedia");
+        await database.update(users).set({ name: input.name }).where(eq(users.id, ctx.user.id));
+        await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_name_updated", ctx.req.ip);
+        return { name: input.name };
+      }),
+
     updateProfilePhoto: protectedProcedure
       .input(z.object({ imageData: z.string().min(1, "Foto profil kosong.").max(3_000_000, "Hasil crop terlalu besar. Pilih foto dengan ukuran lebih kecil.") }))
       .mutation(async ({ input, ctx }) => {

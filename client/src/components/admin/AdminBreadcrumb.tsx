@@ -13,13 +13,19 @@ const adminRouteLabels: Record<string, string> = {
   "/admin/users": "Manajemen Pengguna",
   "/admin/activity": "Riwayat Aktivitas",
   "/admin/account": "Pengaturan Akun",
+  "/account": "Profil & Keamanan",
+  "/facility": "Portal Fasilitas",
+  "/facility/report": "Catat Pasien DBD",
+  "/facility/staff": "Kelola Petugas",
 };
 
 export function getAdminBreadcrumbItems(location: string): BreadcrumbItem[] {
   const currentLabel = adminRouteLabels[location] ?? "Halaman Admin";
+  const isFacilityRoute = location.startsWith("/facility");
+  const isSharedAccountRoute = location === "/account";
   return [
     { label: "Beranda", path: "/" },
-    { label: "Admin Dinkes", path: "/admin" },
+    { label: isSharedAccountRoute ? "Akun Saya" : isFacilityRoute ? "Fasilitas Kesehatan" : "Admin Dinkes", path: isSharedAccountRoute ? undefined : isFacilityRoute ? "/facility" : "/admin" },
     { label: currentLabel },
   ];
 }

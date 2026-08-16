@@ -35,6 +35,7 @@ export default function AdminAccountSettingsPage() {
   const [cropSource, setCropSource] = useState<string | null>(null);
   const [uploadStage, setUploadStage] = useState<"idle" | "preparing" | "uploading">("idle");
   const [isRemovePhotoOpen, setIsRemovePhotoOpen] = useState(false);
+  const [displayName, setDisplayName] = useState(() => user?.name ?? "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -46,6 +47,15 @@ export default function AdminAccountSettingsPage() {
       toast.success("Kata sandi berhasil diperbarui.");
     },
     onError: (error) => toast.error(error.message || "Kata sandi belum dapat diperbarui."),
+  });
+  const updateProfile = trpc.auth.updateProfile.useMutation({
+    onSuccess: ({ name }) => {
+      setDisplayName(name);
+      utils.auth.me.setData(undefined, (currentUser) => currentUser ? { ...currentUser, name } : currentUser);
+      void utils.auth.me.invalidate();
+      toast.success("Data diri berhasil diperbarui.");
+    },
+    onError: (error) => toast.error(error.message || "Data diri belum dapat diperbarui."),
   });
   const updateProfilePhoto = trpc.auth.updateProfilePhoto.useMutation({
     onSuccess: ({ url }) => {
@@ -96,6 +106,15 @@ export default function AdminAccountSettingsPage() {
     changePassword.mutate({ currentPassword, newPassword });
   };
 
+  const submitProfileUpdate = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (displayName.trim().length < 2) {
+      toast.error("Nama minimal 2 karakter.");
+      return;
+    }
+    updateProfile.mutate({ name: displayName.trim() });
+  };
+
   const accountType = user?.accountType ? accountTypeLabels[user.accountType] : "Akun Dinkes";
   const organizationRole = user?.role === "admin" ? "Admin Dinkes" : user?.organizationRole ? organizationRoleLabels[user.organizationRole] : "Pengguna";
 
@@ -142,9 +161,9 @@ export default function AdminAccountSettingsPage() {
     <DashboardLayout>
       <div className="mx-auto max-w-4xl space-y-6">
         <section>
-          <p className="text-sm font-medium text-teal-700">Profil Admin</p>
+          <p className="text-sm font-medium text-teal-700">Profil & Keamanan</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Pengaturan Akun</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Lihat detail akun dan perbarui kata sandi untuk menjaga keamanan akses admin.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Perbarui data diri, avatar, dan kata sandi untuk menjaga keamanan akses akun.</p>
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
@@ -171,6 +190,7 @@ export default function AdminAccountSettingsPage() {
               </div>
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Camera className="h-3.5 w-3.5" /> JPG, PNG, atau WEBP maksimal 2 MB. Sesuaikan crop persegi sebelum diunggah.</p>
               {uploadStage !== "idle" ? <div className="space-y-2 rounded-lg border bg-muted/30 p-3" role="status"><div className="flex items-center justify-between gap-3 text-xs font-medium"><span>{progressLabel}</span><span>{progressValue}%</span></div><Progress value={progressValue} className="h-2" /></div> : null}
+              <form onSubmit={submitProfileUpdate} className="space-y-3 border-t pt-4"><div className="space-y-2"><Label htmlFor="profile-name">Nama tampilan</Label><Input id="profile-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={160} autoComplete="name" required /><p className="text-xs text-muted-foreground">Nama ini tampil pada header dan menu profil akun.</p></div><Button type="submit" variant="outline" size="sm" className="w-full" disabled={updateProfile.isPending}>{updateProfile.isPending ? "Menyimpan..." : "Simpan Data Diri"}</Button></form>
               <section className="space-y-3 border-t pt-4" aria-labelledby="avatar-preset-title">
                 <div><p id="avatar-preset-title" className="text-sm font-medium">Pilih avatar bawaan</p><p className="mt-1 text-xs text-muted-foreground">Gunakan identitas visual tanpa mengunggah foto pribadi.</p></div>
                 <div className="grid grid-cols-5 gap-2">
