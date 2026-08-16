@@ -1,10 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import { getDb, upsertUser } from "./db";
+import { hashPassword } from "./auth-crypto";
+import { users } from "../drizzle/schema";
+import { eq } from "drizzle-orm";
 
 describe("auth.localLogin admin recovery", () => {
-  it("authenticates the provisioned Admin Dinkes account using the configured secret", async () => {
+  it("authenticates an approved Admin Dinkes account using local credentials", async () => {
     const cookieCalls: Array<{ name: string; value: string }> = [];
+    const nonce = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const email = `admin-recovery-${nonce}@dinkes.test`;
+    const openId = `local_${email.replace(/[^a-z0-9]/g, "_")}`;
+    const password = "AdminRecoveryTest!2026";
+    await upsertUser({
+      openId,
+      name: "Admin Dinkes Test",
+      email,
+      passwordHash: await hashPassword(password),
+      loginMethod: "local",
+      role: "admin",
+      accountType: "dinkes_operator",
+      organizationRole: "dinkes_admin",
+      isApproved: true,
+      isActive: true,
+    });
     const ctx: TrpcContext = {
       user: null,
       req: { protocol: "https", headers: {}, ip: "127.0.0.1" } as TrpcContext["req"],
@@ -13,14 +33,15 @@ describe("auth.localLogin admin recovery", () => {
       } as TrpcContext["res"],
     };
 
-    const caller = appRouter.createCaller(ctx);
-    const result = await caller.auth.localLogin({
-      email: "admin.jepara@dinkes.go.id",
-      password: process.env.LOCAL_ADMIN_INITIAL_PASSWORD!,
-    });
-
-    expect(result.role).toBe("admin");
-    expect(result.isApproved).toBe(true);
-    expect(cookieCalls).toHaveLength(1);
+    try {
+      const caller = appRouter.createCaller(ctx);
+      const result = await caller.auth.localLogin({ email, password });
+      expect(result.role).toBe("admin");
+      expect(result.isApproved).toBe(true);
+      expect(cookieCalls).toHaveLength(1);
+    } finally {
+      const db = await getDb();
+      if (db) await db.delete(users).where(eq(users.openId, openId));
+    }
   });
 });

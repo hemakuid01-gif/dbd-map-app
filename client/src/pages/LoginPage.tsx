@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { ShieldAlert, ArrowRight, Lock, Mail, UserPlus, Building2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { getPostLoginPath } from "@/lib/authRoutes";
 
 type FacilityKind = "puskesmas" | "fasyankes";
 
@@ -36,13 +37,7 @@ export default function LoginPage() {
       utils.auth.me.setData(undefined, user);
       await utils.auth.me.invalidate();
       toast.success(`Berhasil masuk sebagai ${user.name} (${user.role})`);
-      if (user.role === "admin") {
-        setLocation("/admin");
-      } else if (user.organizationRole === "facility_admin" || user.organizationRole === "facility_staff") {
-        setLocation("/facility");
-      } else {
-        setLocation("/map");
-      }
+      setLocation(getPostLoginPath(user));
     },
     onError: (err) => {
       toast.error(err.message || "Gagal melakukan login");

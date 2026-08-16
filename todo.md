@@ -5251,3 +5251,9 @@
 - [x] Add facility-specific navigation and page access for Admin Utama and petugas
 - [x] Add authorization tests and verify typecheck, full test suite, production build, and health check
 - [x] Save checkpoint for the approved facility organization workflow
+
+## Phase 678: User-Reported Video Error Analysis
+- [x] Review the uploaded video and record visible errors or unexpected behavior
+- [x] Trace the reported behavior through application code and logs
+- [x] Apply and verify a fix if the issue is reproducible
+- [x] Report the diagnosis and outcome to the user

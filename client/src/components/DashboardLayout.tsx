@@ -21,7 +21,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { getLoginUrl } from "@/const";
+import { LOCAL_LOGIN_PATH } from "@/lib/authRoutes";
 import { useIsMobile } from "@/hooks/useMobile";
 import { trpc } from "@/lib/trpc";
 import { ChevronDown, FilePlus2, History, House, LayoutDashboard, LogOut, PanelLeft, Settings, ShieldCheck, Users, UsersRound } from "lucide-react";
@@ -93,7 +93,7 @@ export default function DashboardLayout({
           </div>
           <Button
             onClick={() => {
-              window.location.href = getLoginUrl();
+              window.location.href = LOCAL_LOGIN_PATH;
             }}
             size="lg"
             className="w-full shadow-lg hover:shadow-xl transition-all"

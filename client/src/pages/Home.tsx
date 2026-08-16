@@ -3,10 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MapPin, BarChart3, Shield, TrendingUp, Users, AlertTriangle } from "lucide-react";
 import { Link } from "wouter";
-import { getLoginUrl } from "@/const";
+import { LOCAL_LOGIN_PATH } from "@/lib/authRoutes";
+import { useLocation } from "wouter";
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
+  const [, setLocation] = useLocation();
 
   if (loading) {
     return (
@@ -47,9 +49,7 @@ export default function Home() {
                 </Link>
               </>
             ) : (
-              <a href={getLoginUrl()}>
-                <Button variant="default">Sign In</Button>
-              </a>
+              <Button variant="default" onClick={() => setLocation(LOCAL_LOGIN_PATH)}>Masuk</Button>
             )}
           </nav>
         </div>
@@ -73,12 +73,10 @@ export default function Home() {
               </Button>
             </Link>
             {!isAuthenticated && (
-              <a href={getLoginUrl()}>
-                <Button size="lg" variant="outline" className="gap-2">
-                  <Shield className="w-5 h-5" />
-                  Admin Access
-                </Button>
-              </a>
+              <Button size="lg" variant="outline" className="gap-2" onClick={() => setLocation(LOCAL_LOGIN_PATH)}>
+                <Shield className="w-5 h-5" />
+                Masuk / Daftar
+              </Button>
             )}
           </div>
         </div>
