@@ -5217,3 +5217,10 @@
 - [x] Add a Month and Year dropdown with the latest period selected by default
 - [x] Add or update tests, verify typecheck, test suite, production build, and health check
 - [x] Save checkpoint for historical priority period selection
+
+## Phase 674: Priority Trend Indicators and Period Loading State
+- [x] Review the current priority trend data and panel layout
+- [x] Add accessible red and green visual indicators for rising and falling case trends
+- [x] Add a smooth skeleton loading state while priority data refreshes after a period change
+- [x] Add or update tests and verify typecheck, full test suite, production build, and health check
+- [x] Save checkpoint for trend indicators and period transition state
