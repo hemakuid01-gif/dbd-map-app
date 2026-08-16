@@ -1,6 +1,6 @@
 import { eq, sql, and, gte, lte, like, or, asc, desc, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, provinces, regencies, puskesmas, fasyankes, dbdCases, InsertDBDCase, authAudit } from "../drizzle/schema";
+import { InsertUser, User, users, provinces, regencies, puskesmas, fasyankes, dbdCases, InsertDBDCase, authAudit } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { decryptPatientValue, encryptPatientFields } from './patient-crypto';
 import { buildMonthlyAreaPriorities, type MonthlyAreaSourceRow } from './monthly-area-priority';
@@ -93,6 +93,26 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.accountType = user.accountType;
       updateSet.accountType = user.accountType;
     }
+    if (user.organizationRole !== undefined) {
+      values.organizationRole = user.organizationRole;
+      updateSet.organizationRole = user.organizationRole;
+    }
+    if (user.facilityKind !== undefined) {
+      values.facilityKind = user.facilityKind;
+      updateSet.facilityKind = user.facilityKind;
+    }
+    if (user.facilityId !== undefined) {
+      values.facilityId = user.facilityId;
+      updateSet.facilityId = user.facilityId;
+    }
+    if (user.createdBy !== undefined) {
+      values.createdBy = user.createdBy;
+      updateSet.createdBy = user.createdBy;
+    }
+    if (user.isActive !== undefined) {
+      values.isActive = user.isActive;
+      updateSet.isActive = user.isActive;
+    }
     if (user.isApproved !== undefined) {
       values.isApproved = user.isApproved;
       updateSet.isApproved = user.isApproved;
@@ -141,6 +161,10 @@ export async function getUsersForAdmin() {
     email: users.email,
     role: users.role,
     accountType: users.accountType,
+    organizationRole: users.organizationRole,
+    facilityKind: users.facilityKind,
+    facilityId: users.facilityId,
+    isActive: users.isActive,
     isApproved: users.isApproved,
     createdAt: users.createdAt,
     updatedAt: users.updatedAt,
@@ -175,6 +199,10 @@ const accountSelect = {
   email: users.email,
   role: users.role,
   accountType: users.accountType,
+  organizationRole: users.organizationRole,
+  facilityKind: users.facilityKind,
+  facilityId: users.facilityId,
+  isActive: users.isActive,
   isApproved: users.isApproved,
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
@@ -458,6 +486,83 @@ export async function getFasyankes(regencyId?: number) {
   }
 }
 
+export type FacilityKind = "puskesmas" | "fasyankes";
+
+export type FacilityDetails = {
+  id: number;
+  name: string;
+  kind: FacilityKind;
+  regencyId: number;
+  address: string | null;
+  phone: string | null;
+  type?: string | null;
+};
+
+export async function getFacilityDetails(kind: FacilityKind, facilityId: number): Promise<FacilityDetails | null> {
+  const db = await getDb();
+  if (!db) return null;
+
+  if (kind === "puskesmas") {
+    const row = (await db.select({ id: puskesmas.id, name: puskesmas.name, regencyId: puskesmas.regencyId, address: puskesmas.address, phone: puskesmas.phone })
+      .from(puskesmas).where(eq(puskesmas.id, facilityId)).limit(1))[0];
+    return row ? { ...row, kind } : null;
+  }
+
+  const row = (await db.select({ id: fasyankes.id, name: fasyankes.name, regencyId: fasyankes.regencyId, address: fasyankes.address, phone: fasyankes.phone, type: fasyankes.type })
+    .from(fasyankes).where(eq(fasyankes.id, facilityId)).limit(1))[0];
+  return row ? { ...row, kind } : null;
+}
+
+export async function facilityHasAdmin(kind: FacilityKind, facilityId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  const row = (await db.select({ id: users.id }).from(users).where(and(
+    eq(users.facilityKind, kind),
+    eq(users.facilityId, facilityId),
+    eq(users.organizationRole, "facility_admin"),
+  )).limit(1))[0];
+  return Boolean(row);
+}
+
+export async function getFacilityStaffMembers(kind: FacilityKind, facilityId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    organizationRole: users.organizationRole,
+    isActive: users.isActive,
+    createdAt: users.createdAt,
+    lastSignedIn: users.lastSignedIn,
+    createdBy: users.createdBy,
+  }).from(users).where(and(
+    eq(users.facilityKind, kind),
+    eq(users.facilityId, facilityId),
+    eq(users.organizationRole, "facility_staff"),
+  )).orderBy(desc(users.createdAt));
+}
+
+export async function setFacilityStaffActive(input: { staffId: number; facilityKind: FacilityKind; facilityId: number; isActive: boolean }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database tidak tersedia");
+  const staff = (await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(and(
+    eq(users.id, input.staffId),
+    eq(users.facilityKind, input.facilityKind),
+    eq(users.facilityId, input.facilityId),
+    eq(users.organizationRole, "facility_staff"),
+  )).limit(1))[0];
+  if (!staff) throw new Error("Petugas tidak ditemukan pada fasilitas Anda");
+  await db.update(users).set({ isActive: input.isActive }).where(eq(users.id, input.staffId));
+  return staff;
+}
+
+export function getUserFacilityScope(user: User) {
+  if (user.role === "admin") return null;
+  if (!user.isApproved || !user.isActive || !user.facilityKind || !user.facilityId) return null;
+  return { facilityKind: user.facilityKind as FacilityKind, facilityId: user.facilityId };
+}
+
 export async function getOrCreateFasyankes(name: string, regencyId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -593,6 +698,9 @@ export async function getDBDCasesPaginated(filters?: {
   offset?: number;
   sortField?: "reportDate" | "clinicalStatus";
   sortOrder?: "asc" | "desc";
+  facilityKind?: FacilityKind;
+  facilityId?: number;
+  reportedBy?: number;
 }) {
   const db = await getDb();
   if (!db) return { items: [], total: 0 };
@@ -613,6 +721,15 @@ export async function getDBDCasesPaginated(filters?: {
     }
     if (filters?.clinicalStatus) {
       conditions.push(eq(dbdCases.clinicalStatus, filters.clinicalStatus));
+    }
+    if (filters?.facilityKind === "puskesmas" && filters.facilityId) {
+      conditions.push(eq(dbdCases.puskesmasId, filters.facilityId));
+    }
+    if (filters?.facilityKind === "fasyankes" && filters.facilityId) {
+      conditions.push(eq(dbdCases.fasyankesId, filters.facilityId));
+    }
+    if (filters?.reportedBy) {
+      conditions.push(eq(dbdCases.reportedBy, filters.reportedBy));
     }
     if (filters?.startDate) {
       conditions.push(gte(dbdCases.reportDate, filters.startDate));

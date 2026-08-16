@@ -54,11 +54,11 @@ describe("DBD Cases API", () => {
         });
         expect.fail("Should have thrown error");
       } catch (error: any) {
-        expect(error.message).toContain("You do not have required permission");
+        expect(error.message).toContain("Please login");
       }
     });
 
-    it("should require admin role", async () => {
+    it("should require an active facility membership for non-Dinkes users", async () => {
       const caller = appRouter.createCaller(createContext(publicUser));
       try {
         await caller.cases.create({
@@ -71,7 +71,7 @@ describe("DBD Cases API", () => {
         });
         expect.fail("Should have thrown error");
       } catch (error: any) {
-        expect(error.message).toContain("You do not have required permission");
+        expect(error.message).toContain("belum aktif atau belum terhubung ke fasilitas");
       }
     });
 

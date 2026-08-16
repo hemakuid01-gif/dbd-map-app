@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { LocationPicker } from "@/components/LocationPicker";
 import { clinicalStatusLabels, clinicalStatuses, type ClinicalStatus } from "@shared/clinical-status";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { CircleUserRound, Info, Loader2, MapPin, Stethoscope } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ interface CaseFormProps {
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function CaseForm({ onSuccess }: CaseFormProps) {
+  const { user } = useAuth();
   const utils = trpc.useUtils();
   const [provinceId, setProvinceId] = useState<number | null>(null);
   const [regencyId, setRegencyId] = useState<number | null>(null);
@@ -41,6 +43,8 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
   const facilityQueryInput = useMemo(() => ({ regencyId: regencyId || undefined }), [regencyId]);
   const { data: puskesmasOptions } = trpc.facilities.puskesmas.useQuery(facilityQueryInput, { enabled: Boolean(regencyId) });
   const { data: fasyankesOptions } = trpc.facilities.fasyankes.useQuery(facilityQueryInput, { enabled: Boolean(regencyId) });
+  const isFacilityAccount = user?.role !== "admin" && (user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff");
+  const myFacilityQuery = trpc.auth.myFacility.useQuery(undefined, { enabled: isFacilityAccount });
   const selectedRegency = regencies?.find((regency) => regency.id === regencyId);
   const regencyCenter = selectedRegency ? { lat: Number(selectedRegency.latitude), lng: Number(selectedRegency.longitude) } : undefined;
 
@@ -162,8 +166,7 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
           <div className="space-y-2"><Label htmlFor="weight">Berat badan (kg) <span className="text-muted-foreground">(opsional)</span></Label><Input id="weight" type="number" min="0" max="500" step="0.1" value={weight} onChange={(event) => setWeight(event.target.value)} placeholder="Contoh: 55,5" /></div>
           <div className="space-y-2"><Label htmlFor="gender">Jenis kelamin <span className="text-muted-foreground">(opsional)</span></Label><Select value={gender} onValueChange={setGender}><SelectTrigger id="gender"><SelectValue placeholder="Pilih jenis kelamin" /></SelectTrigger><SelectContent><SelectItem value="male">Laki-laki</SelectItem><SelectItem value="female">Perempuan</SelectItem><SelectItem value="other">Lainnya</SelectItem></SelectContent></Select></div>
           <div className="space-y-2"><Label htmlFor="identityNumber">Nomor identitas <span className="text-muted-foreground">(opsional)</span></Label><Input id="identityNumber" value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value)} placeholder="NIK atau nomor rekam medis" /></div>
-          <div className="space-y-2"><Label htmlFor="puskesmas">Puskesmas <span className="text-muted-foreground">(opsional)</span></Label><Select value={puskesmasId?.toString() || ""} onValueChange={(value) => setPuskesmasId(Number(value))} disabled={!regencyId}><SelectTrigger id="puskesmas"><SelectValue placeholder={regencyId ? "Pilih puskesmas" : "Pilih kecamatan dahulu"} /></SelectTrigger><SelectContent>{puskesmasOptions?.map((facility) => <SelectItem key={facility.id} value={String(facility.id)}>{facility.name}</SelectItem>)}</SelectContent></Select></div>
-          <div className="space-y-2"><Label htmlFor="fasyankes">Fasyankes yang mendiagnosis <span className="text-muted-foreground">(opsional)</span></Label><Input id="fasyankes" list="fasyankes-options" value={fasyankesName} onChange={(event) => setFasyankesName(event.target.value)} placeholder="Pilih atau ketik nama fasilitas" /><datalist id="fasyankes-options">{fasyankesOptions?.map((facility) => <option key={facility.id} value={facility.name} />)}</datalist></div>
+          {isFacilityAccount ? <div className="space-y-2 md:col-span-2"><Label>Fasilitas pelapor</Label><Input value={myFacilityQuery.data?.name || "Memuat fasilitas…"} readOnly className="bg-muted" /><p className="text-xs text-muted-foreground">Fasilitas pelapor ditetapkan dari akun Anda untuk menjaga pemisahan data antar layanan kesehatan.</p></div> : <><div className="space-y-2"><Label htmlFor="puskesmas">Puskesmas <span className="text-muted-foreground">(opsional)</span></Label><Select value={puskesmasId?.toString() || ""} onValueChange={(value) => setPuskesmasId(Number(value))} disabled={!regencyId}><SelectTrigger id="puskesmas"><SelectValue placeholder={regencyId ? "Pilih puskesmas" : "Pilih kecamatan dahulu"} /></SelectTrigger><SelectContent>{puskesmasOptions?.map((facility) => <SelectItem key={facility.id} value={String(facility.id)}>{facility.name}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label htmlFor="fasyankes">Fasyankes yang mendiagnosis <span className="text-muted-foreground">(opsional)</span></Label><Input id="fasyankes" list="fasyankes-options" value={fasyankesName} onChange={(event) => setFasyankesName(event.target.value)} placeholder="Pilih atau ketik nama fasilitas" /><datalist id="fasyankes-options">{fasyankesOptions?.map((facility) => <option key={facility.id} value={facility.name} />)}</datalist></div></>}
           <div className="space-y-2 md:col-span-2"><Label htmlFor="address">Alamat <span className="text-muted-foreground">(opsional)</span></Label><textarea id="address" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Alamat lengkap pasien" className="min-h-20 w-full rounded-md border border-input bg-background p-2 text-sm" /></div>
           <div className="space-y-2 md:col-span-2"><Label htmlFor="travelHistory">Riwayat perjalanan <span className="text-muted-foreground">(opsional)</span></Label><textarea id="travelHistory" value={travelHistory} onChange={(event) => setTravelHistory(event.target.value)} placeholder="Wilayah yang dikunjungi sebelum sakit, bila ada" className="min-h-20 w-full rounded-md border border-input bg-background p-2 text-sm" /></div>
         </div></section>

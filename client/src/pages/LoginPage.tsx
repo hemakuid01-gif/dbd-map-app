@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { ShieldAlert, ArrowRight, Lock, Mail, UserPlus, Building2 } from "lucide-react";
 import { useLocation } from "wouter";
 
-type AccountType = "puskesmas" | "rs_fasyankes" | "dinkes_operator";
+type FacilityKind = "puskesmas" | "fasyankes";
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
@@ -23,10 +23,14 @@ export default function LoginPage() {
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
-  const [regAccountType, setRegAccountType] = useState<AccountType>("puskesmas");
+  const [regFacilityKind, setRegFacilityKind] = useState<FacilityKind>("puskesmas");
+  const [regFacilityId, setRegFacilityId] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
 
   const utils = trpc.useUtils();
+  const { data: puskesmasOptions } = trpc.facilities.puskesmas.useQuery();
+  const { data: fasyankesOptions } = trpc.facilities.fasyankes.useQuery();
+  const registrationFacilities = regFacilityKind === "puskesmas" ? (puskesmasOptions ?? []) : (fasyankesOptions ?? []);
   const localLoginMutation = trpc.auth.localLogin.useMutation({
     onSuccess: async (user) => {
       utils.auth.me.setData(undefined, user);
@@ -34,6 +38,8 @@ export default function LoginPage() {
       toast.success(`Berhasil masuk sebagai ${user.name} (${user.role})`);
       if (user.role === "admin") {
         setLocation("/admin");
+      } else if (user.organizationRole === "facility_admin" || user.organizationRole === "facility_staff") {
+        setLocation("/facility");
       } else {
         setLocation("/map");
       }
@@ -52,6 +58,7 @@ export default function LoginPage() {
       setRegName("");
       setRegEmail("");
       setRegPassword("");
+      setRegFacilityId("");
     },
     onError: (err) => {
       toast.error(err.message || "Gagal melakukan pendaftaran");
@@ -80,7 +87,7 @@ export default function LoginPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regName.trim() || !regEmail.trim() || !regPassword.trim()) {
+    if (!regName.trim() || !regEmail.trim() || !regPassword.trim() || !regFacilityId) {
       toast.error("Semua field pendaftaran wajib diisi");
       return;
     }
@@ -94,7 +101,8 @@ export default function LoginPage() {
         name: regName.trim(),
         email: regEmail.trim(),
         password: regPassword.trim(),
-        accountType: regAccountType,
+        facilityKind: regFacilityKind,
+        facilityId: Number(regFacilityId),
       });
     } catch {
       // The mutation onError callback already presents the user-facing message.
@@ -140,7 +148,7 @@ export default function LoginPage() {
             <CardDescription className="text-slate-400">
               {tab === "login"
                 ? "Masukkan kredensial resmi akun yang telah disetujui oleh Admin Dinkes."
-                : "Pilih jenis akun Anda. Akun baru memerlukan konfirmasi dari Admin Dinkes sebelum aktif."}
+                : "Daftarkan Admin Utama fasilitas. Setelah disetujui Dinkes, Admin Utama dapat membuat akun petugas."}
             </CardDescription>
           </CardHeader>
 
@@ -193,21 +201,35 @@ export default function LoginPage() {
             ) : (
               <form onSubmit={handleRegister} className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="regAccountType" className="text-xs font-medium text-slate-300">Jenis Akun</Label>
+                  <Label htmlFor="regFacilityKind" className="text-xs font-medium text-slate-300">Jenis Fasilitas</Label>
                   <select
-                    id="regAccountType"
-                    value={regAccountType}
-                    onChange={(e) => setRegAccountType(e.target.value as AccountType)}
+                    id="regFacilityKind"
+                    value={regFacilityKind}
+                    onChange={(e) => { setRegFacilityKind(e.target.value as FacilityKind); setRegFacilityId(""); }}
                     className="w-full h-9 rounded-md border border-slate-800 bg-slate-950 px-3 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
                   >
                     <option value="puskesmas">Puskesmas (Fasilitas Kesehatan Tingkat Pertama)</option>
-                    <option value="rs_fasyankes">Rumah Sakit / Fasyankes Rujukan</option>
-                    <option value="dinkes_operator">Operator / Admin Dinkes Jepara</option>
+                    <option value="fasyankes">Rumah Sakit / Fasyankes Rujukan</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="regName" className="text-xs font-medium text-slate-300">Nama Lengkap / Nama Instansi</Label>
+                  <Label htmlFor="regFacilityId" className="text-xs font-medium text-slate-300">Fasilitas yang Dikelola</Label>
+                  <select
+                    id="regFacilityId"
+                    value={regFacilityId}
+                    onChange={(e) => setRegFacilityId(e.target.value)}
+                    className="w-full h-9 rounded-md border border-slate-800 bg-slate-950 px-3 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                    required
+                  >
+                    <option value="">Pilih fasilitas terdaftar</option>
+                    {registrationFacilities.map((facility) => <option key={facility.id} value={facility.id}>{facility.name}</option>)}
+                  </select>
+                  <p className="text-xs text-slate-500">Satu fasilitas hanya dapat memiliki satu Admin Utama. Petugas ditambahkan nanti oleh Admin Utama.</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="regName" className="text-xs font-medium text-slate-300">Nama Admin Utama / Penanggung Jawab</Label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
                     <Input
@@ -215,7 +237,7 @@ export default function LoginPage() {
                       type="text"
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
-                      placeholder="Contoh: Puskesmas Mayong / Dr. Siti"
+                      placeholder="Contoh: Dr. Siti Rahma"
                       className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
                       required
                     />

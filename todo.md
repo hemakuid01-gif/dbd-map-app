@@ -5224,3 +5224,30 @@
 - [x] Add a smooth skeleton loading state while priority data refreshes after a period change
 - [x] Add or update tests and verify typecheck, full test suite, production build, and health check
 - [x] Save checkpoint for trend indicators and period transition state
+
+## Phase 675: Facility-Scoped Reporting Access
+- [x] Review existing user roles, facility records, and report authorization rules
+- [ ] Define Dinkes oversight and facility reporting permissions for registered healthcare services
+- [ ] Enforce that facility users report and access only their own facility data
+- [ ] Update the reporting interface and navigation for facility users
+- [ ] Add authorization tests and verify typecheck, full test suite, production build, and health check
+- [ ] Save checkpoint for facility-scoped reporting access
+
+## Phase 676: Facility Admin and Staff Organization
+- [ ] Review current account, puskesmas, and fasyankes structures for organization ownership
+- [ ] Define Admin Utama facility and staff reporter permissions under Dinkes oversight
+- [ ] Add a facility-owner registration path for one main administrator per healthcare service
+- [ ] Add Admin Utama management for staff accounts with approval and deactivation controls
+- [ ] Scope all report access and case actions to the member's facility and permission level
+- [ ] Add role-based tests and verify typecheck, full test suite, production build, and health check
+- [ ] Save checkpoint for organization-based facility access
+
+## Phase 677: Approved Facility Organization Workflow
+- [x] Finalize the approved Dinkes, Admin Utama, and petugas access model
+- [x] Migrate users to include linked facility and organization role fields
+- [x] Let new facility leaders register as Admin Utama and await Dinkes approval
+- [x] Add Admin Utama tools to create, activate, and deactivate facility petugas accounts
+- [x] Restrict patient report creation, listing, updates, and deletion by facility membership
+- [x] Add facility-specific navigation and page access for Admin Utama and petugas
+- [x] Add authorization tests and verify typecheck, full test suite, production build, and health check
+- [x] Save checkpoint for the approved facility organization workflow

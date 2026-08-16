@@ -20,6 +20,12 @@ const accountTypeLabels = {
   dinkes_operator: "Operator Dinkes",
 } as const;
 
+const organizationRoleLabels = {
+  dinkes_admin: "Admin Dinkes",
+  facility_admin: "Admin Utama Fasilitas",
+  facility_staff: "Petugas Fasilitas",
+} as const;
+
 export default function AdminAccountSettingsPage() {
   const { user } = useAuth();
   const utils = trpc.useUtils();
@@ -91,6 +97,7 @@ export default function AdminAccountSettingsPage() {
   };
 
   const accountType = user?.accountType ? accountTypeLabels[user.accountType] : "Akun Dinkes";
+  const organizationRole = user?.role === "admin" ? "Admin Dinkes" : user?.organizationRole ? organizationRoleLabels[user.organizationRole] : "Pengguna";
 
   const handleProfilePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -150,7 +157,7 @@ export default function AdminAccountSettingsPage() {
               <div className="flex items-center gap-4 rounded-xl border bg-muted/30 p-4">
                 <ProfileAvatar name={user?.name} photoUrl={profilePhotoUrl} preset={avatarPreset} className="h-14 w-14" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{user?.name || "Admin Dinkes"}</p>
+                  <p className="truncate font-semibold">{user?.name || "Pengguna"}</p>
                   <p className="truncate text-sm text-muted-foreground">{user?.email || "-"}</p>
                   <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleProfilePhotoChange} />
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -175,7 +182,7 @@ export default function AdminAccountSettingsPage() {
                 {setAvatarPresetMutation.isPending ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memperbarui avatar di seluruh aplikasi...</p> : null}
               </section>
               <dl className="space-y-3 text-sm">
-                <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Peran</dt><dd className="font-medium">{user?.role === "admin" ? "Admin Dinkes" : "Pengguna"}</dd></div>
+                <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Peran</dt><dd className="font-medium">{organizationRole}</dd></div>
                 <div className="flex items-start justify-between gap-4 border-b pb-3"><dt className="text-muted-foreground">Kategori akun</dt><dd className="font-medium text-right">{accountType}</dd></div>
                 <div className="flex items-start justify-between gap-4"><dt className="text-muted-foreground">Status</dt><dd className="inline-flex items-center gap-1 font-medium text-emerald-700"><BadgeCheck className="h-4 w-4" /> Disetujui</dd></div>
               </dl>

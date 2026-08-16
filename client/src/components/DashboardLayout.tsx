@@ -24,7 +24,7 @@ import {
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
 import { trpc } from "@/lib/trpc";
-import { ChevronDown, FilePlus2, History, House, LayoutDashboard, LogOut, PanelLeft, Settings, ShieldCheck, Users } from "lucide-react";
+import { ChevronDown, FilePlus2, History, House, LayoutDashboard, LogOut, PanelLeft, Settings, ShieldCheck, Users, UsersRound } from "lucide-react";
 import NotificationCenter from "./NotificationCenter";
 import AdminBreadcrumb from "./admin/AdminBreadcrumb";
 import { CSSProperties, useEffect, useRef, useState } from "react";
@@ -50,6 +50,9 @@ const menuItems = [
   { icon: ShieldCheck, label: "Account Approvals", path: "/admin/approvals", adminOnly: true },
   { icon: Users, label: "User Management", path: "/admin/users", adminOnly: true },
   { icon: History, label: "Activity History", path: "/admin/activity", adminOnly: true },
+  { icon: LayoutDashboard, label: "Portal Fasilitas", path: "/facility", facilityOnly: true },
+  { icon: FilePlus2, label: "Catat Pasien DBD", path: "/facility/report", facilityOnly: true },
+  { icon: UsersRound, label: "Kelola Petugas", path: "/facility/staff", facilityAdminOnly: true },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -133,7 +136,7 @@ function ProfileMenuContent({ name, email, onOpenSettings, onLogout }: ProfileMe
   return (
     <>
       <DropdownMenuLabel className="px-2 py-2 font-normal">
-        <p className="truncate text-sm font-medium">{name || "Admin Dinkes"}</p>
+        <p className="truncate text-sm font-medium">{name || "Pengguna"}</p>
         <p className="truncate text-xs text-muted-foreground">{email || "-"}</p>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
@@ -188,7 +191,12 @@ function DashboardLayoutContent({
     }
     knownPendingApprovalIds.current = currentIds;
   }, [pendingApprovalsQuery.data]);
-  const visibleMenuItems = menuItems.filter(item => !item.adminOnly || user?.role === "admin");
+  const visibleMenuItems = menuItems.filter((item) => {
+    if (item.adminOnly) return user?.role === "admin";
+    if (item.facilityOnly) return user?.role !== "admin" && (user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff");
+    if (item.facilityAdminOnly) return user?.role !== "admin" && user?.organizationRole === "facility_admin";
+    return true;
+  });
   const activeMenuItem = visibleMenuItems.find(item => item.path === location);
   const isMobile = useIsMobile();
   const openAccountSettings = () => setLocation("/admin/account");
@@ -368,7 +376,7 @@ function DashboardLayoutContent({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Keluar dari akun?</AlertDialogTitle>
-            <AlertDialogDescription>Anda akan keluar dari sesi Admin Dinkes pada perangkat ini. Pastikan pekerjaan penting sudah tersimpan.</AlertDialogDescription>
+          <AlertDialogDescription>Anda akan keluar dari sesi akun ini pada perangkat ini. Pastikan pekerjaan penting sudah tersimpan.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isLoggingOut}>Batal</AlertDialogCancel>

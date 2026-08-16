@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router, adminProcedure } from "./_core/trpc";
+import { publicProcedure, router, adminProcedure, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import {
   getDBDCases,
@@ -15,6 +15,11 @@ import {
   getRegenciesByProvince,
   getPuskesmas,
   getFasyankes,
+  getFacilityDetails,
+  facilityHasAdmin,
+  getFacilityStaffMembers,
+  setFacilityStaffActive,
+  getUserFacilityScope,
   getOrCreateFasyankes,
   getDBDCaseById,
   getUsersForAdmin,
@@ -28,6 +33,23 @@ import {
   updateManagedUser,
   deleteManagedUser,
 } from "./db";
+
+function assertFacilityAccess(user: NonNullable<import("./_core/context").TrpcContext["user"]>) {
+  const scope = getUserFacilityScope(user);
+  if (!scope) throw new Error("Akun Anda belum aktif atau belum terhubung ke fasilitas kesehatan.");
+  return scope;
+}
+
+function canManageFacilityCase(user: NonNullable<import("./_core/context").TrpcContext["user"]>, caseData: { puskesmasId: number | null; fasyankesId: number | null; reportedBy: number }) {
+  if (user.role === "admin") return true;
+  const scope = getUserFacilityScope(user);
+  if (!scope) return false;
+  const belongsToFacility = scope.facilityKind === "puskesmas"
+    ? caseData.puskesmasId === scope.facilityId
+    : caseData.fasyankesId === scope.facilityId;
+  if (!belongsToFacility) return false;
+  return user.organizationRole === "facility_admin" || caseData.reportedBy === user.id;
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -78,6 +100,11 @@ export const appRouter = router({
           throw new Error("Akun Anda sedang menunggu konfirmasi/persetujuan dari Admin Dinkes.");
         }
 
+        if (!user.isActive) {
+          await logAuthAudit(emailLower, "login_failed_inactive_account", ip);
+          throw new Error("Akun petugas ini sedang dinonaktifkan oleh Admin Utama fasilitas.");
+        }
+
         const isValid = await verifyPassword(input.password, user.passwordHash);
         if (!isValid) {
           recordLoginAttempt(emailLower, false);
@@ -102,7 +129,7 @@ export const appRouter = router({
         return user;
       }),
 
-    changePassword: adminProcedure
+    changePassword: protectedProcedure
       .input(
         z.object({
           currentPassword: z.string().min(1),
@@ -133,7 +160,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    updateProfilePhoto: adminProcedure
+    updateProfilePhoto: protectedProcedure
       .input(z.object({ imageData: z.string().min(1, "Foto profil kosong.").max(3_000_000, "Hasil crop terlalu besar. Pilih foto dengan ukuran lebih kecil.") }))
       .mutation(async ({ input, ctx }) => {
         const { parseProfilePhotoDataUrl } = await import("./profile-photo");
@@ -157,7 +184,7 @@ export const appRouter = router({
         return { url };
       }),
 
-    setAvatarPreset: adminProcedure
+    setAvatarPreset: protectedProcedure
       .input(z.object({ preset: z.enum(["teal-shield", "sunset-map", "violet-pulse", "emerald-leaf"]).nullable() }))
       .mutation(async ({ input, ctx }) => {
         const { logAuthAudit } = await import("./auth-security");
@@ -172,7 +199,7 @@ export const appRouter = router({
         return { preset: input.preset };
       }),
 
-    removeProfilePhoto: adminProcedure.mutation(async ({ ctx }) => {
+    removeProfilePhoto: protectedProcedure.mutation(async ({ ctx }) => {
       const { logAuthAudit } = await import("./auth-security");
       const { getDb } = await import("./db");
       const { users } = await import("../drizzle/schema");
@@ -217,7 +244,8 @@ export const appRouter = router({
           name: z.string().min(2),
           email: z.string().email(),
           password: z.string().min(6),
-          accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]),
+          facilityKind: z.enum(["puskesmas", "fasyankes"]),
+          facilityId: z.number().int().positive(),
         })
       )
       .mutation(async ({ input }) => {
@@ -233,23 +261,31 @@ export const appRouter = router({
           throw new Error("Email sudah terdaftar. Silakan masuk.");
         }
 
+        const facility = await getFacilityDetails(input.facilityKind, input.facilityId);
+        if (!facility) throw new Error("Fasilitas kesehatan yang dipilih tidak ditemukan.");
+        if (await facilityHasAdmin(input.facilityKind, input.facilityId)) {
+          throw new Error("Fasilitas ini sudah memiliki Admin Utama. Hubungi Admin Utama untuk membuat akun petugas.");
+        }
+
         const passwordHash = await hashPassword(input.password);
-        const role = "user";
-        const isApproved = false;
 
         await upsertUser({
           openId,
           name: input.name,
           email: emailLower,
           passwordHash,
-          role,
-          accountType: input.accountType,
-          isApproved,
+          role: "user",
+          accountType: input.facilityKind === "puskesmas" ? "puskesmas" : "rs_fasyankes",
+          organizationRole: "facility_admin",
+          facilityKind: input.facilityKind,
+          facilityId: input.facilityId,
+          isActive: true,
+          isApproved: false,
           loginMethod: "local",
         });
 
-        await logAuthAudit(emailLower, "register_account", undefined, `Type: ${input.accountType}`);
-        return { success: true, message: "Pendaftaran berhasil. Akun Anda sedang menunggu konfirmasi dari Admin Dinkes." };
+        await logAuthAudit(emailLower, "register_facility_admin", undefined, `Facility: ${facility.kind}:${facility.id} ${facility.name}`);
+        return { success: true, message: "Pendaftaran Admin Utama berhasil. Akun akan aktif setelah disetujui Admin Dinkes." };
       }),
 
     getPendingUsers: adminProcedure.query(async () => {
@@ -302,6 +338,61 @@ export const appRouter = router({
 
         return { success: true };
       }),
+
+    myFacility: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role === "admin") return null;
+      const scope = assertFacilityAccess(ctx.user);
+      const facility = await getFacilityDetails(scope.facilityKind, scope.facilityId);
+      if (!facility) throw new Error("Fasilitas pada akun ini tidak ditemukan.");
+      return { ...facility, organizationRole: ctx.user.organizationRole };
+    }),
+
+    staffMembers: protectedProcedure.query(async ({ ctx }) => {
+      const scope = assertFacilityAccess(ctx.user);
+      if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat melihat daftar petugas.");
+      return getFacilityStaffMembers(scope.facilityKind, scope.facilityId);
+    }),
+
+    createFacilityStaff: protectedProcedure
+      .input(z.object({ name: z.string().trim().min(2).max(160), email: z.string().email(), password: z.string().min(6).max(128) }))
+      .mutation(async ({ input, ctx }) => {
+        const scope = assertFacilityAccess(ctx.user);
+        if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat menambahkan petugas.");
+        const { getUserByOpenId, upsertUser } = await import("./db");
+        const { hashPassword } = await import("./auth-crypto");
+        const { logAuthAudit } = await import("./auth-security");
+        const email = input.email.toLowerCase().trim();
+        const openId = `local_${email.replace(/[^a-z0-9]/g, "_")}`;
+        if (await getUserByOpenId(openId)) throw new Error("Email petugas sudah terdaftar dalam sistem.");
+        await upsertUser({
+          openId,
+          name: input.name,
+          email,
+          passwordHash: await hashPassword(input.password),
+          loginMethod: "local",
+          role: "user",
+          accountType: scope.facilityKind === "puskesmas" ? "puskesmas" : "rs_fasyankes",
+          organizationRole: "facility_staff",
+          facilityKind: scope.facilityKind,
+          facilityId: scope.facilityId,
+          createdBy: ctx.user.id,
+          isApproved: true,
+          isActive: true,
+        });
+        await logAuthAudit(ctx.user.email || ctx.user.openId, "facility_admin_create_staff", ctx.req.ip, `Staff: ${email}; Facility: ${scope.facilityKind}:${scope.facilityId}`);
+        return { success: true };
+      }),
+
+    setFacilityStaffActive: protectedProcedure
+      .input(z.object({ staffId: z.number().int().positive(), isActive: z.boolean() }))
+      .mutation(async ({ input, ctx }) => {
+        const scope = assertFacilityAccess(ctx.user);
+        if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat mengubah status petugas.");
+        const staff = await setFacilityStaffActive({ ...input, facilityKind: scope.facilityKind, facilityId: scope.facilityId });
+        const { logAuthAudit } = await import("./auth-security");
+        await logAuthAudit(ctx.user.email || ctx.user.openId, input.isActive ? "facility_admin_activate_staff" : "facility_admin_deactivate_staff", ctx.req.ip, `Staff: ${staff.email || staff.id}`);
+        return { success: true };
+      }),
   }),
 
   cases: router({
@@ -320,7 +411,7 @@ export const appRouter = router({
         return cases.map(({ patientName: _patientName, dateOfBirth: _dateOfBirth, age: _age, weight: _weight, gender: _gender, identityNumber: _identityNumber, address: _address, travelHistory: _travelHistory, puskesmasId: _puskesmasId, fasyankesId: _fasyankesId, ...publicCase }) => publicCase);
       }),
 
-    managementList: adminProcedure
+    managementList: protectedProcedure
       .input(
         z.object({
           provinceId: z.number().optional(),
@@ -338,7 +429,15 @@ export const appRouter = router({
           path: ["endDate"],
         })
       )
-      .query(({ input }) => getDBDCasesPaginated(input)),
+      .query(({ input, ctx }) => {
+        if (ctx.user.role === "admin") return getDBDCasesPaginated(input);
+        const scope = assertFacilityAccess(ctx.user);
+        return getDBDCasesPaginated({
+          ...input,
+          ...scope,
+          reportedBy: ctx.user.organizationRole === "facility_staff" ? ctx.user.id : undefined,
+        });
+      }),
 
     stats: publicProcedure.query(() => getDBDStats()),
 
@@ -362,7 +461,7 @@ export const appRouter = router({
 
     monthlyAreaPriorityPeriods: adminProcedure.query(() => getMonthlyAreaPriorityPeriods()),
 
-    create: adminProcedure
+    create: protectedProcedure
       .input(
         z.object({
           provinceId: z.number(),
@@ -399,13 +498,18 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const { createDBDCase } = await import("./db");
         const { logCaseCreated } = await import("./db-audit");
-        
-        const fasyankesId = input.fasyankesName
-          ? await getOrCreateFasyankes(input.fasyankesName, input.regencyId)
-          : input.fasyankesId;
+
+        const scope = ctx.user.role === "admin" ? null : assertFacilityAccess(ctx.user);
+        const fasyankesId = scope?.facilityKind === "fasyankes"
+          ? scope.facilityId
+          : input.fasyankesName
+            ? await getOrCreateFasyankes(input.fasyankesName, input.regencyId)
+            : input.fasyankesId;
+        const puskesmasId = scope?.facilityKind === "puskesmas" ? scope.facilityId : input.puskesmasId;
         const { fasyankesName: _fasyankesName, ...caseInput } = input;
-          const result = await createDBDCase({
+        const result = await createDBDCase({
           ...caseInput,
+          puskesmasId,
           fasyankesId,
           casesCount: 1,
           deathsCount: input.clinicalStatus === "deceased" ? 1 : 0,
@@ -429,7 +533,7 @@ export const appRouter = router({
         return result;
       }),
 
-    update: adminProcedure
+    update: protectedProcedure
       .input(
         z.object({
           id: z.number(),
@@ -444,6 +548,9 @@ export const appRouter = router({
         
         // Get previous data for audit
         const previousData = await getDBDCaseById(id);
+        if (!previousData || !canManageFacilityCase(ctx.user, previousData)) {
+          throw new Error("Anda tidak berhak mengubah laporan dari fasilitas lain.");
+        }
         
         const result = await updateDBDCase(id, updates);
         
@@ -460,7 +567,7 @@ export const appRouter = router({
         return result;
       }),
 
-    delete: adminProcedure
+    delete: protectedProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
         const { deleteDBDCase } = await import("./db");
@@ -468,6 +575,9 @@ export const appRouter = router({
         
         // Get case data before deletion for audit
         const caseData = await getDBDCaseById(input);
+        if (!caseData || !canManageFacilityCase(ctx.user, caseData) || (ctx.user.role !== "admin" && ctx.user.organizationRole !== "facility_admin")) {
+          throw new Error("Hanya Admin Dinkes atau Admin Utama fasilitas yang dapat menghapus laporan ini.");
+        }
         
         const result = await deleteDBDCase(input);
         

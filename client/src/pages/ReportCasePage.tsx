@@ -1,15 +1,18 @@
 import DashboardLayout from "@/components/DashboardLayout";
 import CaseForm from "@/components/admin/CaseForm";
 import { Card } from "@/components/ui/card";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
 
 export default function ReportCasePage() {
+  const { user } = useAuth();
+  const portalPath = user?.role === "admin" ? "/admin" : "/facility";
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-6xl space-y-4">
         <div className="flex items-center gap-3">
-          <Link href="/admin" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent">
+          <Link href={portalPath} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent">
             <ArrowLeft className="h-4 w-4" />
             Kembali ke Dashboard
           </Link>
@@ -19,7 +22,7 @@ export default function ReportCasePage() {
           </div>
         </div>
         <Card className="p-2 md:p-6">
-          <CaseForm onSuccess={() => { window.location.href = "/admin"; }} />
+          <CaseForm onSuccess={() => { window.location.href = portalPath; }} />
         </Card>
       </div>
     </DashboardLayout>

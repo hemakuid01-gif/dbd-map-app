@@ -37,6 +37,11 @@ export default function Home() {
                     <Button variant="default">Admin Dashboard</Button>
                   </Link>
                 )}
+                {user?.role !== "admin" && (user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff") && (
+                  <Link href="/facility">
+                    <Button variant="default">Portal Fasilitas</Button>
+                  </Link>
+                )}
                 <Link href="/map">
                   <Button variant="outline">View Map</Button>
                 </Link>
