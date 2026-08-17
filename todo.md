@@ -5286,3 +5286,10 @@
 - [x] Ensure active status, login access, and approval notifications follow the staff approval decision
 - [x] Add regression tests and verify typecheck, full test suite, production build, and health check
 - [x] Save checkpoint for staff approval routing
+
+## Phase 683: Windows VS Code Handover and Operational Readiness
+- [x] Review project scripts, environment dependencies, and Windows-compatible tooling
+- [x] Write a Windows VS Code setup, local run, database, and verification guide
+- [x] Record production versus local-development limitations and secret handling guidance
+- [x] Prioritize recommended reliability, security, and performance improvements for multi-facility use
+- [x] Verify documented commands against the project and save checkpoint
