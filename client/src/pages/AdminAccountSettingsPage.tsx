@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { assessPasswordStrength } from "@/lib/passwordStrength";
 import { validateProfilePhotoFile } from "@/lib/profilePhotoValidation";
 import { BadgeCheck, Camera, KeyRound, Loader2, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
@@ -156,6 +157,7 @@ export default function AdminAccountSettingsPage() {
   const isPhotoBusy = uploadStage !== "idle" || updateProfilePhoto.isPending || removeProfilePhoto.isPending || setAvatarPresetMutation.isPending;
   const progressValue = uploadStage === "preparing" ? 35 : uploadStage === "uploading" ? 72 : 0;
   const progressLabel = uploadStage === "preparing" ? "Menyiapkan editor foto..." : "Mengunggah foto profil dengan aman...";
+  const passwordStrength = assessPasswordStrength(newPassword);
 
   return (
     <DashboardLayout>
@@ -223,7 +225,7 @@ export default function AdminAccountSettingsPage() {
                 <div className="space-y-2">
                   <Label htmlFor="new-password">Kata sandi baru</Label>
                   <Input id="new-password" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" minLength={6} required />
-                  <p className="text-xs text-muted-foreground">Minimal 6 karakter.</p>
+                  <div className="rounded-lg border bg-muted/30 p-3" aria-live="polite"><div className="flex items-center justify-between gap-3 text-xs"><span className="text-muted-foreground">Kekuatan kata sandi</span><span className="font-semibold">{passwordStrength.label}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full transition-[width] duration-200 ${passwordStrength.colorClass}`} style={{ width: `${passwordStrength.percent}%` }} /></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{passwordStrength.guidance}</p></div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="confirm-password">Konfirmasi kata sandi baru</Label>

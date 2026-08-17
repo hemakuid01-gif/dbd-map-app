@@ -5265,3 +5265,11 @@
 - [x] Make profile and account settings obvious and consistently reachable for all dashboard roles
 - [x] Add or update unit tests and verify typecheck, full test suite, production build, and health check
 - [x] Save checkpoint for account experience improvements
+
+## Phase 680: Scalable Staff Management and Password Guidance
+- [x] Document the confirmed approval flow: Dinkes approves Admin Utama; Admin Utama creates facility staff internally
+- [x] Add staff search and active-status filter for Admin Utama
+- [x] Add staff sorting and pagination with stable results across filter changes
+- [x] Add a visual password-strength indicator and guidance to account settings
+- [x] Add or update unit tests and verify typecheck, full test suite, production build, and health check
+- [x] Save checkpoint for scalable staff management and password guidance
