@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getStaffDirectoryPage, type StaffDirectoryMember, type StaffSortOrder, type StaffStatusFilter } from "@/lib/staffDirectory";
 import { trpc } from "@/lib/trpc";
-import { ArrowDownAZ, Building2, ChevronLeft, ChevronRight, CircleCheck, KeyRound, ListFilter, Search, UserPlus, UsersRound } from "lucide-react";
+import { ArrowDownAZ, Building2, CheckCircle2, ChevronLeft, ChevronRight, CircleCheck, Clock3, KeyRound, ListFilter, Search, UserPlus, UsersRound, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +28,7 @@ export default function FacilityStaffPage() {
   const [page, setPage] = useState(1);
   const facilityQuery = trpc.auth.myFacility.useQuery(undefined, { enabled: user?.organizationRole === "facility_admin" });
   const staffQuery = trpc.auth.staffMembers.useQuery(undefined, { enabled: user?.organizationRole === "facility_admin" });
+  const pendingStaffQuery = trpc.auth.pendingFacilityStaff.useQuery(undefined, { enabled: user?.organizationRole === "facility_admin", refetchInterval: 30000, refetchIntervalInBackground: false });
   const createStaff = trpc.auth.createFacilityStaff.useMutation({
     onSuccess: async () => {
       setName("");
@@ -47,8 +48,16 @@ export default function FacilityStaffPage() {
     },
     onError: (error) => toast.error(error.message),
   });
+  const setPendingApproval = trpc.auth.setFacilityStaffApproval.useMutation({
+    onSuccess: async (_, variables) => {
+      toast.success(variables.approve ? "Pendaftaran petugas disetujui. Akun kini dapat masuk." : "Pendaftaran petugas ditolak.");
+      await Promise.all([utils.auth.pendingFacilityStaff.invalidate(), utils.auth.staffMembers.invalidate()]);
+    },
+    onError: (error) => toast.error(error.message),
+  });
 
   const staff = staffQuery.data ?? [];
+  const pendingStaff = pendingStaffQuery.data ?? [];
   const activeCount = useMemo(() => staff.filter((member) => member.isActive).length, [staff]);
   const inactiveCount = staff.length - activeCount;
   const directory = useMemo(() => getStaffDirectoryPage(staff, { query: searchText, status: statusFilter, sort: sortOrder, page, pageSize: STAFF_PAGE_SIZE }), [page, searchText, sortOrder, staff, statusFilter]);
@@ -81,6 +90,11 @@ export default function FacilityStaffPage() {
           <Card><CardHeader className="pb-2"><CardDescription>Akun aktif</CardDescription><CardTitle className="text-3xl text-emerald-700">{staffQuery.isLoading ? "—" : activeCount}</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">Dapat masuk dan melaporkan pasien.</CardContent></Card>
           <Card><CardHeader className="pb-2"><CardDescription>Akun nonaktif</CardDescription><CardTitle className="text-3xl text-slate-600">{staffQuery.isLoading ? "—" : inactiveCount}</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">Riwayat laporan tetap tersimpan.</CardContent></Card>
         </div>
+
+        <Card className="overflow-hidden border-amber-200/80">
+          <CardHeader className="border-b bg-amber-50/70"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="flex items-center gap-2 text-lg"><Clock3 className="h-5 w-5 text-amber-700" /> Persetujuan Pendaftaran Petugas</CardTitle><CardDescription className="mt-1">Permintaan dari halaman pendaftaran publik untuk fasilitas ini. Data diperbarui setiap 30 detik.</CardDescription></div><Badge className="w-fit bg-amber-500 text-white hover:bg-amber-500">{pendingStaffQuery.isLoading ? "Memuat…" : `${pendingStaff.length} menunggu`}</Badge></div></CardHeader>
+          <CardContent className="p-0">{pendingStaffQuery.isLoading ? <div className="space-y-3 p-4">{[1, 2].map((item) => <Skeleton key={item} className="h-20 w-full" />)}</div> : pendingStaff.length === 0 ? <div className="px-5 py-7 text-sm text-muted-foreground">Tidak ada pendaftaran petugas yang menunggu keputusan Anda.</div> : <div className="divide-y">{pendingStaff.map((member) => <div key={member.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="font-medium">{member.name || "Tanpa nama"}</p><p className="mt-0.5 truncate text-sm text-muted-foreground">{member.email || "—"}</p><p className="mt-1 text-xs text-muted-foreground">Mendaftar {formatDate(member.createdAt)}</p></div><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" disabled={setPendingApproval.isPending} onClick={() => setPendingApproval.mutate({ staffId: member.id, approve: false })}><XCircle className="mr-1 h-4 w-4" /> Tolak</Button><Button type="button" size="sm" className="bg-emerald-600 text-white hover:bg-emerald-500" disabled={setPendingApproval.isPending} onClick={() => setPendingApproval.mutate({ staffId: member.id, approve: true })}><CheckCircle2 className="mr-1 h-4 w-4" /> Setujui</Button></div></div>)}</div>}</CardContent>
+        </Card>
 
         <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
           <Card className="h-fit"><CardHeader><CardTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5 text-teal-700" /> Tambah Petugas</CardTitle><CardDescription>Petugas langsung diikat ke fasilitas ini dan tidak perlu melakukan pendaftaran publik.</CardDescription></CardHeader><CardContent><form onSubmit={submit} className="space-y-4"><div className="space-y-2"><Label htmlFor="staff-name">Nama petugas</Label><Input id="staff-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Budi Santoso" autoComplete="name" required /></div><div className="space-y-2"><Label htmlFor="staff-email">Email petugas</Label><Input id="staff-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="petugas@fasilitas.id" autoComplete="email" required /></div><div className="space-y-2"><Label htmlFor="staff-password">Kata sandi awal</Label><Input id="staff-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} autoComplete="new-password" required /><p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground"><KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Sampaikan kata sandi ini secara aman. Petugas dapat menggantinya melalui menu profil setelah masuk.</p></div><Button type="submit" className="w-full gap-2" disabled={createStaff.isPending}>{createStaff.isPending ? "Membuat akun..." : <><UserPlus className="h-4 w-4" /> Buat Akun Petugas</>}</Button></form></CardContent></Card>

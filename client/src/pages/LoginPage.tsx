@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [regOrganizationRole, setRegOrganizationRole] = useState<"facility_admin" | "facility_staff">("facility_admin");
   const [regFacilityKind, setRegFacilityKind] = useState<FacilityKind>("puskesmas");
   const [regFacilityId, setRegFacilityId] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
@@ -107,6 +108,7 @@ export default function LoginPage() {
         password: regPassword.trim(),
         facilityKind: regFacilityKind,
         facilityId: Number(regFacilityId),
+        organizationRole: regOrganizationRole,
       });
     } catch {
       // The mutation onError callback already presents the user-facing message.
@@ -152,7 +154,7 @@ export default function LoginPage() {
             <CardDescription className="text-slate-400">
               {tab === "login"
                 ? "Masukkan kredensial resmi akun yang telah disetujui oleh Admin Dinkes."
-                : "Daftarkan Admin Utama fasilitas. Setelah disetujui Dinkes, Admin Utama dapat membuat akun petugas."}
+                : regOrganizationRole === "facility_admin" ? "Daftarkan Admin Utama fasilitas. Setelah disetujui Dinkes, Admin Utama dapat membuat akun petugas." : "Daftarkan diri sebagai petugas. Permintaan akan masuk ke daftar persetujuan Admin Utama fasilitas."}
             </CardDescription>
           </CardHeader>
 
@@ -206,6 +208,11 @@ export default function LoginPage() {
             ) : (
               <form onSubmit={handleRegister} className="space-y-3">
                 <div className="space-y-1.5">
+                  <Label htmlFor="regOrganizationRole" className="text-xs font-medium text-slate-300">Jenis Pendaftaran</Label>
+                  <select id="regOrganizationRole" value={regOrganizationRole} onChange={(e) => setRegOrganizationRole(e.target.value as "facility_admin" | "facility_staff")} className="w-full h-9 rounded-md border border-slate-800 bg-slate-950 px-3 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"><option value="facility_admin">Admin Utama / Penanggung Jawab Fasilitas</option><option value="facility_staff">Petugas Layanan Kesehatan</option></select>
+                  <p className="text-xs text-slate-500">{regOrganizationRole === "facility_admin" ? "Memerlukan persetujuan Admin Dinkes." : "Memerlukan persetujuan Admin Utama dari fasilitas yang dipilih."}</p>
+                </div>
+                <div className="space-y-1.5">
                   <Label htmlFor="regFacilityKind" className="text-xs font-medium text-slate-300">Jenis Fasilitas</Label>
                   <select
                     id="regFacilityKind"
@@ -219,7 +226,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="regFacilityId" className="text-xs font-medium text-slate-300">Fasilitas yang Dikelola</Label>
+                  <Label htmlFor="regFacilityId" className="text-xs font-medium text-slate-300">{regOrganizationRole === "facility_admin" ? "Fasilitas yang Dikelola" : "Fasilitas Tempat Bertugas"}</Label>
                   <select
                     id="regFacilityId"
                     value={regFacilityId}
@@ -230,11 +237,11 @@ export default function LoginPage() {
                     <option value="">Pilih fasilitas terdaftar</option>
                     {registrationFacilities.map((facility) => <option key={facility.id} value={facility.id}>{facility.name}</option>)}
                   </select>
-                  <p className="text-xs text-slate-500">Satu fasilitas hanya dapat memiliki satu Admin Utama. Petugas ditambahkan nanti oleh Admin Utama.</p>
+                  <p className="text-xs text-slate-500">{regOrganizationRole === "facility_admin" ? "Satu fasilitas hanya dapat memiliki satu Admin Utama." : "Pendaftaran akan dikirim ke daftar persetujuan Admin Utama fasilitas ini."}</p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="regName" className="text-xs font-medium text-slate-300">Nama Admin Utama / Penanggung Jawab</Label>
+                  <Label htmlFor="regName" className="text-xs font-medium text-slate-300">{regOrganizationRole === "facility_admin" ? "Nama Admin Utama / Penanggung Jawab" : "Nama Petugas"}</Label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
                     <Input
@@ -242,7 +249,7 @@ export default function LoginPage() {
                       type="text"
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
-                      placeholder="Contoh: Dr. Siti Rahma"
+                      placeholder={regOrganizationRole === "facility_admin" ? "Contoh: Dr. Siti Rahma" : "Contoh: Budi Santoso"}
                       className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
                       required
                     />
@@ -250,7 +257,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="regEmail" className="text-xs font-medium text-slate-300">Email Resmi Instansi</Label>
+                  <Label htmlFor="regEmail" className="text-xs font-medium text-slate-300">{regOrganizationRole === "facility_admin" ? "Email Resmi Instansi" : "Email Petugas"}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
                     <Input
@@ -258,7 +265,7 @@ export default function LoginPage() {
                       type="email"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="puskesmas@jeparakab.go.id"
+                      placeholder={regOrganizationRole === "facility_admin" ? "puskesmas@jeparakab.go.id" : "petugas@fasilitas.id"}
                       className="pl-9 bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 focus-visible:ring-teal-500"
                       required
                     />

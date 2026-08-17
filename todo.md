@@ -5279,3 +5279,10 @@
 - [x] Add show or hide password controls for current, new, and confirmation fields
 - [x] Verify typecheck, full test suite, production build, and health check
 - [x] Save checkpoint for password visibility controls
+
+## Phase 682: Facility Staff Approval Routing
+- [x] Trace Puskesmas staff registration, pending status, and approval list ownership
+- [x] Add the correct Admin Utama approval queue and actions for pending facility staff
+- [x] Ensure active status, login access, and approval notifications follow the staff approval decision
+- [x] Add regression tests and verify typecheck, full test suite, production build, and health check
+- [x] Save checkpoint for staff approval routing

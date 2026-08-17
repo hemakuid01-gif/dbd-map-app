@@ -179,11 +179,13 @@ type AccountListInput = {
   offset: number;
   search?: string;
   accountType?: AccountType;
+  organizationRoles?: Array<"dinkes_admin" | "facility_admin" | "facility_staff">;
 };
 
-function buildAccountListWhere(input: Pick<AccountListInput, "isApproved" | "search" | "accountType">) {
+function buildAccountListWhere(input: Pick<AccountListInput, "isApproved" | "search" | "accountType" | "organizationRoles">) {
   const conditions = [eq(users.isApproved, input.isApproved)];
   if (input.accountType) conditions.push(eq(users.accountType, input.accountType));
+  if (input.organizationRoles?.length) conditions.push(inArray(users.organizationRole, input.organizationRoles));
   const search = input.search?.trim();
   if (search) {
     const pattern = `%${search}%`;
@@ -222,7 +224,7 @@ export async function getUsersForAdminPaginated(input: AccountListInput) {
   return { items, total: Number(countRows[0]?.total ?? 0) };
 }
 
-export async function getUsersForAdminExport(input: Pick<AccountListInput, "isApproved" | "search" | "accountType">) {
+export async function getUsersForAdminExport(input: Pick<AccountListInput, "isApproved" | "search" | "accountType" | "organizationRoles">) {
   const db = await getDb();
   if (!db) return [];
   return db.select(accountSelect).from(users).where(buildAccountListWhere(input)).orderBy(desc(users.createdAt));
@@ -522,6 +524,55 @@ export async function facilityHasAdmin(kind: FacilityKind, facilityId: number) {
     eq(users.organizationRole, "facility_admin"),
   )).limit(1))[0];
   return Boolean(row);
+}
+
+export async function getApprovedFacilityAdmin(kind: FacilityKind, facilityId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  return (await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(and(
+    eq(users.facilityKind, kind),
+    eq(users.facilityId, facilityId),
+    eq(users.organizationRole, "facility_admin"),
+    eq(users.isApproved, true),
+    eq(users.isActive, true),
+  )).limit(1))[0] ?? null;
+}
+
+export async function getFacilityPendingStaff(kind: FacilityKind, facilityId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    createdAt: users.createdAt,
+    isApproved: users.isApproved,
+    isActive: users.isActive,
+  }).from(users).where(and(
+    eq(users.facilityKind, kind),
+    eq(users.facilityId, facilityId),
+    eq(users.organizationRole, "facility_staff"),
+    eq(users.isApproved, false),
+  )).orderBy(desc(users.createdAt));
+}
+
+export async function setFacilityStaffApproval(input: { staffId: number; facilityKind: FacilityKind; facilityId: number; approve: boolean }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database tidak tersedia");
+  const staff = (await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(and(
+    eq(users.id, input.staffId),
+    eq(users.facilityKind, input.facilityKind),
+    eq(users.facilityId, input.facilityId),
+    eq(users.organizationRole, "facility_staff"),
+    eq(users.isApproved, false),
+  )).limit(1))[0];
+  if (!staff) throw new Error("Permintaan petugas tidak ditemukan pada fasilitas Anda");
+  if (input.approve) {
+    await db.update(users).set({ isApproved: true, isActive: true }).where(eq(users.id, input.staffId));
+  } else {
+    await db.delete(users).where(eq(users.id, input.staffId));
+  }
+  return staff;
 }
 
 export async function getFacilityStaffMembers(kind: FacilityKind, facilityId: number) {

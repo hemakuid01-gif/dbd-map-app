@@ -17,7 +17,10 @@ import {
   getFasyankes,
   getFacilityDetails,
   facilityHasAdmin,
+  getApprovedFacilityAdmin,
+  getFacilityPendingStaff,
   getFacilityStaffMembers,
+  setFacilityStaffApproval,
   setFacilityStaffActive,
   getUserFacilityScope,
   getOrCreateFasyankes,
@@ -33,6 +36,7 @@ import {
   updateManagedUser,
   deleteManagedUser,
 } from "./db";
+import { getFacilityRegistrationPolicy } from "./facility-registration-policy";
 
 function assertFacilityAccess(user: NonNullable<import("./_core/context").TrpcContext["user"]>) {
   const scope = getUserFacilityScope(user);
@@ -97,7 +101,8 @@ export const appRouter = router({
 
         if (!user.isApproved) {
           await logAuthAudit(emailLower, "login_failed_pending_approval", ip);
-          throw new Error("Akun Anda sedang menunggu konfirmasi/persetujuan dari Admin Dinkes.");
+          const approver = user.organizationRole === "facility_staff" ? "Admin Utama fasilitas" : "Admin Dinkes";
+          throw new Error(`Akun Anda sedang menunggu konfirmasi/persetujuan dari ${approver}.`);
         }
 
         if (!user.isActive) {
@@ -260,6 +265,7 @@ export const appRouter = router({
           password: z.string().min(6),
           facilityKind: z.enum(["puskesmas", "fasyankes"]),
           facilityId: z.number().int().positive(),
+          organizationRole: z.enum(["facility_admin", "facility_staff"]).default("facility_admin"),
         })
       )
       .mutation(async ({ input }) => {
@@ -277,9 +283,10 @@ export const appRouter = router({
 
         const facility = await getFacilityDetails(input.facilityKind, input.facilityId);
         if (!facility) throw new Error("Fasilitas kesehatan yang dipilih tidak ditemukan.");
-        if (await facilityHasAdmin(input.facilityKind, input.facilityId)) {
-          throw new Error("Fasilitas ini sudah memiliki Admin Utama. Hubungi Admin Utama untuk membuat akun petugas.");
-        }
+        const hasAnyFacilityAdmin = await facilityHasAdmin(input.facilityKind, input.facilityId);
+        const approvedFacilityAdmin = await getApprovedFacilityAdmin(input.facilityKind, input.facilityId);
+        const policy = getFacilityRegistrationPolicy(input.organizationRole, input.organizationRole === "facility_admin" ? hasAnyFacilityAdmin : Boolean(approvedFacilityAdmin));
+        if (!policy.allowed) throw new Error(policy.message);
 
         const passwordHash = await hashPassword(input.password);
 
@@ -290,26 +297,27 @@ export const appRouter = router({
           passwordHash,
           role: "user",
           accountType: input.facilityKind === "puskesmas" ? "puskesmas" : "rs_fasyankes",
-          organizationRole: "facility_admin",
+          organizationRole: input.organizationRole,
           facilityKind: input.facilityKind,
           facilityId: input.facilityId,
-          isActive: true,
-          isApproved: false,
+          createdBy: input.organizationRole === "facility_staff" ? approvedFacilityAdmin?.id ?? null : null,
+          isActive: policy.isActive,
+          isApproved: policy.isApproved,
           loginMethod: "local",
         });
 
-        await logAuthAudit(emailLower, "register_facility_admin", undefined, `Facility: ${facility.kind}:${facility.id} ${facility.name}`);
-        return { success: true, message: "Pendaftaran Admin Utama berhasil. Akun akan aktif setelah disetujui Admin Dinkes." };
+        await logAuthAudit(emailLower, input.organizationRole === "facility_staff" ? "register_facility_staff" : "register_facility_admin", undefined, `Facility: ${facility.kind}:${facility.id} ${facility.name}`);
+        return { success: true, message: policy.message };
       }),
 
     getPendingUsers: adminProcedure.query(async () => {
       const { getDb } = await import("./db");
       const { users } = await import("../drizzle/schema");
-      const { eq } = await import("drizzle-orm");
+      const { and, eq, inArray } = await import("drizzle-orm");
 
       const db = await getDb();
       if (!db) return [];
-      const pending = await db.select().from(users).where(eq(users.isApproved, false));
+      const pending = await db.select().from(users).where(and(eq(users.isApproved, false), inArray(users.organizationRole, ["facility_admin", "dinkes_admin"])));
       return pending;
     }),
 
@@ -320,7 +328,7 @@ export const appRouter = router({
         search: z.string().trim().max(100).optional(),
         accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]).optional(),
       }))
-      .query(({ input }) => getUsersForAdminPaginated({ ...input, isApproved: false })),
+      .query(({ input }) => getUsersForAdminPaginated({ ...input, isApproved: false, organizationRoles: ["facility_admin", "dinkes_admin"] })),
 
     setApproval: adminProcedure
       .input(
@@ -366,6 +374,23 @@ export const appRouter = router({
       if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat melihat daftar petugas.");
       return getFacilityStaffMembers(scope.facilityKind, scope.facilityId);
     }),
+
+    pendingFacilityStaff: protectedProcedure.query(async ({ ctx }) => {
+      const scope = assertFacilityAccess(ctx.user);
+      if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat melihat pendaftaran petugas.");
+      return getFacilityPendingStaff(scope.facilityKind, scope.facilityId);
+    }),
+
+    setFacilityStaffApproval: protectedProcedure
+      .input(z.object({ staffId: z.number().int().positive(), approve: z.boolean() }))
+      .mutation(async ({ input, ctx }) => {
+        const scope = assertFacilityAccess(ctx.user);
+        if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat memproses pendaftaran petugas.");
+        const staff = await setFacilityStaffApproval({ ...input, facilityKind: scope.facilityKind, facilityId: scope.facilityId });
+        const { logAuthAudit } = await import("./auth-security");
+        await logAuthAudit(ctx.user.email || ctx.user.openId, input.approve ? "facility_admin_approve_staff" : "facility_admin_reject_staff", ctx.req.ip, `Staff: ${staff.email || staff.id}`);
+        return { success: true };
+      }),
 
     createFacilityStaff: protectedProcedure
       .input(z.object({ name: z.string().trim().min(2).max(160), email: z.string().email(), password: z.string().min(6).max(128) }))
@@ -818,7 +843,7 @@ export const appRouter = router({
         }))
         .query(async ({ input }) => {
           const isApproved = input.status === "approved";
-          const rows = await getUsersForAdminExport({ isApproved, search: input.search, accountType: input.accountType });
+          const rows = await getUsersForAdminExport({ isApproved, search: input.search, accountType: input.accountType, organizationRoles: isApproved ? undefined : ["facility_admin", "dinkes_admin"] });
           return {
             filename: `akun-${input.status}-${new Date().toISOString().slice(0, 10)}.csv`,
             csv: createAccountCsv(rows),

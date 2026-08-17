@@ -166,12 +166,19 @@ function DashboardLayoutContent({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const knownPendingApprovalIds = useRef<Set<number> | null>(null);
+  const knownPendingStaffIds = useRef<Set<number> | null>(null);
   const pendingApprovalsQuery = trpc.auth.getPendingUsers.useQuery(undefined, {
     enabled: user?.role === "admin",
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
   const pendingApprovals = pendingApprovalsQuery.data?.length ?? 0;
+  const pendingStaffQuery = trpc.auth.pendingFacilityStaff.useQuery(undefined, {
+    enabled: user?.role !== "admin" && user?.organizationRole === "facility_admin",
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+  });
+  const pendingStaff = pendingStaffQuery.data?.length ?? 0;
 
   useEffect(() => {
     const currentPending = pendingApprovalsQuery.data;
@@ -191,6 +198,18 @@ function DashboardLayoutContent({
     }
     knownPendingApprovalIds.current = currentIds;
   }, [pendingApprovalsQuery.data]);
+  useEffect(() => {
+    const currentPending = pendingStaffQuery.data;
+    if (!currentPending) return;
+    const currentIds = new Set(currentPending.map((account) => account.id));
+    if (knownPendingStaffIds.current) {
+      const newAccounts = currentPending.filter((account) => !knownPendingStaffIds.current?.has(account.id));
+      if (newAccounts.length > 0) {
+        toast.info(newAccounts.length === 1 ? `Pendaftaran petugas baru dari ${newAccounts[0]?.name || "fasilitas Anda"}` : `${newAccounts.length} pendaftaran petugas memerlukan persetujuan`, { description: "Tinjau melalui Kelola Petugas." });
+      }
+    }
+    knownPendingStaffIds.current = currentIds;
+  }, [pendingStaffQuery.data]);
   const visibleMenuItems = menuItems.filter((item) => {
     if (item.adminOnly) return user?.role === "admin";
     if (item.facilityOnly) return user?.role !== "admin" && (user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff");
@@ -296,6 +315,14 @@ function DashboardLayoutContent({
                           className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold leading-none text-white shadow-sm group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-1 group-data-[collapsible=icon]:top-1"
                         >
                           {pendingApprovals > 99 ? "99+" : pendingApprovals}
+                        </span>
+                      ) : null}
+                      {item.path === "/facility/staff" && pendingStaff > 0 ? (
+                        <span
+                          aria-label={`${pendingStaff} petugas menunggu persetujuan`}
+                          className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold leading-none text-white shadow-sm group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-1 group-data-[collapsible=icon]:top-1"
+                        >
+                          {pendingStaff > 99 ? "99+" : pendingStaff}
                         </span>
                       ) : null}
                     </SidebarMenuButton>
