@@ -11,7 +11,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { assessPasswordStrength } from "@/lib/passwordStrength";
 import { validateProfilePhotoFile } from "@/lib/profilePhotoValidation";
-import { BadgeCheck, Camera, KeyRound, Loader2, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
+import { BadgeCheck, Camera, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -40,6 +40,9 @@ export default function AdminAccountSettingsPage() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const changePassword = trpc.auth.changePassword.useMutation({
     onSuccess: () => {
       setCurrentPassword("");
@@ -220,16 +223,16 @@ export default function AdminAccountSettingsPage() {
               <form onSubmit={submitPasswordChange} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="current-password">Kata sandi saat ini</Label>
-                  <Input id="current-password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" required />
+                  <div className="relative"><Input id="current-password" className="pr-10" type={showCurrentPassword ? "text" : "password"} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowCurrentPassword((visible) => !visible)} aria-label={showCurrentPassword ? "Sembunyikan kata sandi saat ini" : "Tampilkan kata sandi saat ini"} title={showCurrentPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="new-password">Kata sandi baru</Label>
-                  <Input id="new-password" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" minLength={6} required />
+                  <div className="relative"><Input id="new-password" className="pr-10" type={showNewPassword ? "text" : "password"} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" minLength={6} required /><button type="button" onClick={() => setShowNewPassword((visible) => !visible)} aria-label={showNewPassword ? "Sembunyikan kata sandi baru" : "Tampilkan kata sandi baru"} title={showNewPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
                   <div className="rounded-lg border bg-muted/30 p-3" aria-live="polite"><div className="flex items-center justify-between gap-3 text-xs"><span className="text-muted-foreground">Kekuatan kata sandi</span><span className="font-semibold">{passwordStrength.label}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full transition-[width] duration-200 ${passwordStrength.colorClass}`} style={{ width: `${passwordStrength.percent}%` }} /></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{passwordStrength.guidance}</p></div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="confirm-password">Konfirmasi kata sandi baru</Label>
-                  <Input id="confirm-password" type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" minLength={6} required />
+                  <div className="relative"><Input id="confirm-password" className="pr-10" type={showConfirmation ? "text" : "password"} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" minLength={6} required /><button type="button" onClick={() => setShowConfirmation((visible) => !visible)} aria-label={showConfirmation ? "Sembunyikan konfirmasi kata sandi" : "Tampilkan konfirmasi kata sandi"} title={showConfirmation ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">{showConfirmation ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
                 </div>
                 <div className="flex items-start gap-2 rounded-lg border border-teal-100 bg-teal-50 p-3 text-xs leading-5 text-teal-900"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> Perubahan kata sandi akan tercatat pada riwayat aktivitas autentikasi.</div>
                 <Button type="submit" className="w-full gap-2" disabled={changePassword.isPending}>

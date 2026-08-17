@@ -5273,3 +5273,9 @@
 - [x] Add a visual password-strength indicator and guidance to account settings
 - [x] Add or update unit tests and verify typecheck, full test suite, production build, and health check
 - [x] Save checkpoint for scalable staff management and password guidance
+
+## Phase 681: Password Visibility Controls
+- [x] Review the account settings password fields and related accessibility labels
+- [x] Add show or hide password controls for current, new, and confirmation fields
+- [x] Verify typecheck, full test suite, production build, and health check
+- [x] Save checkpoint for password visibility controls
