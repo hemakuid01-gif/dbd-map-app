@@ -5346,3 +5346,11 @@
 - [x] Document login, registration, approval, password, profile, and security flows for each role
 - [x] Document dashboard, patient reporting, patient data, facility management, map, and issue-reporting capabilities
 - [x] Verify the guide against the running implementation and save a checkpoint
+
+## Phase 691: Admin Export, Issue Screenshots, and Staff Approval Badge
+- [x] Review existing case export, dashboard, issue-report, notification, and storage capabilities
+- [x] Add a permission-scoped CSV export of patient reports from the Admin Dinkes dashboard
+- [x] Add optional screenshot validation, upload, and owner notification context to issue reporting
+- [x] Add an Admin Dinkes dashboard badge that counts pending facility staff registrations
+- [x] Add unit tests and verify the UI, full test suite, typecheck, build, and health check
+- [x] Save checkpoint for export, screenshot issue reports, and approval badge improvements

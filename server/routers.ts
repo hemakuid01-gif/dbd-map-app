@@ -19,6 +19,7 @@ import {
   facilityHasAdmin,
   getApprovedFacilityAdmin,
   getFacilityPendingStaff,
+  getPendingFacilityStaffCount,
   getFacilityStaffMembers,
   setFacilityStaffApproval,
   setFacilityStaffActive,
@@ -37,6 +38,7 @@ import {
   deleteManagedUser,
 } from "./db";
 import { getFacilityRegistrationPolicy } from "./facility-registration-policy";
+import { CASE_EXPORT_MAX_ROWS, createPatientReportCsv } from "./case-export";
 
 function assertFacilityAccess(user: NonNullable<import("./_core/context").TrpcContext["user"]>) {
   const scope = getUserFacilityScope(user);
@@ -381,6 +383,8 @@ export const appRouter = router({
       return getFacilityPendingStaff(scope.facilityKind, scope.facilityId);
     }),
 
+    pendingFacilityStaffCount: adminProcedure.query(() => getPendingFacilityStaffCount()),
+
     setFacilityStaffApproval: protectedProcedure
       .input(z.object({ staffId: z.number().int().positive(), approve: z.boolean() }))
       .mutation(async ({ input, ctx }) => {
@@ -493,6 +497,36 @@ export const appRouter = router({
     patientRecap: publicProcedure
       .input(z.object({ year: z.number().int().min(2000).max(2100).optional() }).optional())
       .query(({ input }) => getPatientRecap(input?.year)),
+
+    exportCsv: adminProcedure
+      .input(z.object({
+        clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]).optional(),
+        startDate: z.date().optional(),
+        endDate: z.date().optional(),
+        search: z.string().trim().max(100).optional(),
+        sortField: z.enum(["reportDate", "clinicalStatus"]).default("reportDate"),
+        sortOrder: z.enum(["asc", "desc"]).default("desc"),
+      }).refine((input) => !input.startDate || !input.endDate || input.startDate <= input.endDate, {
+        message: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.",
+        path: ["endDate"],
+      }))
+      .mutation(async ({ input }) => {
+        const firstPage = await getDBDCasesPaginated({ ...input, limit: 100, offset: 0 });
+        const rows = [...firstPage.items];
+        const exportTotal = Math.min(firstPage.total, CASE_EXPORT_MAX_ROWS);
+
+        for (let offset = rows.length; offset < exportTotal; offset += 100) {
+          const page = await getDBDCasesPaginated({ ...input, limit: 100, offset });
+          rows.push(...page.items);
+        }
+
+        return {
+          csv: createPatientReportCsv(rows),
+          total: rows.length,
+          truncated: firstPage.total > CASE_EXPORT_MAX_ROWS,
+          filename: `laporan-pasien-dbd-${new Date().toISOString().slice(0, 10)}.csv`,
+        };
+      }),
 
     monthlyAreaPriorities: adminProcedure
       .input(z.object({ period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).optional())

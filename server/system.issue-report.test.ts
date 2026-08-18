@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeIssueDescription } from "./_core/systemRouter";
+import { buildIssueReportContent, sanitizeIssueDescription } from "./_core/systemRouter";
 
 describe("sanitizeIssueDescription", () => {
   it("memadatkan teks dan menyamarkan email serta nomor panjang", () => {
@@ -10,5 +10,16 @@ describe("sanitizeIssueDescription", () => {
 
   it("tidak mengirim keterangan kosong", () => {
     expect(sanitizeIssueDescription("   ")).toBeUndefined();
+  });
+
+  it("menyertakan tautan lampiran tanpa memasukkan data berkas ke notifikasi", () => {
+    const content = buildIssueReportContent({
+      page: "/map",
+      category: "UI Error",
+      description: "Tampilan peta kosong",
+      screenshotUrl: "/manus-storage/issue-reports/example.png",
+    }, new Date("2026-08-18T00:00:00.000Z"));
+    expect(content).toContain("Lampiran tangkapan layar: /manus-storage/issue-reports/example.png");
+    expect(content).not.toContain("data:image");
   });
 });

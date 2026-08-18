@@ -23,8 +23,10 @@ export default function AdminDashboard() {
   const { user } = useAuth();
   const statsQuery = trpc.cases.stats.useQuery(undefined, { refetchInterval: 30000, refetchIntervalInBackground: false });
   const pendingQuery = trpc.auth.getPendingUsers.useQuery(undefined, { enabled: user?.role === "admin", refetchInterval: 30000, refetchIntervalInBackground: false });
+  const pendingStaffQuery = trpc.auth.pendingFacilityStaffCount.useQuery(undefined, { enabled: user?.role === "admin", refetchInterval: 30000, refetchIntervalInBackground: false });
   const stats = statsQuery.data;
   const pendingCount = pendingQuery.data?.length ?? 0;
+  const pendingStaffCount = pendingStaffQuery.data ?? 0;
 
   return (
     <DashboardLayout>
@@ -37,10 +39,11 @@ export default function AdminDashboard() {
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Selamat datang, {user?.name || "Admin Dinkes"}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Pantau situasi DBD Jepara, lakukan pelaporan kasus, dan tindak lanjuti pendaftaran fasilitas kesehatan dari satu dashboard.</p>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3"><p className="text-xs text-slate-300">Pasien tercatat</p><p className="mt-1 text-2xl font-bold">{Number(stats?.totalCases || 0).toLocaleString("id-ID")}</p></div>
               <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3"><p className="text-xs text-slate-300">Wilayah terdampak</p><p className="mt-1 text-2xl font-bold">{Number(stats?.affectedRegencies || 0)}</p></div>
               <Link href="/admin/approvals" className="rounded-xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 transition-colors hover:bg-amber-300/20"><p className="text-xs text-amber-100">Akun menunggu</p><p className="mt-1 flex items-center gap-1 text-2xl font-bold"><ShieldCheck className="h-5 w-5" />{pendingCount}</p></Link>
+              <div className="rounded-xl border border-violet-300/20 bg-violet-300/10 px-4 py-3"><p className="text-xs text-violet-100">Petugas menunggu</p><p className="mt-1 flex items-center gap-1 text-2xl font-bold"><span>{pendingStaffCount}</span><span className="rounded-full bg-violet-200/20 px-1.5 py-0.5 text-[10px] font-semibold text-violet-100">baru</span></p><p className="mt-1 text-[10px] text-violet-100/80">Menunggu Admin Utama</p></div>
             </div>
           </div>
         </section>

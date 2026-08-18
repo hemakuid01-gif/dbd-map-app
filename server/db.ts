@@ -556,6 +556,16 @@ export async function getFacilityPendingStaff(kind: FacilityKind, facilityId: nu
   )).orderBy(desc(users.createdAt));
 }
 
+export async function getPendingFacilityStaffCount() {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db.select({ total: sql<number>`COUNT(*)` }).from(users).where(and(
+    eq(users.organizationRole, "facility_staff"),
+    eq(users.isApproved, false),
+  ));
+  return Number(rows[0]?.total ?? 0);
+}
+
 export async function setFacilityStaffApproval(input: { staffId: number; facilityKind: FacilityKind; facilityId: number; approve: boolean }) {
   const db = await getDb();
   if (!db) throw new Error("Database tidak tersedia");

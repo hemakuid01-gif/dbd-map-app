@@ -18,4 +18,12 @@ describe("buildIssueReportInput", () => {
       description: "pencarian lokasi tidak muncul",
     });
   });
+
+  it("menyertakan lampiran gambar opsional tanpa menambah detail error", () => {
+    expect(buildIssueReportInput("/map", new Error("rahasia internal"), undefined, "data:image/png;base64,c2NyZWVuc2hvdA==")).toEqual({
+      page: "/map",
+      category: "Error",
+      screenshot: "data:image/png;base64,c2NyZWVuc2hvdA==",
+    });
+  });
 });
