@@ -1,11 +1,12 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LoaderCircle } from "lucide-react";
+import { lazy, Suspense } from "react";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
-import MapView from "./pages/MapView";
 import AdminDashboard from "./pages/AdminDashboard";
 import ReportCasePage from "./pages/ReportCasePage";
 import AdminUsersPage from "./pages/AdminUsersPage";
@@ -16,11 +17,21 @@ import FacilityPortalPage from "./pages/FacilityPortalPage";
 import FacilityStaffPage from "./pages/FacilityStaffPage";
 import LoginPage from "./pages/LoginPage";
 
+const MapView = lazy(() => import("./pages/MapView"));
+
+function MapRouteLoading() {
+  return <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center text-white"><LoaderCircle className="h-8 w-8 animate-spin text-teal-300" /><p className="font-medium">Menyiapkan peta DBD Jepara…</p><p className="max-w-sm text-sm text-slate-300">Data wilayah dimuat hanya saat peta dibuka agar halaman lain tetap ringan.</p></div>;
+}
+
+function LazyMapRoute() {
+  return <Suspense fallback={<MapRouteLoading />}><MapView /></Suspense>;
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/map" component={MapView} />
+      <Route path="/map" component={LazyMapRoute} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/report" component={ReportCasePage} />
       <Route path="/admin/users" component={AdminUsersPage} />

@@ -5,8 +5,10 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
-import { getLoginUrl } from "./const";
+import { LOCAL_LOGIN_PATH } from "./lib/authRoutes";
+import { getUserFacingError } from "./lib/appError";
 import "./index.css";
+import { toast } from "sonner";
 
 const queryClient = new QueryClient();
 
@@ -18,13 +20,27 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  window.location.href = getLoginUrl();
+  window.location.href = LOCAL_LOGIN_PATH;
+};
+
+const displayedErrorAt = new Map<string, number>();
+
+const presentQueryError = (error: unknown) => {
+  const presentation = getUserFacingError(error);
+  const now = Date.now();
+  if (now - (displayedErrorAt.get(presentation.fingerprint) ?? 0) < 5000) return;
+  displayedErrorAt.set(presentation.fingerprint, now);
+  toast.error(presentation.title, {
+    description: presentation.description,
+    action: { label: "Muat ulang", onClick: () => window.location.reload() },
+  });
 };
 
 queryClient.getQueryCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
     const error = event.query.state.error;
     redirectToLoginIfUnauthorized(error);
+    if (!(error instanceof TRPCClientError && error.message === UNAUTHED_ERR_MSG)) presentQueryError(error);
     console.error("[API Query Error]", error);
   }
 });

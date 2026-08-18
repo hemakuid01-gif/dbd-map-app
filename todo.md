@@ -5293,3 +5293,10 @@
 - [x] Record production versus local-development limitations and secret handling guidance
 - [x] Prioritize recommended reliability, security, and performance improvements for multi-facility use
 - [x] Verify documented commands against the project and save checkpoint
+
+## Phase 684: User-Friendly Error Handling and Map Code Splitting
+- [x] Review current global error paths, map routes, and GeoJSON import dependencies
+- [x] Add accessible global error feedback with clear recovery actions
+- [x] Lazy-load map views and Jepara GeoJSON only when map routes are opened
+- [x] Add or update tests and compare production build output before and after splitting
+- [x] Save checkpoint for error handling and map performance improvements
