@@ -5340,3 +5340,9 @@
 - [x] Add troubleshooting for common MySQL, environment variable, migration, and port errors
 - [x] Verify documented local commands and retain relevant unit-test coverage
 - [x] Save checkpoint for the complete Windows and Drizzle migration guide
+
+## Phase 690: Login and Feature Operations Guide
+- [x] Review the authentication flows, account roles, access boundaries, and implemented system features
+- [x] Document login, registration, approval, password, profile, and security flows for each role
+- [x] Document dashboard, patient reporting, patient data, facility management, map, and issue-reporting capabilities
+- [x] Verify the guide against the running implementation and save a checkpoint
