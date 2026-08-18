@@ -10,4 +10,12 @@ describe("buildIssueReportInput", () => {
   it("mengganti alamat halaman yang tidak aman", () => {
     expect(buildIssueReportInput("https://contoh.test", null)).toEqual({ page: "/", category: "UI Error" });
   });
+
+  it("menyertakan keterangan pengguna yang sudah dipadatkan bila diisi", () => {
+    expect(buildIssueReportInput("/map", null, "  pencarian   lokasi  tidak muncul ")).toEqual({
+      page: "/map",
+      category: "UI Error",
+      description: "pencarian lokasi tidak muncul",
+    });
+  });
 });

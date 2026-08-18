@@ -5308,3 +5308,12 @@
 - [x] Add an error-screen report action that submits a safe diagnostic summary to the project owner
 - [x] Add or update tests and verify typecheck, full suite, production build, and health check
 - [x] Save checkpoint for map experience and error reporting improvements
+
+## Phase 686: Rich Issue Reporting and Map Exploration
+- [x] Review existing issue-report data contract and map search or choropleth hover capabilities
+- [x] Add an optional user description field with client and server validation to issue reporting
+- [x] Deliver the optional description to the project owner without exposing sensitive technical details
+- [x] Add an accessible map location search that pans and zooms to selected cities or regions
+- [x] Add hover tooltip feedback showing the specific patient-case count for each map region
+- [x] Add or update unit tests, verify browser behavior, typecheck, full suite, production build, and health check
+- [x] Save checkpoint for issue reporting and map exploration improvements

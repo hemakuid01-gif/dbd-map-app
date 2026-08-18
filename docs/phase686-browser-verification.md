@@ -1,0 +1,3 @@
+# Verifikasi Browser Phase 686
+
+Pada 18 Agustus 2026, halaman `/map` menampilkan input **Cari Kecamatan, desa, atau kota**. Pencarian `Jepara` berhasil mengarahkan dan memperbesar peta ke *Jepara Regency, Central Java, Indonesia*. Saat pengguna menekan Enter, Google Maps dapat memicu autocomplete sekaligus geocoder; notifikasi gagal dari callback autocomplete tanpa hasil kini diabaikan agar hasil geocoder yang berhasil tidak disertai pesan yang bertentangan. Verifikasi ulang memperlihatkan satu notifikasi sukses dan peta berada pada hasil lokasi Jepara. Hover di wilayah **Pakis Aji** menampilkan tooltip dengan keterangan **Belum ada pasien DBD tercatat**, sesuai data kasus saat pengujian.

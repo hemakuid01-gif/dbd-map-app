@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { usePolling } from "@/hooks/usePolling";
 import { Link } from "wouter";
 import MapLoadingOverlay from "@/components/MapLoadingOverlay";
+import MapLocationSearch from "@/components/MapLocationSearch";
 import { choroplethLegendItems, severityLegendItems } from "@/lib/mapLegend";
 
 interface CaseMarker {
@@ -313,6 +314,7 @@ export default function MapViewPage() {
 
         {/* Controls */}
         <div className="flex gap-4 mb-6 flex-wrap">
+          <MapLocationSearch map={map} />
           <div className="flex-1 min-w-[200px]">
             <Select
               value={selectedProvince?.toString() || "all"}

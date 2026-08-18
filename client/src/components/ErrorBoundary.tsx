@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils";
 import { AlertTriangle, House, RotateCcw } from "lucide-react";
-import { Component, ReactNode } from "react";
+import { Component, ReactNode, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { buildIssueReportInput } from "@/lib/issueReport";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Props {
   children: ReactNode;
@@ -15,6 +16,7 @@ interface State {
 }
 
 function ErrorFallback({ error, onTryAgain }: { error: Error | null; onTryAgain: () => void }) {
+  const [description, setDescription] = useState("");
   const reportIssue = trpc.system.reportIssue.useMutation({
     onSuccess: () => toast.success("Laporan masalah sudah dikirim ke admin."),
     onError: (reportError) => toast.error(reportError.message || "Laporan belum dapat dikirim."),
@@ -30,7 +32,8 @@ function ErrorFallback({ error, onTryAgain }: { error: Error | null; onTryAgain:
           <button onClick={onTryAgain} className={cn("flex items-center justify-center gap-2 px-4 py-2 rounded-lg", "bg-primary text-primary-foreground", "hover:opacity-90 cursor-pointer")}><RotateCcw size={16} />Coba lagi</button>
           <button onClick={() => { window.location.href = "/"; }} className="flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"><House size={16} />Kembali ke beranda</button>
         </div>
-        <button type="button" disabled={reportIssue.isPending} onClick={() => reportIssue.mutate(buildIssueReportInput(window.location.pathname, error))} className="mt-4 text-sm font-medium text-teal-700 underline underline-offset-4 disabled:opacity-60">{reportIssue.isPending ? "Mengirim laporan…" : "Laporkan Masalah"}</button>
+        <div className="mt-5 w-full max-w-md text-left"><label htmlFor="issue-description" className="text-sm font-medium text-foreground">Ceritakan masalahnya <span className="font-normal text-muted-foreground">(opsional)</span></label><Textarea id="issue-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} placeholder="Contoh: tombol pencarian lokasi tidak merespons setelah saya memilih Kecamatan." className="mt-2 min-h-24 resize-y" /><p className="mt-1 text-xs leading-5 text-muted-foreground">Jangan sertakan nama pasien, NIK, alamat, nomor telepon, atau data kesehatan.</p></div>
+        <button type="button" disabled={reportIssue.isPending} onClick={() => reportIssue.mutate(buildIssueReportInput(window.location.pathname, error, description))} className="mt-4 text-sm font-medium text-teal-700 underline underline-offset-4 disabled:opacity-60">{reportIssue.isPending ? "Mengirim laporan…" : "Laporkan Masalah"}</button>
         {import.meta.env.DEV && error?.message ? <p className="mt-5 max-w-full break-words text-xs text-muted-foreground">Info pengembangan: {error.message}</p> : null}
       </div>
     </div>

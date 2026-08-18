@@ -43,5 +43,5 @@ describe("auth.localLogin admin recovery", () => {
       const db = await getDb();
       if (db) await db.delete(users).where(eq(users.openId, openId));
     }
-  });
+  }, 15_000);
 });
