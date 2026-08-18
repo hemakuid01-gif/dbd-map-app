@@ -5317,3 +5317,11 @@
 - [x] Add hover tooltip feedback showing the specific patient-case count for each map region
 - [x] Add or update unit tests, verify browser behavior, typecheck, full suite, production build, and health check
 - [x] Save checkpoint for issue reporting and map exploration improvements
+
+## Phase 687: Windows Local Setup and Database Migration
+- [x] Review the current local-development guide, environment variables, migrations, and encrypted patient data requirements
+- [x] Add a safe production-to-local database export and import procedure that never commits credentials or patient data
+- [x] Add Windows-friendly scripts or commands to apply schema migrations and validate a local database connection
+- [x] Update the VS Code Windows runbook with prerequisites, setup, secure configuration, migration, rollback, and verification steps
+- [x] Verify supporting scripts and documentation without exporting or copying live patient data
+- [x] Save checkpoint for the Windows local setup and database migration package

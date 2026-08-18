@@ -1,23 +1,35 @@
-# Panduan Menjalankan DBD Jepara di Windows dengan VS Code
+# Menjalankan DBD Jepara di Windows dengan VS Code
 
-Dokumen ini untuk **menjalankan, menguji, dan mengembangkan salinan lokal** aplikasi. Situs produksi tetap berjalan pada domain Manus. Menjalankan proyek di laptop Windows tidak otomatis menggantikan situs online; perubahan baru harus diuji lalu dipublikasikan dari alur proyek yang terkelola.
+Dokumen ini menjelaskan dua jalur yang berbeda. Jalur pertama membuat **database pengembangan kosong** untuk coding dan pengujian aman. Jalur kedua menyalin database produksi yang telah disetujui ke laptop untuk kebutuhan pemulihan atau investigasi terbatas. Jangan gunakan jalur kedua untuk penggunaan sehari-hari karena salinan dapat berisi data pasien terenkripsi.
 
-## 1. Perangkat yang Dibutuhkan
+> **Penting:** paket ini tidak mengekspor atau melampirkan data pasien produksi. Ekspor hanya dilakukan oleh pemilik yang berwenang pada komputer sumber terpercaya, lalu dipindahkan ke laptop yang telah diamankan.
 
-| Komponen | Rekomendasi | Kegunaan |
-|---|---:|---|
-| Windows | Windows 10 atau 11 64-bit | Sistem operasi pengembangan. |
-| Node.js | Versi 22 LTS atau lebih baru | Menjalankan server, Vite, dan test. |
-| pnpm | Versi 10.4.1 | Manajer paket yang dipakai proyek. |
-| Git | Versi terbaru | Mengambil dan menyimpan perubahan kode. |
-| Visual Studio Code | Versi terbaru | Editor utama. |
-| MySQL | MySQL 8.x atau TiDB lokal | Database pengembangan; jangan memakai database produksi untuk uji coba. |
+## 1. Batasan dan pilihan yang tepat
 
-Pasang Node.js dari situs resminya, Git for Windows, dan VS Code. Di VS Code, pasang ekstensi **Prettier**, **Tailwind CSS IntelliSense**, dan **Vitest**. Semua ekstensi tersebut hanya membantu penulisan kode; aplikasi tetap dijalankan oleh `pnpm`.
+| Kebutuhan | Jalur yang dipakai | Data pasien produksi | Rahasia produksi |
+|---|---|---:|---:|
+| Belajar, memperbaiki UI, atau mencoba fitur | Database pengembangan kosong | Tidak disalin | Tidak disalin |
+| Uji migrasi skema atau alur layanan | Database pengembangan kosong atau data tersamarkan | Tidak disalin | Tidak disalin |
+| Pemulihan terverifikasi atau investigasi yang disetujui | Klon produksi terkontrol | Disalin sementara | Hanya `JWT_SECRET` yang sama, melalui password manager |
 
-## 2. Mengambil Kode di Windows
+Nilai identitas pasien pada aplikasi ini dienkripsi menggunakan AES-256-GCM dengan kunci yang diturunkan dari `JWT_SECRET`. Karena itu, database produksi yang dipindahkan ke laptop **tidak dapat dibaca** bila laptop memakai `JWT_SECRET` baru. Sebaliknya, menyalin `JWT_SECRET` produksi ke laptop hanya boleh dilakukan apabila klon data benar-benar telah disetujui, perangkat memakai enkripsi disk, dan salinan akan dihapus setelah pekerjaan selesai.
 
-Buka **PowerShell** lalu jalankan perintah berikut. Ganti URL repositori dengan URL GitHub proyek yang tersedia dari menu GitHub di pengelolaan proyek.
+## 2. Perangkat yang diperlukan
+
+| Komponen | Versi atau pilihan | Kegunaan |
+|---|---|---|
+| Windows | Windows 10/11 64-bit | Lingkungan kerja lokal. |
+| Node.js | 22 LTS | Menjalankan server aplikasi dan tooling. |
+| pnpm | 10.4.1 | Manajer paket proyek. |
+| Git for Windows | Versi terbaru | Mengambil kode dari repositori. |
+| Visual Studio Code | Versi terbaru | Editor dan terminal terintegrasi. |
+| MySQL Community Server + Workbench | 8.x | Database lokal dan impor dump. |
+
+Pasang ekstensi VS Code **Prettier**, **Tailwind CSS IntelliSense**, dan **Vitest**. Gunakan akun Windows pribadi yang terkunci. Bila memakai klon produksi, aktifkan enkripsi disk dan jangan menyimpan dump di folder sinkronisasi publik.
+
+## 3. Mengambil kode proyek
+
+Buka PowerShell, ambil URL GitHub proyek dari panel GitHub proyek, lalu jalankan perintah berikut.
 
 ```powershell
 git clone <URL-REPOSITORI-ANDA> dbd-map-app
@@ -28,161 +40,137 @@ pnpm install --frozen-lockfile
 code .
 ```
 
-Skrip `dev` dan `start` sudah memakai `cross-env`, sehingga penetapan `NODE_ENV` bekerja di PowerShell, Command Prompt, maupun Linux. Sebelumnya sintaks `NODE_ENV=development ...` hanya nyaman dijalankan di lingkungan Unix; ini sudah diperbaiki agar sesuai dengan Windows.
+## 4. Membuat konfigurasi lokal
 
-## 3. Konfigurasi Lokal yang Aman
-
-Buat berkas `.env.local` lalu isi nilai milik **lingkungan lokal** Anda sendiri. Berkas ini tidak disimpan di Git.
+Buat `.env.local`. Berkas ini sudah diabaikan Git dan secara khusus dipakai oleh perintah `*:local` di proyek.
 
 ```powershell
 New-Item .env.local -ItemType File
 code .env.local
 ```
 
-Masukkan template berikut ke `.env.local`, lalu ganti semua placeholder dengan nilai lokal Anda.
+Gunakan template berikut untuk database pengembangan kosong. Buat `JWT_SECRET` acak panjang melalui password manager, bukan dari nilai contoh ini.
 
 ```dotenv
 NODE_ENV=development
 PORT=3000
-DATABASE_URL=mysql://dbd_local_user:ganti-password-aman@127.0.0.1:3306/dbd_jepara_local
-JWT_SECRET=ganti-dengan-random-string-panjang-minimum-32-karakter
+DATABASE_URL=mysql://dbd_local_user:ganti-password-kuat@127.0.0.1:3306/dbd_jepara_local
+JWT_SECRET=ganti-dengan-rahasia-acak-panjang
+LOCAL_ADMIN_INITIAL_PASSWORD=ganti-dengan-password-admin-lokal-kuat
 VITE_APP_ID=dbd-jepara-local
-OAUTH_SERVER_URL=
-BUILT_IN_FORGE_API_URL=
-BUILT_IN_FORGE_API_KEY=
 ```
 
-| Variabel | Wajib | Catatan |
+| Variabel | Dibutuhkan untuk | Catatan keamanan |
 |---|---|---|
-| `DATABASE_URL` | Ya | Gunakan database MySQL/TiDB khusus lokal, bukan database produksi. |
-| `JWT_SECRET` | Ya | Buat string acak panjang; jangan gunakan nilai contoh. |
-| `VITE_APP_ID` | Ya | Boleh memakai label lokal seperti `dbd-jepara-local`. |
-| `PORT` | Tidak | Default `3000`; server akan mencoba port berikutnya bila port tersebut digunakan. |
-| `OAUTH_SERVER_URL` | Hanya untuk OAuth Manus | Login lokal tidak memerlukannya. |
-| `BUILT_IN_FORGE_API_URL` dan `BUILT_IN_FORGE_API_KEY` | Hanya untuk unggah foto profil lokal | Tanpa dua nilai ini, fitur unggah foto profil lokal tidak dapat diuji. |
+| `DATABASE_URL` | Koneksi MySQL lokal | Gunakan pengguna khusus lokal, bukan pengguna produksi. |
+| `JWT_SECRET` | Sesi lokal dan enkripsi PII baru | Buat nilai baru untuk database kosong. Jangan commit. |
+| `LOCAL_ADMIN_INITIAL_PASSWORD` | Membuat ulang admin lokal | Hanya untuk akun lokal. Ganti setelah login pertama. |
+| `VITE_APP_ID` | Identitas aplikasi lokal | Gunakan label lokal. |
 
-> **Jangan pernah menyalin `JWT_SECRET`, kredensial database, atau token storage dari produksi ke `.env.local`.** Berkas `.env.local` sudah diabaikan oleh Git.
+Fitur peta, notifikasi pemilik, dan unggah profil menggunakan layanan terkelola pada produksi. Jangan menyalin token Forge atau kredensial storage produksi ke laptop. Saat token lokal tidak tersedia, fitur tersebut memang tidak dapat diuji sepenuhnya secara lokal.
 
-## 4. Menyiapkan Database Lokal
+## 5. Menyiapkan database pengembangan kosong
 
-Buat database dan pengguna lokal terlebih dahulu melalui MySQL Workbench atau terminal MySQL. Contoh berikut memakai password contoh; ganti dengan password kuat sebelum dipakai.
+Masuk ke MySQL Workbench sebagai administrator MySQL, lalu buat database dan pengguna lokal berikut. Ganti password contoh sebelum menjalankannya.
 
 ```sql
 CREATE DATABASE dbd_jepara_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'dbd_local_user'@'localhost' IDENTIFIED BY 'ganti-password-aman';
+CREATE USER 'dbd_local_user'@'localhost' IDENTIFIED BY 'ganti-password-kuat';
 GRANT ALL PRIVILEGES ON dbd_jepara_local.* TO 'dbd_local_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Setelah `DATABASE_URL` benar, buat dan terapkan migrasi. Saat skema berubah, selalu baca berkas SQL hasil generate sebelum menjalankannya.
+Terapkan migrasi yang sudah ada, lalu periksa koneksi. Jangan menjalankan `db:generate:local` kecuali memang ada perubahan schema yang Anda buat; migrasi lama sudah tersedia di repositori.
 
 ```powershell
-pnpm drizzle-kit generate
-pnpm drizzle-kit migrate
+pnpm db:migrate:local
+pnpm db:verify:local
+pnpm local:admin:recover
+pnpm dev:local
 ```
 
-Perintah `pnpm db:push` juga tersedia, tetapi untuk proyek data pasien lebih aman memakai dua perintah di atas agar SQL perubahan dapat diperiksa terlebih dahulu.
+Perintah terakhir menampilkan URL seperti `http://localhost:3000`. Masuk memakai akun admin lokal yang dibuat oleh `local:admin:recover`, kemudian ubah kata sandinya dari halaman Profil & Keamanan.
 
-## 5. Menjalankan dari VS Code
+## 6. Memindahkan database produksi secara terkontrol
 
-Buka terminal terintegrasi VS Code pada folder proyek lalu jalankan:
+Lakukan bagian ini **hanya setelah pemilik data menyetujui tujuan, perangkat tujuan, periode retensi, dan pihak yang memperoleh akses**. Jika tujuan Anda hanya agar aplikasi berjalan di VS Code, lewati bagian ini dan gunakan database kosong pada bagian sebelumnya.
+
+### 6.1 Persiapan dan pemeriksaan
+
+Catat commit Git, versi migrasi, waktu ekspor, dan nama operator. Siapkan database tujuan baru, misalnya `dbd_jepara_local_clone`, dan pengguna MySQL lokal terpisah. Jangan menimpa database pengembangan yang sedang dipakai.
+
+Konfirmasi bahwa laptop memakai enkripsi disk dan akun Windows tidak dibagikan. Simpan file dump hanya pada folder lokal terenkripsi, jangan di chat, email biasa, repository Git, atau penyimpanan cloud bersama. Ambil detail koneksi sumber hanya melalui panel database proyek atau kanal administrator yang sah; jangan pernah menempelkan URL database maupun secret ke tiket, source code, atau percakapan.
+
+### 6.2 Ekspor pada komputer sumber terpercaya
+
+`mysqldump` membuat backup logis berbentuk SQL yang dapat dimuat kembali pada server MySQL lain. Pada Windows, gunakan `--result-file` alih-alih operator `>` agar dump tidak menjadi UTF-16 dan gagal dimuat. [1] [2]
+
+Jalankan perintah berikut **pada komputer yang memang memiliki akses database sumber**, bukan pada laptop tujuan bila laptop tidak seharusnya mengakses produksi. Ganti placeholder, lalu masukkan password saat diminta; jangan menambahkan password ke baris perintah.
 
 ```powershell
-pnpm dev
+mysqldump --host=<HOST_SUMBER> --port=<PORT_SUMBER> --user=<PENGGUNA_SUMBER> --ssl-mode=REQUIRED --single-transaction --routines --triggers --events --set-gtid-purged=OFF --no-tablespaces --default-character-set=utf8mb4 --result-file="$env:USERPROFILE\Downloads\dbd_jepara_produksi_YYYYMMDD.sql" <NAMA_DATABASE_SUMBER>
+Get-FileHash "$env:USERPROFILE\Downloads\dbd_jepara_produksi_YYYYMMDD.sql" -Algorithm SHA256
 ```
 
-Terminal akan menampilkan URL lokal seperti `http://localhost:3000`. Bila port 3000 sedang dipakai, aplikasi otomatis memilih port dari 3001 sampai 3019. Buka URL yang tertulis di terminal, bukan menebak nomor port.
+Perintah tersebut tidak mencantumkan `--databases`, sehingga dump dapat diimpor ke nama database lokal yang berbeda. Opsi `--single-transaction` sesuai untuk tabel transaksional; lakukan pada waktu beban rendah dan hentikan bila tim menemukan tabel non-transaksional yang tidak boleh berubah selama ekspor. Operator sumber harus memastikan akunnya memiliki hak dump yang diperlukan. [1]
 
-Untuk memeriksa kualitas kode sebelum menyimpan perubahan, gunakan perintah berikut:
+### 6.3 Transfer dan impor ke MySQL lokal
+
+Pindahkan dump melalui media atau kanal terenkripsi yang disetujui. Bandingkan SHA-256 di laptop dengan nilai dari komputer sumber sebelum impor. Buat database tujuan, lalu gunakan MySQL Workbench: **Server → Data Import → Import from Self-Contained File**, pilih file dump, pilih schema tujuan `dbd_jepara_local_clone`, lalu mulai impor. Setelah selesai, ubah `DATABASE_URL` dalam `.env.local` ke schema klon dan jalankan:
 
 ```powershell
-pnpm test
-pnpm check
-pnpm build
+pnpm db:verify:local
 ```
 
-| Perintah | Fungsi | Kapan dipakai |
-|---|---|---|
-| `pnpm dev` | Menjalankan server pengembangan dan pembaruan otomatis. | Saat membuat atau meninjau perubahan. |
-| `pnpm test` | Menjalankan test otomatis. | Setelah mengubah fitur. |
-| `pnpm check` | Memeriksa kesalahan TypeScript. | Sebelum commit atau publish. |
-| `pnpm build` | Membuat build produksi. | Sebelum publish. |
-| `pnpm start` | Menjalankan build produksi lokal. | Setelah `pnpm build`, untuk uji production mode. |
+Jika data pasien perlu dibaca pada klon, `JWT_SECRET` di `.env.local` harus cocok dengan rahasia sumber karena kunci enkripsi pasien diturunkan dari nilai tersebut. Salin nilai tersebut hanya melalui password manager yang disetujui dan jangan pernah mengirimkannya melalui chat atau commit Git. Bila tidak ada persetujuan untuk membawa rahasia produksi, jangan impor data pasien produksi; gunakan database kosong atau data tersamarkan.
 
-## 6. Konfigurasi VS Code yang Disarankan
+### 6.4 Penutupan dan pemulihan
 
-Buat folder `.vscode` secara lokal apabila belum ada. File ini boleh dipakai pribadi dan saat ini diabaikan Git.
+Setelah pekerjaan selesai, hapus dump, hapus database klon, hapus rahasia produksi dari `.env.local`, dan catat bahwa penghapusan telah dilakukan. Untuk kembali ke mode pengembangan kosong, arahkan `DATABASE_URL` kembali ke `dbd_jepara_local`, gunakan `JWT_SECRET` lokal baru, lalu jalankan `pnpm db:verify:local`.
 
-**`.vscode/settings.json`**
+## 7. Perintah kerja harian di VS Code
 
-```json
-{
-  "editor.formatOnSave": true,
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "terminal.integrated.defaultProfile.windows": "PowerShell",
-  "files.eol": "\n"
-}
-```
+| Perintah | Fungsi |
+|---|---|
+| `pnpm dev:local` | Menjalankan server pengembangan dengan `.env.local`. |
+| `pnpm db:migrate:local` | Menerapkan file migrasi yang sudah ada ke database lokal. |
+| `pnpm db:verify:local` | Menguji koneksi lokal dan memeriksa tabel inti tanpa menampilkan URL rahasia. |
+| `pnpm local:admin:recover` | Membuat atau mengatur ulang akun Admin Dinkes pada database lokal. |
+| `pnpm test` | Menjalankan test otomatis. |
+| `pnpm check` | Memeriksa TypeScript. |
+| `pnpm build` | Membuat build produksi untuk pengujian. |
 
-**`.vscode/launch.json`** untuk menjalankan dari panel Run and Debug:
+Buat konfigurasi debug VS Code berikut bila ingin menjalankan dari panel **Run and Debug**.
 
 ```json
 {
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "DBD Jepara: Development Server",
+      "name": "DBD Jepara: Local Development",
       "type": "node-terminal",
       "request": "launch",
-      "command": "pnpm dev",
+      "command": "pnpm dev:local",
       "cwd": "${workspaceFolder}"
     }
   ]
 }
 ```
 
-## 7. Uji Fungsional Sebelum Dipakai
+## 8. Checklist sebelum penggunaan lokal
 
-Jalankan pengecekan singkat berikut menggunakan akun uji dan database lokal, bukan akun atau data pasien nyata.
-
-| Alur | Hasil yang harus terlihat |
+| Pemeriksaan | Hasil yang diharapkan |
 |---|---|
-| Login salah | Pesan error jelas dan animasi getar form. |
-| Pendaftaran Admin Utama | Masuk ke Account Approvals Admin Dinkes. |
-| Pendaftaran petugas | Masuk ke Kelola Petugas milik Admin Utama fasilitas terkait. |
-| Persetujuan petugas | Setelah disetujui, petugas dapat login; sebelum itu login ditolak dengan pesan menunggu persetujuan. |
-| Catat pasien | Fasilitas pelapor terkunci sesuai akun yang login. |
-| Isolasi data | Petugas tidak dapat melihat atau mengubah laporan fasilitas lain. |
-| Profil | Ganti nama, kata sandi, dan tampil/sembunyikan kata sandi berjalan. |
-| Dashboard Dinkes | Rekap serta prioritas Kecamatan muncul tanpa memuat data pasien pribadi pada peta publik. |
-
-## 8. Cara Bekerja yang Aman
-
-Gunakan satu cabang Git per perubahan, misalnya `feature/perbaikan-petugas`. Jalankan test, typecheck, dan build sebelum membuat pull request atau checkpoint. Hindari menjalankan `git reset --hard`; jika perubahan besar bermasalah, gunakan riwayat versi proyek untuk rollback. Data pasien nyata tidak boleh dipakai di laptop pengembang tanpa kebijakan akses, enkripsi disk, dan persetujuan operasional yang memadai.
-
-## 9. Produksi dan Windows Lokal
-
-Untuk penggunaan harian oleh Puskesmas, RS, dan Dinkes, gunakan situs online yang sudah dipublikasikan. Windows VS Code adalah tempat untuk **mengembangkan dan menguji**, bukan pengganti hosting produksi. Koneksi database, secret, storage foto profil, dan HTTPS produksi tetap dikelola melalui konfigurasi deployment, bukan disalin ke komputer pribadi.
-
-## 10. Prioritas Perbaikan Sebelum Dipakai Banyak Fasilitas
-
-| Prioritas | Perbaikan | Alasan dan langkah awal |
-|---|---|---|
-| Tinggi | Backup database dan uji pemulihan | Jadwalkan backup terenkripsi, tentukan retensi, lalu uji restore di database terpisah. Backup tanpa uji restore belum cukup. |
-| Tinggi | Rate limiting bersama | Pembatasan login saat ini berbasis memori satu server. Untuk banyak pengguna dan autoscaling, pindahkan counter ke Redis atau database. |
-| Tinggi | Pemecahan bundle peta | Aset GeoJSON Jepara membuat halaman awal cukup besar. Muat peta dan aset geografis secara dinamis hanya saat pengguna membuka peta. |
-| Tinggi | Monitoring operasional | Tambahkan pelacakan error, alert kesehatan, pemantauan pemakaian database, dan log audit yang mudah ditinjau Dinkes. |
-| Sedang | Validasi kualitas data pasien | Tambahkan pemeriksaan data ganda berbasis identitas terproteksi, tanggal lahir, dan fasilitas; hasilnya harus ditinjau petugas, bukan dihapus otomatis. |
-| Sedang | Import data historis | Gunakan tabel staging dan laporan hasil validasi sebelum data Excel lama masuk ke data produksi. |
-| Sedang | Proses operasional fasilitas | Buat SOP singkat untuk persetujuan Admin Utama, persetujuan petugas, koreksi data, reset password, dan penanganan akun nonaktif. |
-| Rendah | Pembaruan real-time | Polling 30 detik sudah berfungsi. Bila kebutuhan notifikasi makin cepat, pertimbangkan Server-Sent Events atau WebSocket. |
-
-Urutan paling aman adalah menyelesaikan **backup/pemulihan**, **monitoring**, dan **rate limiting bersama** sebelum memperluas jumlah fasilitas. Setelah itu, optimalkan bundle peta dan data historis agar pengalaman penggunaan tetap ringan.
+| `pnpm db:verify:local` | Koneksi berhasil dan tabel inti tersedia. |
+| Login lokal | Pesan kredensial salah dan alur persetujuan tetap berjalan. |
+| Laporan pasien | Data tersimpan dengan scope fasilitas yang benar. |
+| `pnpm test && pnpm check && pnpm build` | Semua test, typecheck, dan build berhasil. |
+| Klon produksi, bila ada | Dump dan schema klon dihapus setelah periode kerja berakhir. |
 
 ## Referensi
 
-[1]: https://nodejs.org/en/download "Node.js Downloads"
-[2]: https://pnpm.io/installation "pnpm Installation"
-[3]: https://code.visualstudio.com/docs/setup/windows "Visual Studio Code on Windows"
-[4]: https://orm.drizzle.team/docs/kit-overview "Drizzle Kit Overview"
+[1]: https://dev.mysql.com/doc/en/mysqldump.html "MySQL: mysqldump — A Database Backup Program"
+[2]: https://dev.mysql.com/doc/refman/8.4/en/mysqldump-sql-format.html "MySQL: Dumping Data in SQL Format with mysqldump"
+[3]: https://nodejs.org/en/download "Node.js Downloads"
+[4]: https://pnpm.io/installation "pnpm Installation"
+[5]: https://code.visualstudio.com/docs/setup/windows "Visual Studio Code on Windows"
