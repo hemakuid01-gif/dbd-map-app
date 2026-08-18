@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -16,6 +17,9 @@ import {
   Zap,
   Download,
   ArrowLeft,
+  Info,
+  Layers3,
+  RotateCcw,
 } from "lucide-react";
 import { MapView } from "@/components/Map";
 import { HeatmapLayer } from "@/components/HeatmapLayer";
@@ -24,6 +28,8 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { usePolling } from "@/hooks/usePolling";
 import { Link } from "wouter";
+import MapLoadingOverlay from "@/components/MapLoadingOverlay";
+import { choroplethLegendItems, severityLegendItems } from "@/lib/mapLegend";
 
 interface CaseMarker {
   id: number;
@@ -45,6 +51,8 @@ export default function MapViewPage() {
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showChoropleth, setShowChoropleth] = useState(true);
   const [caseCounts, setCaseCounts] = useState<Array<{regencyId: number; count: number}>>([]);
+  const [mapInitializing, setMapInitializing] = useState(true);
+  const [mapError, setMapError] = useState<string | null>(null);
 
   // Fetch data with real-time polling (every 5 minutes)
   const {
@@ -81,6 +89,8 @@ export default function MapViewPage() {
   // Handle map ready callback
   const handleMapReady = (googleMap: any) => {
     setMap(googleMap);
+    setMapError(null);
+    setMapInitializing(false);
   };
 
   // Update map markers when cases change
@@ -375,60 +385,24 @@ export default function MapViewPage() {
 
         {/* Map */}
         <Card className="p-0 overflow-hidden shadow-lg border-0 h-[600px] relative">
-          {casesLoading ? (
-            <div className="w-full h-full flex items-center justify-center bg-slate-100">
-              <div className="text-center">
-                <Loader2 className="w-8 h-8 animate-spin text-teal-600 mx-auto mb-2" />
-                <p className="text-slate-600">Loading map data...</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              <MapView
-                initialCenter={{ lat: -6.8667, lng: 110.6667 }}
-                initialZoom={11}
-                onMapReady={handleMapReady}
-                className="h-full"
-              />
-              {showHeatmap && map && cases && (
-                <HeatmapLayer
-                  map={map}
-                  cases={cases}
-                  isLoading={casesLoading}
-                />
-              )}
-              {showChoropleth && map && (
-                <ChoroplethLayer
-                  map={map}
-                  caseCounts={caseCounts}
-                  onRegencyClick={handleRegencyClick}
-                />
-              )}
-            </>
-          )}
+          <MapView
+            initialCenter={{ lat: -6.8667, lng: 110.6667 }}
+            initialZoom={11}
+            onMapReady={handleMapReady}
+            onMapLoadingChange={setMapInitializing}
+            onMapError={setMapError}
+            className="h-full"
+          />
+          {(casesLoading || provincesLoading || mapInitializing) && !mapError ? <MapLoadingOverlay /> : null}
+          {mapError ? <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/75 p-6 text-center text-white"><div className="max-w-sm"><AlertTriangle className="mx-auto h-9 w-9 text-amber-300" /><h2 className="mt-3 font-semibold">Peta belum dapat dimuat</h2><p className="mt-2 text-sm leading-6 text-slate-200">{mapError}</p><Button className="mt-4" variant="secondary" onClick={() => window.location.reload()}><RotateCcw className="mr-2 h-4 w-4" /> Muat ulang peta</Button></div></div> : null}
+          {showHeatmap && map && cases && <HeatmapLayer map={map} cases={cases} isLoading={casesLoading} />}
+          {showChoropleth && map && <ChoroplethLayer map={map} caseCounts={caseCounts} onRegencyClick={handleRegencyClick} />}
         </Card>
 
         {/* Legend */}
-        <Card className="mt-6 p-4 bg-white border-0 shadow-sm">
-          <h3 className="font-semibold text-slate-900 mb-3">Severity Legend</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full bg-green-500" />
-              <span className="text-sm text-slate-600">Low</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full bg-amber-500" />
-              <span className="text-sm text-slate-600">Medium</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full bg-red-500" />
-              <span className="text-sm text-slate-600">High</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full bg-orange-900" />
-              <span className="text-sm text-slate-600">Critical</span>
-            </div>
-          </div>
+        <Card className="mt-6 overflow-hidden border-0 bg-white shadow-sm">
+          <div className="border-b px-5 py-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h3 className="flex items-center gap-2 font-semibold text-slate-900"><Layers3 className="h-5 w-5 text-teal-700" /> Legenda Interaktif</h3><p className="mt-1 text-sm text-slate-600">Pilih tingkat marker untuk memfilter data. Kategori warna wilayah menjelaskan jumlah pasien per Kecamatan.</p></div><Badge variant="outline" className="w-fit">{showChoropleth ? "Layer wilayah aktif" : "Layer wilayah disembunyikan"}</Badge></div></div>
+          <div className="grid gap-6 p-5 lg:grid-cols-2"><section><div className="mb-3 flex items-center justify-between"><h4 className="font-medium text-slate-800">Marker tingkat kasus</h4><Button size="sm" variant="ghost" onClick={() => setSelectedSeverity(null)}>Tampilkan semua</Button></div><div className="grid gap-2 sm:grid-cols-2">{severityLegendItems.map((item) => <button key={item.value} type="button" aria-pressed={selectedSeverity === item.value} onClick={() => setSelectedSeverity(selectedSeverity === item.value ? null : item.value)} className={`rounded-xl border p-3 text-left transition-colors ${selectedSeverity === item.value ? "border-teal-600 bg-teal-50 ring-1 ring-teal-600" : "hover:bg-slate-50"}`}><span className="flex items-center gap-2"><span className={`h-3 w-3 rounded-full ${item.colorClass}`} /><span className="font-medium text-slate-800">{item.label}</span></span><span className="mt-1 block text-xs text-slate-600">{item.description}</span></button>)}</div></section><section><div className="mb-3 flex items-center justify-between"><h4 className="font-medium text-slate-800">Warna wilayah GeoJSON</h4><Button size="sm" variant="ghost" onClick={() => setShowChoropleth(!showChoropleth)}>{showChoropleth ? "Sembunyikan layer" : "Tampilkan layer"}</Button></div><div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">{choroplethLegendItems.map((item) => <div key={item.label} className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2"><span className={`h-4 w-4 shrink-0 rounded ${item.colorClass}`} /><span><span className="block text-sm font-medium text-slate-800">{item.label}</span><span className="block text-xs text-slate-600">{item.description}</span></span></div>)}</div><p className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-600"><Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />Klik wilayah pada peta untuk melihat nama Kecamatan. Warna wilayah dihitung dari jumlah pasien pada data yang sedang ditampilkan.</p></section></div>
         </Card>
       </div>
     </div>

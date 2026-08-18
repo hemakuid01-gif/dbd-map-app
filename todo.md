@@ -5300,3 +5300,11 @@
 - [x] Lazy-load map views and Jepara GeoJSON only when map routes are opened
 - [x] Add or update tests and compare production build output before and after splitting
 - [x] Save checkpoint for error handling and map performance improvements
+
+## Phase 685: Map Loading, Issue Reporting, and Interactive Legend
+- [x] Review existing map loading state, error boundary, and GeoJSON legend controls
+- [x] Add a loading/skeleton overlay while map data and map SDK are preparing
+- [x] Add an interactive GeoJSON legend with explainable data categories and layer controls
+- [x] Add an error-screen report action that submits a safe diagnostic summary to the project owner
+- [x] Add or update tests and verify typecheck, full suite, production build, and health check
+- [x] Save checkpoint for map experience and error reporting improvements

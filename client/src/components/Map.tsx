@@ -66,6 +66,8 @@ interface MapViewProps {
   initialCenter?: any;
   initialZoom?: number;
   onMapReady?: (map: any) => void;
+  onMapLoadingChange?: (isLoading: boolean) => void;
+  onMapError?: (message: string) => void;
 }
 
 export function MapView({
@@ -73,6 +75,8 @@ export function MapView({
   initialCenter = { lat: 37.7749, lng: -122.4194 },
   initialZoom = 12,
   onMapReady,
+  onMapLoadingChange,
+  onMapError,
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
@@ -80,7 +84,9 @@ export function MapView({
   const maxRetries = 10;
 
   const init = usePersistFn(async () => {
-    await loadMapScript();
+    onMapLoadingChange?.(true);
+    try {
+      await loadMapScript();
     
     // Retry logic for container detection
     if (!mapContainer.current) {
@@ -90,7 +96,8 @@ export function MapView({
         // Retry after a short delay
         setTimeout(() => init(), 100);
       } else {
-        console.error("Map container not found after max retries");
+        onMapLoadingChange?.(false);
+        onMapError?.("Kontainer peta belum siap. Silakan muat ulang halaman.");
       }
       return;
     }
@@ -99,7 +106,8 @@ export function MapView({
     initAttempts.current = 0;
     
     if (!window.google?.maps) {
-      console.error("Google Maps API not loaded");
+      onMapLoadingChange?.(false);
+      onMapError?.("Layanan peta belum dapat dimuat. Periksa koneksi internet lalu coba lagi.");
       return;
     }
     
@@ -114,6 +122,11 @@ export function MapView({
     });
     if (onMapReady) {
       onMapReady(map.current);
+    }
+    onMapLoadingChange?.(false);
+    } catch {
+      onMapLoadingChange?.(false);
+      onMapError?.("Layanan peta belum dapat dimuat. Periksa koneksi internet lalu coba lagi.");
     }
   });
 
