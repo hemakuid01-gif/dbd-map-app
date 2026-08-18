@@ -24,7 +24,20 @@ Pasang **Node.js 22 LTS**, **Git for Windows**, **Visual Studio Code**, serta **
 ```powershell
 node -v
 git --version
+code --version
 ```
+
+Hasil `node -v` harus dimulai dengan `v22`. Bila `code --version` tidak dikenali, buka VS Code lalu tekan `Ctrl+Shift+P`, jalankan perintah **Shell Command: Install 'code' command in PATH**, kemudian tutup dan buka lagi PowerShell. MySQL berjalan sebagai layanan Windows; periksa melalui aplikasi **Services** dengan nama yang biasanya diawali `MySQL`.
+
+| Perangkat | Wajib | Cara pakai di proyek |
+|---|---:|---|
+| Node.js 22 LTS | Ya | Menjalankan backend, frontend, test, dan Drizzle Kit. |
+| Git for Windows | Ya | Mengambil serta memperbarui source code. |
+| Visual Studio Code | Ya | Membuka dan mengedit folder proyek. |
+| MySQL Community Server 8.x | Ya | Menyimpan tabel dan data aplikasi di PC. |
+| MySQL Workbench | Sangat dianjurkan | Membuat database, menjalankan SQL, dan memeriksa tabel. |
+| pnpm | Ya, melalui Corepack | Diaktifkan dari Node.js dengan `corepack enable`. |
+| Ekstensi VS Code: Prettier, Tailwind CSS IntelliSense, Vitest | Dianjurkan | Membantu format kode, class Tailwind, dan hasil test. |
 
 ### Langkah 2 — Ambil kode lalu buka VS Code
 
@@ -83,6 +96,70 @@ Setelah muncul `Server running on http://localhost:3000/`, buka alamat tersebut 
 > **Catatan fitur:** login lokal dan database berjalan di PC. Layanan yang memang dikelola dari server produksi—seperti penyimpanan foto profil, notifikasi ke pemilik proyek, dan proxy Google Maps—membutuhkan konfigurasi layanan terpisah untuk bekerja penuh di luar platform. Jangan menyalin token produksi ke laptop.
 
 Bagian **6. Memindahkan database produksi secara terkontrol** di bawah ini tidak perlu dipakai sekarang. Bagian tersebut baru relevan bila nanti Anda sudah ingin menyalin data nyata dengan persetujuan yang tepat.
+
+## Migrasi schema MySQL dengan Drizzle ORM
+
+> **Drizzle ORM tidak memindahkan data pasien produksi ke laptop.** Pada setup lokal kosong, Drizzle membaca file migration SQL yang sudah ada di repository lalu membuat struktur tabel yang sama pada database MySQL lokal. File schema TypeScript proyek berada di `drizzle/schema.ts`, sedangkan riwayat migration berada pada folder `drizzle/`.
+
+Proyek ini menggunakan pendekatan **schema-first dengan migration SQL yang dilacak Git**. `drizzle-kit generate` membuat file SQL dari perubahan di `drizzle/schema.ts`; `drizzle-kit migrate` menerapkan file SQL yang belum tercatat pada database. [1] [2]
+
+### A. Menyiapkan database lokal dari repository yang sudah ada
+
+Ini adalah perintah yang digunakan saat pertama kali menjalankan proyek pada database MySQL yang benar-benar kosong. Anda **tidak perlu** membuat migration baru.
+
+```powershell
+# Jalankan dari folder dbd-map-app
+pnpm db:migrate:local
+pnpm db:verify:local
+```
+
+Perintah pertama menerapkan seluruh migration di repository ke `dbd_jepara_local`. Perintah kedua hanya memeriksa koneksi dan tabel inti; tidak mengubah atau menambahkan data.
+
+### B. Membuat migration baru setelah mengubah struktur database
+
+Gunakan bagian ini hanya saat Anda atau developer menambah tabel, kolom, indeks, atau relasi baru. Jangan mengedit database langsung dari Workbench lalu berharap source code ikut berubah.
+
+| Urutan | Langkah | Perintah atau lokasi |
+|---:|---|---|
+| 1 | Ubah deklarasi schema TypeScript | `drizzle/schema.ts` |
+| 2 | Pastikan TypeScript valid | `pnpm check` |
+| 3 | Buat SQL migration baru | `pnpm db:generate:local` |
+| 4 | Baca file SQL yang baru dibuat | Folder `drizzle/` |
+| 5 | Terapkan migration ke MySQL lokal | `pnpm db:migrate:local` |
+| 6 | Periksa koneksi dan tabel inti | `pnpm db:verify:local` |
+| 7 | Uji aplikasi | `pnpm test` lalu `pnpm dev:local` |
+
+Contoh alurnya sebagai berikut:
+
+```powershell
+# 1. Edit drizzle/schema.ts di VS Code, lalu simpan
+pnpm check
+
+# 2. Drizzle membuat file SQL baru berdasarkan perbedaan schema
+pnpm db:generate:local
+
+# 3. Buka file SQL baru di folder drizzle dan periksa isinya
+
+# 4. Setelah yakin, terapkan ke MySQL lokal
+pnpm db:migrate:local
+pnpm db:verify:local
+```
+
+Jangan memakai `pnpm db:push` untuk langkah lokal pertama. Skrip tersebut menjalankan `generate` dan `migrate` sekaligus, sedangkan `db:migrate:local` sengaja memuat `.env.local` dan hanya menerapkan migration yang sudah ada. Memisahkan `generate` dan `migrate` membuat SQL dapat ditinjau sebelum struktur database berubah.
+
+## Pemecahan masalah umum
+
+| Pesan atau kondisi | Penyebab yang mungkin | Langkah perbaikan |
+|---|---|---|
+| `'node' is not recognized` | Node.js belum terpasang atau terminal lama masih terbuka. | Pasang Node.js 22 LTS, tutup semua PowerShell, lalu buka kembali dan jalankan `node -v`. |
+| `'pnpm' is not recognized` | Corepack belum aktif. | Jalankan `corepack enable`, lalu `corepack prepare pnpm@10.4.1 --activate`. |
+| `DATABASE_URL is required` | Perintah dijalankan tanpa `.env.local` atau dari folder yang salah. | Pastikan terminal berada di `dbd-map-app`, `.env.local` ada, lalu gunakan perintah berakhiran `:local`. |
+| `Access denied for user 'dbd_local_user'` | Password atau hak pengguna MySQL tidak sama dengan `.env.local`. | Ulangi SQL `CREATE USER`/`GRANT` dengan password yang sama, atau sesuaikan `DATABASE_URL`. |
+| `Unknown database 'dbd_jepara_local'` | Database belum dibuat. | Jalankan SQL pada Langkah 3 melalui MySQL Workbench. |
+| URL database tidak valid | Password MySQL mengandung karakter URL khusus seperti `@` atau `:`. | Gunakan password huruf dan angka untuk setup awal, atau URL-encode karakter khusus. |
+| Port 3000 digunakan | Aplikasi lain sedang memakai port tersebut. | Tutup aplikasi yang memakai port, atau gunakan `PORT=3001` di `.env.local`; server juga akan mencoba port berikutnya. |
+| Migration sudah pernah diterapkan | Database bukan kosong atau riwayat migration sudah ada. | Jalankan `pnpm db:verify:local`; jangan menghapus tabel atau riwayat migration pada database produksi. |
+| Peta/foto profil tidak berfungsi penuh lokal | Fitur tersebut memakai layanan terkelola produksi. | Tetap gunakan database lokal untuk pengembangan; jangan menyalin token produksi. |
 
 ## 1. Batasan dan pilihan yang tepat
 

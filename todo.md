@@ -5332,3 +5332,11 @@
 - [x] Clarify the exact MySQL Workbench, `.env.local`, migration, local admin, and VS Code commands for an empty database
 - [x] Verify the documented local setup commands and retain unit-test coverage for local database configuration
 - [x] Save checkpoint for the simplified local setup guide
+
+## Phase 689: Complete Windows and Drizzle Local Migration Guide
+- [x] Review the existing Windows guide, local commands, and Drizzle configuration for first-time setup clarity
+- [x] Document required Windows software, verification commands, and VS Code extensions from installation to project startup
+- [x] Document the safe Drizzle workflow for applying existing migrations and generating a new schema migration locally
+- [x] Add troubleshooting for common MySQL, environment variable, migration, and port errors
+- [x] Verify documented local commands and retain relevant unit-test coverage
+- [x] Save checkpoint for the complete Windows and Drizzle migration guide
