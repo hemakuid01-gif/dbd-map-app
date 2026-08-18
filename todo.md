@@ -5325,3 +5325,10 @@
 - [x] Update the VS Code Windows runbook with prerequisites, setup, secure configuration, migration, rollback, and verification steps
 - [x] Verify supporting scripts and documentation without exporting or copying live patient data
 - [x] Save checkpoint for the Windows local setup and database migration package
+
+## Phase 688: Simplified Windows and Empty MySQL Setup
+- [x] Review the existing Windows guide from the perspective of a first-time local setup without production data
+- [x] Add a concise start-here section that separates required setup from optional production-clone guidance
+- [x] Clarify the exact MySQL Workbench, `.env.local`, migration, local admin, and VS Code commands for an empty database
+- [x] Verify the documented local setup commands and retain unit-test coverage for local database configuration
+- [x] Save checkpoint for the simplified local setup guide

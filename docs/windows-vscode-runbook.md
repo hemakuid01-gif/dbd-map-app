@@ -4,6 +4,86 @@ Dokumen ini menjelaskan dua jalur yang berbeda. Jalur pertama membuat **database
 
 > **Penting:** paket ini tidak mengekspor atau melampirkan data pasien produksi. Ekspor hanya dilakukan oleh pemilik yang berwenang pada komputer sumber terpercaya, lalu dipindahkan ke laptop yang telah diamankan.
 
+## Mulai di sini: jalankan di PC dengan MySQL kosong
+
+Untuk kebutuhan Anda sekarang, cukup lakukan bagian ini. **Kodenya** disimpan pada folder `dbd-map-app` dan dibuka dengan VS Code. **Databasenya** tidak disimpan di VS Code, tetapi di aplikasi MySQL Server yang terpasang di laptop. Kita membuat database baru yang masih kosong, lalu aplikasi akan membuat seluruh tabelnya sendiri. Data pasien produksi tidak disentuh.
+
+| Urutan | Yang dikerjakan | Hasil yang diharapkan |
+|---:|---|---|
+| 1 | Pasang Node.js 22 LTS, Git, VS Code, MySQL Server, dan MySQL Workbench | Semua alat tersedia di laptop. |
+| 2 | Clone kode dari repositori GitHub ke folder PC | Folder `dbd-map-app` terbuka di VS Code. |
+| 3 | Buat database MySQL kosong | Database `dbd_jepara_local` tersedia. |
+| 4 | Isi `.env.local` | Aplikasi tahu alamat database lokal dan password admin lokal. |
+| 5 | Jalankan migrasi | Semua tabel aplikasi dibuat di MySQL. |
+| 6 | Buat admin lokal lalu jalankan server | Website terbuka di `http://localhost:3000`. |
+
+### Langkah 1 — Pasang aplikasi yang dibutuhkan
+
+Pasang **Node.js 22 LTS**, **Git for Windows**, **Visual Studio Code**, serta **MySQL Community Server + MySQL Workbench**. Saat instalasi MySQL, buat password untuk akun `root` dan simpan di tempat aman. Setelah itu buka **PowerShell** dan cek Node serta Git:
+
+```powershell
+node -v
+git --version
+```
+
+### Langkah 2 — Ambil kode lalu buka VS Code
+
+Di PowerShell, salin URL GitHub proyek dari panel GitHub proyek, lalu jalankan:
+
+```powershell
+git clone <URL-REPOSITORI-ANDA> dbd-map-app
+cd dbd-map-app
+corepack enable
+corepack prepare pnpm@10.4.1 --activate
+pnpm install --frozen-lockfile
+code .
+```
+
+### Langkah 3 — Buat database kosong melalui MySQL Workbench
+
+Buka MySQL Workbench, pilih koneksi lokal `Local instance MySQL`, masukkan password `root`, lalu buka tab SQL baru. Jalankan blok berikut satu kali. Ganti `PasswordLokalKuat123` dengan password Anda sendiri; pakai kombinasi huruf besar, huruf kecil, dan angka tanpa spasi.
+
+```sql
+CREATE DATABASE dbd_jepara_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'dbd_local_user'@'localhost' IDENTIFIED BY 'PasswordLokalKuat123';
+GRANT ALL PRIVILEGES ON dbd_jepara_local.* TO 'dbd_local_user'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Jika muncul pesan bahwa database atau pengguna sudah ada, itu berarti perintah tersebut pernah dijalankan. Jangan membuat database baru lagi; lanjut ke langkah berikutnya.
+
+### Langkah 4 — Buat berkas `.env.local`
+
+Di terminal VS Code yang berada dalam folder `dbd-map-app`, jalankan `notepad .env.local`. Salin template di bawah dan **samakan password database** dengan password pada langkah sebelumnya.
+
+```dotenv
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=mysql://dbd_local_user:PasswordLokalKuat123@127.0.0.1:3306/dbd_jepara_local
+JWT_SECRET=buat-rahasia-acak-panjang-untuk-lokal-saja
+LOCAL_ADMIN_INITIAL_PASSWORD=AdminLokalKuat123
+VITE_APP_ID=dbd-jepara-local
+```
+
+Simpan lalu tutup Notepad. File ini tidak boleh diunggah ke GitHub. Bila memakai karakter seperti `@`, `:`, `/`, atau `?` dalam password MySQL, URL database harus disandikan; agar langkah pertama lebih mudah, gunakan password kuat yang hanya berisi huruf dan angka.
+
+### Langkah 5 — Buat tabel, akun admin, lalu jalankan website
+
+Masih dari terminal VS Code di folder proyek, jalankan perintah ini **berurutan**:
+
+```powershell
+pnpm db:migrate:local
+pnpm db:verify:local
+pnpm local:admin:recover
+pnpm dev:local
+```
+
+Setelah muncul `Server running on http://localhost:3000/`, buka alamat tersebut di browser. Masuk menggunakan email **`admin.jepara@dinkes.go.id`** dan password yang Anda isi pada `LOCAL_ADMIN_INITIAL_PASSWORD`. Website, akun, dan tabel database sekarang berjalan dari laptop Anda. Untuk menghentikan server, tekan `Ctrl + C` pada terminal.
+
+> **Catatan fitur:** login lokal dan database berjalan di PC. Layanan yang memang dikelola dari server produksi—seperti penyimpanan foto profil, notifikasi ke pemilik proyek, dan proxy Google Maps—membutuhkan konfigurasi layanan terpisah untuk bekerja penuh di luar platform. Jangan menyalin token produksi ke laptop.
+
+Bagian **6. Memindahkan database produksi secara terkontrol** di bawah ini tidak perlu dipakai sekarang. Bagian tersebut baru relevan bila nanti Anda sudah ingin menyalin data nyata dengan persetujuan yang tepat.
+
 ## 1. Batasan dan pilihan yang tepat
 
 | Kebutuhan | Jalur yang dipakai | Data pasien produksi | Rahasia produksi |
