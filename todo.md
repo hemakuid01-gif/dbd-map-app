@@ -5354,3 +5354,10 @@
 - [x] Add an Admin Dinkes dashboard badge that counts pending facility staff registrations
 - [x] Add unit tests and verify the UI, full test suite, typecheck, build, and health check
 - [x] Save checkpoint for export, screenshot issue reports, and approval badge improvements
+
+## Phase 692: Period Export and Dashboard Staff Decisions
+- [x] Review the active date filters, CSV export contract, and facility staff approval policy
+- [x] Make the selected export period explicit in the CSV interface and exported filename
+- [x] Add a pending staff queue with safe approve or reject actions for the Admin Utama dashboard
+- [x] Add tests and verify date-filtered export plus staff decision actions, typecheck, build, and health check
+- [x] Save checkpoint for period export and dashboard staff decisions
