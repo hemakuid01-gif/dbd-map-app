@@ -485,6 +485,8 @@ export const appRouter = router({
 
     filteredSummary: protectedProcedure
       .input(z.object({
+        provinceId: z.number().int().positive().optional(),
+        regencyId: z.number().int().positive().optional(),
         clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]).optional(),
         startDate: z.date().optional(),
         endDate: z.date().optional(),
@@ -514,6 +516,8 @@ export const appRouter = router({
 
     exportCsv: adminProcedure
       .input(z.object({
+        provinceId: z.number().int().positive().optional(),
+        regencyId: z.number().int().positive().optional(),
         clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]).optional(),
         startDate: z.date().optional(),
         endDate: z.date().optional(),

@@ -5375,3 +5375,10 @@
 - [x] Add a compact daily trend chart above the table that follows the active export period
 - [x] Add unit tests and verify chart, filters, export alignment, full tests, typecheck, build, and health check
 - [x] Save checkpoint for patient summary and trend chart improvements
+
+## Phase 695: Regional Patient Filters and Trend Image Export
+- [x] Review region lookup queries, filtered summary contract, chart rendering, and image export utilities
+- [x] Add province and city or regency filters that update the patient table, summary, trend, and CSV or Excel export together
+- [x] Add accessible daily trend tooltip details and PNG or JPEG download controls for the chart
+- [x] Add tests and verify filters, tooltip data, chart image export, full test suite, typecheck, build, and health check
+- [x] Save checkpoint for regional filters and trend image export
