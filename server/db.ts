@@ -878,6 +878,67 @@ export async function getDBDCasesPaginated(filters?: {
   }
 }
 
+export type ManagementCaseFilters = {
+  provinceId?: number;
+  regencyId?: number;
+  severity?: "low" | "medium" | "high" | "critical";
+  clinicalStatus?: "outpatient" | "inpatient" | "recovered" | "deceased";
+  startDate?: Date;
+  endDate?: Date;
+  search?: string;
+  facilityKind?: FacilityKind;
+  facilityId?: number;
+  reportedBy?: number;
+};
+
+export async function getFilteredPatientSummary(filters?: ManagementCaseFilters) {
+  const db = await getDb();
+  const emptyStatuses = { outpatient: 0, inpatient: 0, recovered: 0, deceased: 0 };
+  if (!db) return { total: 0, statuses: emptyStatuses, trend: [] as Array<{ date: string; total: number }> };
+
+  const conditions = [];
+  if (filters?.provinceId !== undefined) conditions.push(eq(dbdCases.provinceId, filters.provinceId));
+  if (filters?.regencyId !== undefined) conditions.push(eq(dbdCases.regencyId, filters.regencyId));
+  if (filters?.severity) conditions.push(eq(dbdCases.severity, filters.severity));
+  if (filters?.clinicalStatus) conditions.push(eq(dbdCases.clinicalStatus, filters.clinicalStatus));
+  if (filters?.facilityKind === "puskesmas" && filters.facilityId) conditions.push(eq(dbdCases.puskesmasId, filters.facilityId));
+  if (filters?.facilityKind === "fasyankes" && filters.facilityId) conditions.push(eq(dbdCases.fasyankesId, filters.facilityId));
+  if (filters?.reportedBy) conditions.push(eq(dbdCases.reportedBy, filters.reportedBy));
+  if (filters?.startDate) conditions.push(gte(dbdCases.reportDate, filters.startDate));
+  if (filters?.endDate) conditions.push(lte(dbdCases.reportDate, filters.endDate));
+  if (filters?.search?.trim()) {
+    const term = `%${filters.search.trim()}%`;
+    conditions.push(or(
+      like(dbdCases.patientName, term),
+      like(dbdCases.description, term),
+      like(provinces.name, term),
+      like(regencies.name, term),
+      like(dbdCases.clinicalStatus, term),
+    ));
+  }
+  const where = conditions.length ? and(...conditions) : undefined;
+  const joinQuery = (query: ReturnType<typeof db.select>) => query.from(dbdCases)
+    .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
+    .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+  const statusQuery = db.select({ status: dbdCases.clinicalStatus, total: sql<number>`COUNT(*)` }).from(dbdCases)
+    .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
+    .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+  const trendDate = sql<string>`DATE_FORMAT(${dbdCases.reportDate}, '%Y-%m-%d')`;
+  const trendQuery = db.select({ date: trendDate, total: sql<number>`COUNT(*)` }).from(dbdCases)
+    .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
+    .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+  const [statusRows, trendRows] = await Promise.all([
+    (where ? statusQuery.where(where) : statusQuery).groupBy(dbdCases.clinicalStatus),
+    (where ? trendQuery.where(where) : trendQuery).groupBy(trendDate).orderBy(asc(trendDate)),
+  ]);
+  const statuses = { ...emptyStatuses };
+  for (const row of statusRows) {
+    if (row.status in statuses) statuses[row.status as keyof typeof statuses] = Number(row.total);
+  }
+  const trend = trendRows.map((row) => ({ date: String(row.date), total: Number(row.total) }));
+  return { total: Object.values(statuses).reduce((sum, value) => sum + value, 0), statuses, trend: trend.length > 60 ? trend.slice(-60) : trend };
+}
+
 /**
  * Get DBD case statistics
  */

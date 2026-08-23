@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   getDBDCases,
   getDBDCasesPaginated,
+  getFilteredPatientSummary,
   getDBDStats,
   getWeeklyTrend,
   getPatientRecap,
@@ -480,6 +481,19 @@ export const appRouter = router({
           ...scope,
           reportedBy: ctx.user.organizationRole === "facility_staff" ? ctx.user.id : undefined,
         });
+      }),
+
+    filteredSummary: protectedProcedure
+      .input(z.object({
+        clinicalStatus: z.enum(["outpatient", "inpatient", "recovered", "deceased"]).optional(),
+        startDate: z.date().optional(),
+        endDate: z.date().optional(),
+        search: z.string().trim().max(100).optional(),
+      }).refine((input) => !input.startDate || !input.endDate || input.startDate <= input.endDate, { message: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.", path: ["endDate"] }))
+      .query(({ input, ctx }) => {
+        if (ctx.user.role === "admin") return getFilteredPatientSummary(input);
+        const scope = assertFacilityAccess(ctx.user);
+        return getFilteredPatientSummary({ ...input, ...scope, reportedBy: ctx.user.organizationRole === "facility_staff" ? ctx.user.id : undefined });
       }),
 
     stats: publicProcedure.query(() => getDBDStats()),

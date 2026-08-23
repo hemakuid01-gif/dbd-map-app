@@ -5368,3 +5368,10 @@
 - [x] Add an Excel export option for filtered patient reports and managed account lists while preserving CSV
 - [x] Add tests that verify workbook metadata and formatting, then verify UI, full test suite, typecheck, build, and health check
 - [x] Save checkpoint for formatted spreadsheet exports
+
+## Phase 694: Filtered Patient Summary and Trend Chart
+- [x] Review filtered patient table data, existing patient summary helpers, and chart components
+- [x] Add clinical-status summary cards above the patient table that follow active filters
+- [x] Add a compact daily trend chart above the table that follows the active export period
+- [x] Add unit tests and verify chart, filters, export alignment, full tests, typecheck, build, and health check
+- [x] Save checkpoint for patient summary and trend chart improvements
