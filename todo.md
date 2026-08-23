@@ -5361,3 +5361,10 @@
 - [x] Add a pending staff queue with safe approve or reject actions for the Admin Utama dashboard
 - [x] Add tests and verify date-filtered export plus staff decision actions, typecheck, build, and health check
 - [x] Save checkpoint for period export and dashboard staff decisions
+
+## Phase 693: Formatted Excel Exports
+- [x] Review current patient and account CSV exports plus installed spreadsheet dependencies
+- [x] Build a reusable formatted Excel workbook generator with title, period, table headers, filters, widths, and clinical status styles
+- [x] Add an Excel export option for filtered patient reports and managed account lists while preserving CSV
+- [x] Add tests that verify workbook metadata and formatting, then verify UI, full test suite, typecheck, build, and health check
+- [x] Save checkpoint for formatted spreadsheet exports

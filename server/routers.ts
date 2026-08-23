@@ -522,6 +522,7 @@ export const appRouter = router({
 
         return {
           csv: createPatientReportCsv(rows),
+          rows,
           total: rows.length,
           truncated: firstPage.total > CASE_EXPORT_MAX_ROWS,
           filename: `laporan-pasien-dbd-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -881,6 +882,7 @@ export const appRouter = router({
           return {
             filename: `akun-${input.status}-${new Date().toISOString().slice(0, 10)}.csv`,
             csv: createAccountCsv(rows),
+            rows,
             total: rows.length,
           };
         }),
