@@ -4,6 +4,8 @@ export type FilteredPatientSummary = {
   total: number;
   statuses: Record<ClinicalStatus, number>;
   trend: Array<{ date: string; total: number }>;
+  gender: Array<{ label: string; total: number }>;
+  ageGroups: Array<{ label: string; total: number }>;
 };
 
 export function getFilteredSummaryStats(summary?: FilteredPatientSummary) {
@@ -18,4 +20,8 @@ export function getFilteredSummaryStats(summary?: FilteredPatientSummary) {
 
 export function formatTrendDate(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+}
+
+export function getVisibleDemographicData(items: Array<{ label: string; total: number }> | undefined) {
+  return (items ?? []).filter((item) => item.total > 0);
 }

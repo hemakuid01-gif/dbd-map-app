@@ -894,7 +894,11 @@ export type ManagementCaseFilters = {
 export async function getFilteredPatientSummary(filters?: ManagementCaseFilters) {
   const db = await getDb();
   const emptyStatuses = { outpatient: 0, inpatient: 0, recovered: 0, deceased: 0 };
-  if (!db) return { total: 0, statuses: emptyStatuses, trend: [] as Array<{ date: string; total: number }> };
+  const emptyDemographics = {
+    gender: [{ label: "Laki-laki", total: 0 }, { label: "Perempuan", total: 0 }, { label: "Lainnya/tidak diketahui", total: 0 }],
+    ageGroups: [{ label: "0–4", total: 0 }, { label: "5–14", total: 0 }, { label: "15–44", total: 0 }, { label: "45–64", total: 0 }, { label: "65+", total: 0 }, { label: "Tidak diketahui", total: 0 }],
+  };
+  if (!db) return { total: 0, statuses: emptyStatuses, trend: [] as Array<{ date: string; total: number }>, ...emptyDemographics };
 
   const conditions = [];
   if (filters?.provinceId !== undefined) conditions.push(eq(dbdCases.provinceId, filters.provinceId));
@@ -927,16 +931,37 @@ export async function getFilteredPatientSummary(filters?: ManagementCaseFilters)
   const trendQuery = db.select({ date: trendDate, total: sql<number>`COUNT(*)` }).from(dbdCases)
     .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
     .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
-  const [statusRows, trendRows] = await Promise.all([
+  const demographicQuery = db.select({ gender: dbdCases.gender, genderEncrypted: dbdCases.genderEncrypted, age: dbdCases.age }).from(dbdCases)
+    .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
+    .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
+  const [statusRows, trendRows, demographicRows] = await Promise.all([
     (where ? statusQuery.where(where) : statusQuery).groupBy(dbdCases.clinicalStatus),
     (where ? trendQuery.where(where) : trendQuery).groupBy(trendDate).orderBy(asc(trendDate)),
+    where ? demographicQuery.where(where) : demographicQuery,
   ]);
   const statuses = { ...emptyStatuses };
   for (const row of statusRows) {
     if (row.status in statuses) statuses[row.status as keyof typeof statuses] = Number(row.total);
   }
   const trend = trendRows.map((row) => ({ date: String(row.date), total: Number(row.total) }));
-  return { total: Object.values(statuses).reduce((sum, value) => sum + value, 0), statuses, trend: trend.length > 60 ? trend.slice(-60) : trend };
+  const genderTotals = { male: 0, female: 0, other: 0 };
+  const ageTotals = [0, 0, 0, 0, 0, 0];
+  for (const row of demographicRows) {
+    const gender = decryptGender(row.genderEncrypted ?? row.gender);
+    if (gender === "male") genderTotals.male += 1;
+    else if (gender === "female") genderTotals.female += 1;
+    else genderTotals.other += 1;
+    const age = row.age === null || row.age === undefined ? Number.NaN : Number(row.age);
+    const index = Number.isFinite(age) && age >= 0 ? age <= 4 ? 0 : age <= 14 ? 1 : age <= 44 ? 2 : age <= 64 ? 3 : 4 : 5;
+    ageTotals[index] += 1;
+  }
+  return {
+    total: Object.values(statuses).reduce((sum, value) => sum + value, 0),
+    statuses,
+    trend: trend.length > 60 ? trend.slice(-60) : trend,
+    gender: [{ label: "Laki-laki", total: genderTotals.male }, { label: "Perempuan", total: genderTotals.female }, { label: "Lainnya/tidak diketahui", total: genderTotals.other }],
+    ageGroups: [{ label: "0–4", total: ageTotals[0] }, { label: "5–14", total: ageTotals[1] }, { label: "15–44", total: ageTotals[2] }, { label: "45–64", total: ageTotals[3] }, { label: "65+", total: ageTotals[4] }, { label: "Tidak diketahui", total: ageTotals[5] }],
+  };
 }
 
 /**
