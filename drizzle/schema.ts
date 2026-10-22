@@ -84,6 +84,22 @@ export type AuthAudit = typeof authAudit.$inferSelect;
 export type InsertAuthAudit = typeof authAudit.$inferInsert;
 
 /**
+ * Shared login-throttling state. keyHash is an HMAC digest of a normalized
+ * account/IP identifier; raw email addresses and IP addresses are not stored.
+ */
+export const loginRateLimits = mysqlTable("login_rate_limits", {
+  id: int("id").autoincrement().primaryKey(),
+  keyHash: varchar("keyHash", { length: 128 }).notNull().unique(),
+  failedCount: int("failedCount").notNull().default(0),
+  windowStartedAt: timestamp("windowStartedAt").notNull(),
+  lockedUntil: timestamp("lockedUntil"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type LoginRateLimit = typeof loginRateLimits.$inferSelect;
+export type InsertLoginRateLimit = typeof loginRateLimits.$inferInsert;
+
+/**
  * Indonesian provinces reference table.
  * Stores province name and geographic center coordinates.
  */

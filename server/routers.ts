@@ -87,7 +87,7 @@ export const appRouter = router({
         const emailLower = input.email.toLowerCase().trim();
         const ip = ctx.req.ip || "unknown";
 
-        const rate = checkRateLimit(emailLower);
+        const rate = await checkRateLimit(emailLower, ip);
         if (!rate.allowed) {
           await logAuthAudit(emailLower, "login_rate_limited", ip, `Locked for ${rate.retryAfterSeconds}s`);
           throw new Error(`Terlalu banyak percobaan gagal. Coba lagi dalam ${rate.retryAfterSeconds} detik.`);
@@ -97,7 +97,7 @@ export const appRouter = router({
         const user = await getUserByOpenId(openId);
 
         if (!user) {
-          recordLoginAttempt(emailLower, false);
+          await recordLoginAttempt(emailLower, ip, false);
           await logAuthAudit(emailLower, "login_failed_not_found", ip);
           throw new Error("Email tidak terdaftar dalam sistem.");
         }
@@ -115,12 +115,12 @@ export const appRouter = router({
 
         const isValid = await verifyPassword(input.password, user.passwordHash);
         if (!isValid) {
-          recordLoginAttempt(emailLower, false);
+          await recordLoginAttempt(emailLower, ip, false);
           await logAuthAudit(emailLower, "login_failed_wrong_password", ip);
           throw new Error("Kata sandi salah.");
         }
 
-        recordLoginAttempt(emailLower, true);
+        await recordLoginAttempt(emailLower, ip, true);
         await logAuthAudit(emailLower, "login_success", ip);
 
         const sessionToken = await sdk.createSessionToken(openId, {
