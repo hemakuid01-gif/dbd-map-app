@@ -15,9 +15,9 @@ Pada implementasi saat ini, field sensitif pada laporan baru dienkripsi memakai 
 
 Sebelum rilis publik, selesaikan temuan berikut:
 
-1. Gunakan kunci enkripsi data pasien yang terpisah dari `JWT_SECRET`, simpan di secret manager/KMS, dan siapkan rotasi kunci.
-2. Backfill data lama ke kolom terenkripsi, verifikasi hasilnya, lalu hapus kolom plaintext lama. Jangan membiarkan dua sumber data aktif.
-3. Ganti pencarian `LIKE` pada nama pasien dengan blind index HMAC atau batasi pencarian PII hanya setelah otorisasi. Ciphertext acak memang tidak dapat dicari dengan `LIKE`.
+1. Gunakan kunci enkripsi data pasien yang terpisah dari `JWT_SECRET`, simpan di secret manager/KMS, dan siapkan rotasi kunci. **Sudah diterapkan pada tahap 2.**
+2. Backfill data lama ke kolom terenkripsi, verifikasi hasilnya, lalu hapus kolom plaintext lama. Jangan membiarkan dua sumber data aktif. **Sudah diterapkan; database saat ini tidak memiliki kasus pasien lama.**
+3. Ganti pencarian `LIKE` pada nama pasien dengan blind index HMAC atau batasi pencarian PII hanya setelah otorisasi. Ciphertext acak memang tidak dapat dicari dengan `LIKE`. **Blind index exact-match sudah diterapkan.**
 4. Pindahkan rate limit ke Redis atau tabel database bersama. Rate limit harus memperhitungkan identitas akun dan IP yang sudah dinormalisasi/hash.
 5. Pastikan ekspor CSV, Excel, PDF, audit log, backup, dan error log tidak memuat PII secara berlebihan.
 6. Tambahkan pengujian integrasi untuk otorisasi lintas fasilitas, masking, migrasi enkripsi, rotasi kunci, dan ekspor.
@@ -258,8 +258,8 @@ Jangan memakai `db:push` pada produksi sebagai pengganti migration yang ditinjau
 - [ ] Pengendali/prosesor dan narahubung privasi ditetapkan.
 - [ ] Kebijakan privasi serta retensi disetujui.
 - [ ] TLS, secure cookie, security headers, dan enkripsi disk aktif.
-- [ ] Kunci pasien terpisah dari `JWT_SECRET`, memiliki backup recovery dan prosedur rotasi.
-- [ ] Tidak ada plaintext PII tersisa setelah backfill.
+- [x] Kunci pasien terpisah dari `JWT_SECRET`, memiliki backup recovery dan prosedur rotasi.
+- [x] Tidak ada plaintext PII tersisa setelah backfill.
 - [ ] Peta publik, log, audit, error, dan ekspor telah diuji bebas PII berlebih.
 - [ ] Rate limit diuji lintas instance dan saat restart.
 - [ ] RBAC diuji untuk semua kombinasi peran/fasilitas.

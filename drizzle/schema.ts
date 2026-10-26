@@ -8,6 +8,7 @@ import {
   decimal,
   date,
   boolean,
+  index,
 } from "drizzle-orm/mysql-core";
 import { clinicalStatuses } from "../shared/clinical-status";
 
@@ -183,16 +184,11 @@ export const dbdCases = mysqlTable("dbd_cases", {
   reportDate: date("reportDate").notNull(),
   puskesmasId: int("puskesmasId"),
   fasyankesId: int("fasyankesId"),
-  patientName: varchar("patientName", { length: 255 }),
-  dateOfBirth: date("dateOfBirth"),
   age: int("age"),
   weight: decimal("weight", { precision: 5, scale: 2 }),
-  gender: mysqlEnum("gender", ["male", "female", "other"]),
-  identityNumber: varchar("identityNumber", { length: 50 }),
-  address: text("address"),
-  travelHistory: text("travelHistory"),
   // Encrypted application-layer storage for sensitive patient fields.
   patientNameEncrypted: text("patientNameEncrypted"),
+  patientNameSearchHash: varchar("patientNameSearchHash", { length: 64 }),
   dateOfBirthEncrypted: text("dateOfBirthEncrypted"),
   genderEncrypted: text("genderEncrypted"),
   identityNumberEncrypted: text("identityNumberEncrypted"),
@@ -204,7 +200,9 @@ export const dbdCases = mysqlTable("dbd_cases", {
   riskLevel: mysqlEnum("riskLevel", ["very_low", "low", "medium", "high", "critical"]).default("medium"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
+}, (table) => ({
+  patientNameSearchHashIdx: index("dbd_cases_patient_name_search_hash_idx").on(table.patientNameSearchHash),
+}));
 
 export type DBDCase = typeof dbdCases.$inferSelect;
 export type InsertDBDCase = typeof dbdCases.$inferInsert;

@@ -27,7 +27,7 @@ The CaseTable should reset `offset` to zero whenever search, filter, or sorting 
 
 ## Patient-data privacy
 
-Sensitive fields are encrypted with AES-256-GCM using a server-side key derived from `JWT_SECRET` and a versioned format (`enc:v1:`). New writes store ciphertext in companion columns and clear legacy plaintext columns. Reads for admin workflows decrypt in memory. Public map responses remove patient identity fields entirely.
+Sensitive fields are encrypted with AES-256-GCM using the dedicated server-side secret `PATIENT_DATA_ENCRYPTION_KEY_B64` and the versioned format `enc:v2:`. The database no longer has plaintext patient identity columns; reads for authorized workflows decrypt only in server memory. Exact patient-name search uses an HMAC blind index and does not support plaintext substring matching. Public map responses remove patient identity fields entirely.
 
 Audit snapshots redact patient identity fields and encrypted companion values before storing JSON in `case_history`. The backup CSV is admin-only and escapes every cell correctly. The one-time migration script is `scripts/migrate-patient-encryption.mjs`; it is idempotent and must run only with the production database credentials in an approved maintenance window.
 

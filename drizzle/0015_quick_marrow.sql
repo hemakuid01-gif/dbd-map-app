@@ -1,0 +1,1 @@
+CREATE INDEX `dbd_cases_patient_name_search_hash_idx` ON `dbd_cases` (`patientNameSearchHash`);

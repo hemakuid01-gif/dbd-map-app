@@ -74,6 +74,7 @@ NODE_ENV=development
 PORT=3000
 DATABASE_URL=mysql://dbd_local_user:PasswordLokalKuat123@127.0.0.1:3306/dbd_jepara_local
 JWT_SECRET=buat-rahasia-acak-panjang-untuk-lokal-saja
+PATIENT_DATA_ENCRYPTION_KEY_B64=buat-dengan-node-randomBytes-32-dan-base64
 LOCAL_ADMIN_INITIAL_PASSWORD=AdminLokalKuat123
 VITE_APP_ID=dbd-jepara-local
 ```
@@ -169,7 +170,7 @@ Jangan memakai `pnpm db:push` untuk langkah lokal pertama. Skrip tersebut menjal
 | Uji migrasi skema atau alur layanan | Database pengembangan kosong atau data tersamarkan | Tidak disalin | Tidak disalin |
 | Pemulihan terverifikasi atau investigasi yang disetujui | Klon produksi terkontrol | Disalin sementara | Hanya `JWT_SECRET` yang sama, melalui password manager |
 
-Nilai identitas pasien pada aplikasi ini dienkripsi menggunakan AES-256-GCM dengan kunci yang diturunkan dari `JWT_SECRET`. Karena itu, database produksi yang dipindahkan ke laptop **tidak dapat dibaca** bila laptop memakai `JWT_SECRET` baru. Sebaliknya, menyalin `JWT_SECRET` produksi ke laptop hanya boleh dilakukan apabila klon data benar-benar telah disetujui, perangkat memakai enkripsi disk, dan salinan akan dihapus setelah pekerjaan selesai.
+Nilai identitas pasien pada aplikasi ini dienkripsi menggunakan AES-256-GCM dengan `PATIENT_DATA_ENCRYPTION_KEY_B64`, yang terpisah dari `JWT_SECRET`. Karena itu, database produksi yang dipindahkan ke laptop **tidak dapat dibaca** bila laptop memakai kunci pasien yang berbeda. Menyalin kunci pasien produksi ke laptop hanya boleh dilakukan apabila klon data benar-benar telah disetujui, perangkat memakai enkripsi disk, dan salinan akan dihapus setelah pekerjaan selesai.
 
 ## 2. Perangkat yang diperlukan
 
@@ -220,7 +221,8 @@ VITE_APP_ID=dbd-jepara-local
 | Variabel | Dibutuhkan untuk | Catatan keamanan |
 |---|---|---|
 | `DATABASE_URL` | Koneksi MySQL lokal | Gunakan pengguna khusus lokal, bukan pengguna produksi. |
-| `JWT_SECRET` | Sesi lokal dan enkripsi PII baru | Buat nilai baru untuk database kosong. Jangan commit. |
+| `JWT_SECRET` | Sesi lokal | Buat nilai baru untuk database kosong. Jangan commit. |
+| `PATIENT_DATA_ENCRYPTION_KEY_B64` | Enkripsi PII pasien | Base64 dari 32 byte acak. Wajib diisi dan jangan commit. |
 | `LOCAL_ADMIN_INITIAL_PASSWORD` | Membuat ulang admin lokal | Hanya untuk akun lokal. Ganti setelah login pertama. |
 | `VITE_APP_ID` | Identitas aplikasi lokal | Gunakan label lokal. |
 
@@ -279,7 +281,7 @@ Pindahkan dump melalui media atau kanal terenkripsi yang disetujui. Bandingkan S
 pnpm db:verify:local
 ```
 
-Jika data pasien perlu dibaca pada klon, `JWT_SECRET` di `.env.local` harus cocok dengan rahasia sumber karena kunci enkripsi pasien diturunkan dari nilai tersebut. Salin nilai tersebut hanya melalui password manager yang disetujui dan jangan pernah mengirimkannya melalui chat atau commit Git. Bila tidak ada persetujuan untuk membawa rahasia produksi, jangan impor data pasien produksi; gunakan database kosong atau data tersamarkan.
+Jika data pasien perlu dibaca pada klon, `PATIENT_DATA_ENCRYPTION_KEY_B64` di `.env.local` harus cocok dengan kunci sumber. Salin nilai tersebut hanya melalui password manager yang disetujui dan jangan pernah mengirimkannya melalui chat atau commit Git. Bila tidak ada persetujuan untuk membawa rahasia produksi, jangan impor data pasien produksi; gunakan database kosong atau data tersamarkan.
 
 ### 6.4 Penutupan dan pemulihan
 

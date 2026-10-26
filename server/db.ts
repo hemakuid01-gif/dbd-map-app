@@ -2,7 +2,7 @@ import { eq, sql, and, gte, lte, like, or, asc, desc, inArray } from "drizzle-or
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, User, users, provinces, regencies, puskesmas, fasyankes, dbdCases, InsertDBDCase, authAudit } from "../drizzle/schema";
 import { ENV } from './_core/env';
-import { decryptPatientValue, encryptPatientFields } from './patient-crypto';
+import { createPatientSearchHash, decryptPatientValue, encryptPatientFields, type PatientSensitiveInput } from './patient-crypto';
 import { buildMonthlyAreaPriorities, type MonthlyAreaSourceRow } from './monthly-area-priority';
 
 function decryptGender(value: string | null | undefined): "male" | "female" | "other" | null {
@@ -10,9 +10,29 @@ function decryptGender(value: string | null | undefined): "male" | "female" | "o
   return decrypted === "male" || decrypted === "female" || decrypted === "other" ? decrypted : null;
 }
 
-function decryptPatientRow<T extends Record<string, unknown>>(row: T): T {
+type PatientDecryptedFields = {
+  patientName: string | null;
+  dateOfBirth: string | null;
+  gender: "male" | "female" | "other" | null;
+  identityNumber: string | null;
+  address: string | null;
+  travelHistory: string | null;
+};
+
+type PatientEncryptedColumns = {
+  patientNameEncrypted: unknown;
+  patientNameSearchHash: unknown;
+  dateOfBirthEncrypted: unknown;
+  genderEncrypted: unknown;
+  identityNumberEncrypted: unknown;
+  addressEncrypted: unknown;
+  travelHistoryEncrypted: unknown;
+};
+
+function decryptPatientRow<T extends PatientEncryptedColumns>(row: T): Omit<T, keyof PatientEncryptedColumns> & PatientDecryptedFields {
   const {
     patientNameEncrypted,
+    patientNameSearchHash: _patientNameSearchHash,
     dateOfBirthEncrypted,
     genderEncrypted,
     identityNumberEncrypted,
@@ -23,14 +43,16 @@ function decryptPatientRow<T extends Record<string, unknown>>(row: T): T {
 
   return {
     ...publicRow,
-    patientName: decryptPatientValue((patientNameEncrypted as string | null | undefined) ?? (row.patientName as string | null | undefined)),
-    dateOfBirth: decryptPatientValue((dateOfBirthEncrypted as string | null | undefined) ?? (row.dateOfBirth as string | null | undefined)),
-    gender: decryptGender((genderEncrypted as string | null | undefined) ?? (row.gender as string | null | undefined)),
-    identityNumber: decryptPatientValue((identityNumberEncrypted as string | null | undefined) ?? (row.identityNumber as string | null | undefined)),
-    address: decryptPatientValue((addressEncrypted as string | null | undefined) ?? (row.address as string | null | undefined)),
-    travelHistory: decryptPatientValue((travelHistoryEncrypted as string | null | undefined) ?? (row.travelHistory as string | null | undefined)),
-  } as unknown as T;
+    patientName: decryptPatientValue(patientNameEncrypted as string | null | undefined),
+    dateOfBirth: decryptPatientValue(dateOfBirthEncrypted as string | null | undefined),
+    gender: decryptGender(genderEncrypted as string | null | undefined),
+    identityNumber: decryptPatientValue(identityNumberEncrypted as string | null | undefined),
+    address: decryptPatientValue(addressEncrypted as string | null | undefined),
+    travelHistory: decryptPatientValue(travelHistoryEncrypted as string | null | undefined),
+  };
 }
+
+export type DBDCaseInput = Omit<InsertDBDCase, keyof PatientSensitiveInput> & PatientSensitiveInput;
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -704,15 +726,10 @@ export async function getDBDCases(filters?: {
         reportDate: dbdCases.reportDate,
         puskesmasId: dbdCases.puskesmasId,
         fasyankesId: dbdCases.fasyankesId,
-        patientName: dbdCases.patientName,
-        dateOfBirth: dbdCases.dateOfBirth,
         age: dbdCases.age,
         weight: dbdCases.weight,
-        gender: dbdCases.gender,
-        identityNumber: dbdCases.identityNumber,
-        address: dbdCases.address,
-        travelHistory: dbdCases.travelHistory,
         patientNameEncrypted: dbdCases.patientNameEncrypted,
+        patientNameSearchHash: dbdCases.patientNameSearchHash,
         dateOfBirthEncrypted: dbdCases.dateOfBirthEncrypted,
         genderEncrypted: dbdCases.genderEncrypted,
         identityNumberEncrypted: dbdCases.identityNumberEncrypted,
@@ -800,13 +817,16 @@ export async function getDBDCasesPaginated(filters?: {
     }
     if (filters?.search?.trim()) {
       const term = `%${filters.search.trim()}%`;
-      conditions.push(or(
-        like(dbdCases.patientName, term),
-        like(dbdCases.description, term),
-        like(provinces.name, term),
-        like(regencies.name, term),
-        like(dbdCases.clinicalStatus, term),
-      ));
+      const patientNameHash = createPatientSearchHash(filters.search.trim());
+      conditions.push(patientNameHash
+        ? or(
+          eq(dbdCases.patientNameSearchHash, patientNameHash),
+          like(dbdCases.description, term),
+          like(provinces.name, term),
+          like(regencies.name, term),
+          like(dbdCases.clinicalStatus, term),
+        )
+        : or(like(dbdCases.description, term), like(provinces.name, term), like(regencies.name, term), like(dbdCases.clinicalStatus, term)));
     }
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
@@ -829,15 +849,10 @@ export async function getDBDCasesPaginated(filters?: {
       reportDate: dbdCases.reportDate,
       puskesmasId: dbdCases.puskesmasId,
       fasyankesId: dbdCases.fasyankesId,
-      patientName: dbdCases.patientName,
-      dateOfBirth: dbdCases.dateOfBirth,
       age: dbdCases.age,
       weight: dbdCases.weight,
-      gender: dbdCases.gender,
-      identityNumber: dbdCases.identityNumber,
-      address: dbdCases.address,
-      travelHistory: dbdCases.travelHistory,
       patientNameEncrypted: dbdCases.patientNameEncrypted,
+      patientNameSearchHash: dbdCases.patientNameSearchHash,
       dateOfBirthEncrypted: dbdCases.dateOfBirthEncrypted,
       genderEncrypted: dbdCases.genderEncrypted,
       identityNumberEncrypted: dbdCases.identityNumberEncrypted,
@@ -912,13 +927,16 @@ export async function getFilteredPatientSummary(filters?: ManagementCaseFilters)
   if (filters?.endDate) conditions.push(lte(dbdCases.reportDate, filters.endDate));
   if (filters?.search?.trim()) {
     const term = `%${filters.search.trim()}%`;
-    conditions.push(or(
-      like(dbdCases.patientName, term),
-      like(dbdCases.description, term),
-      like(provinces.name, term),
-      like(regencies.name, term),
-      like(dbdCases.clinicalStatus, term),
-    ));
+    const patientNameHash = createPatientSearchHash(filters.search.trim());
+    conditions.push(patientNameHash
+      ? or(
+        eq(dbdCases.patientNameSearchHash, patientNameHash),
+        like(dbdCases.description, term),
+        like(provinces.name, term),
+        like(regencies.name, term),
+        like(dbdCases.clinicalStatus, term),
+      )
+      : or(like(dbdCases.description, term), like(provinces.name, term), like(regencies.name, term), like(dbdCases.clinicalStatus, term)));
   }
   const where = conditions.length ? and(...conditions) : undefined;
   const joinQuery = (query: ReturnType<typeof db.select>) => query.from(dbdCases)
@@ -931,7 +949,7 @@ export async function getFilteredPatientSummary(filters?: ManagementCaseFilters)
   const trendQuery = db.select({ date: trendDate, total: sql<number>`COUNT(*)` }).from(dbdCases)
     .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
     .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
-  const demographicQuery = db.select({ gender: dbdCases.gender, genderEncrypted: dbdCases.genderEncrypted, age: dbdCases.age }).from(dbdCases)
+  const demographicQuery = db.select({ genderEncrypted: dbdCases.genderEncrypted, age: dbdCases.age }).from(dbdCases)
     .leftJoin(provinces, eq(dbdCases.provinceId, provinces.id))
     .leftJoin(regencies, eq(dbdCases.regencyId, regencies.id));
   const [statusRows, trendRows, demographicRows] = await Promise.all([
@@ -947,7 +965,7 @@ export async function getFilteredPatientSummary(filters?: ManagementCaseFilters)
   const genderTotals = { male: 0, female: 0, other: 0 };
   const ageTotals = [0, 0, 0, 0, 0, 0];
   for (const row of demographicRows) {
-    const gender = decryptGender(row.genderEncrypted ?? row.gender);
+    const gender = decryptGender(row.genderEncrypted);
     if (gender === "male") genderTotals.male += 1;
     else if (gender === "female") genderTotals.female += 1;
     else genderTotals.other += 1;
@@ -1166,22 +1184,24 @@ export async function getDBDCaseById(id: number) {
 /**
  * Create a new DBD case
  */
-export async function createDBDCase(caseData: InsertDBDCase) {
+export async function createDBDCase(caseData: DBDCaseInput) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const encrypted = encryptPatientFields(caseData);
+  const {
+    patientName: _patientName,
+    dateOfBirth: _dateOfBirth,
+    gender: _gender,
+    identityNumber: _identityNumber,
+    address: _address,
+    travelHistory: _travelHistory,
+    ...nonSensitiveCaseData
+  } = caseData;
   const values = {
-    ...caseData,
+    ...nonSensitiveCaseData,
     age: calculateAge(caseData.dateOfBirth, caseData.reportDate),
     isVerified: true,
-
-    patientName: null,
-    dateOfBirth: null,
-    gender: null,
-    identityNumber: null,
-    address: null,
-    travelHistory: null,
     ...encrypted,
   };
   const result = await db.insert(dbdCases).values(values);
@@ -1191,11 +1211,20 @@ export async function createDBDCase(caseData: InsertDBDCase) {
 /**
  * Update a DBD case
  */
-export async function updateDBDCase(id: number, updates: Partial<InsertDBDCase>) {
+export async function updateDBDCase(id: number, updates: Partial<DBDCaseInput>) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const nextUpdates: Record<string, unknown> = { ...updates };
+  const {
+    patientName,
+    dateOfBirth,
+    gender,
+    identityNumber,
+    address,
+    travelHistory,
+    ...nonSensitiveUpdates
+  } = updates;
+  const nextUpdates: Record<string, unknown> = { ...nonSensitiveUpdates };
   const sensitiveFields = [
     ["patientName", "patientNameEncrypted"],
     ["dateOfBirth", "dateOfBirthEncrypted"],
@@ -1205,12 +1234,19 @@ export async function updateDBDCase(id: number, updates: Partial<InsertDBDCase>)
     ["travelHistory", "travelHistoryEncrypted"],
   ] as const;
 
+  const sensitiveUpdates: PatientSensitiveInput = {
+    patientName,
+    dateOfBirth,
+    gender,
+    identityNumber,
+    address,
+    travelHistory,
+  };
+  const encrypted = encryptPatientFields(sensitiveUpdates);
   for (const [field, encryptedField] of sensitiveFields) {
-    if (field in updates) {
-      nextUpdates[encryptedField] = encryptPatientFields({ [field]: updates[field as keyof InsertDBDCase] })[encryptedField];
-      nextUpdates[field] = null;
-    }
+    if (field in updates) nextUpdates[encryptedField] = encrypted[encryptedField];
   }
+  if ("patientName" in updates) nextUpdates.patientNameSearchHash = encrypted.patientNameSearchHash;
 
   const result = await db.update(dbdCases).set(nextUpdates as Partial<InsertDBDCase>).where(eq(dbdCases.id, id));
   return result;

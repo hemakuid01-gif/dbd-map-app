@@ -1,0 +1,1 @@
+ALTER TABLE `dbd_cases` ADD `patientNameSearchHash` varchar(64);

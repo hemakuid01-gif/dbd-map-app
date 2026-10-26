@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decryptPatientValue, encryptPatientValue, isEncryptedPatientValue, redactPatientSnapshot } from "./patient-crypto";
+import { createPatientSearchHash, decryptPatientValue, encryptPatientValue, isEncryptedPatientValue, redactPatientSnapshot } from "./patient-crypto";
 
 describe("patient data encryption", () => {
   it("round-trips sensitive values without storing plaintext", () => {
@@ -7,8 +7,15 @@ describe("patient data encryption", () => {
     const encrypted = encryptPatientValue(plaintext);
 
     expect(encrypted).not.toBe(plaintext);
+    expect(encrypted).toMatch(/^enc:v2:/);
     expect(isEncryptedPatientValue(encrypted)).toBe(true);
     expect(decryptPatientValue(encrypted)).toBe(plaintext);
+  });
+
+  it("uses a dedicated 32-byte patient encryption secret", () => {
+    const rawKey = process.env.PATIENT_DATA_ENCRYPTION_KEY_B64;
+    expect(rawKey).toBeTruthy();
+    expect(Buffer.from(rawKey!, "base64")).toHaveLength(32);
   });
 
   it("supports nullable values and dates", () => {
@@ -18,8 +25,15 @@ describe("patient data encryption", () => {
     expect(decryptPatientValue(encryptedDate)).toBe("2010-05-17");
   });
 
-  it("keeps legacy plaintext readable during migration", () => {
-    expect(decryptPatientValue("legacy-value")).toBe("legacy-value");
+  it("rejects plaintext after the encryption cutover", () => {
+    expect(() => decryptPatientValue("legacy-value")).toThrow(/encrypted v2/);
+  });
+
+  it("creates a stable opaque hash for exact patient-name search", () => {
+    const hash = createPatientSearchHash(" Siti   Ayu ");
+    expect(hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(hash).toBe(createPatientSearchHash("siti ayu"));
+    expect(hash).not.toContain("siti");
   });
 
   it("redacts patient data from audit snapshots", () => {
