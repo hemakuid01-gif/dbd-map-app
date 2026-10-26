@@ -21,8 +21,8 @@ const openId = `local_${email.replace(/[^a-z0-9]/g, "_")}`;
 const connection = await mysql.createConnection(databaseUrl);
 try {
   await connection.execute(
-    `INSERT INTO users (openId, name, email, passwordHash, loginMethod, role, accountType, isApproved, createdAt, updatedAt, lastSignedIn)
-     VALUES (?, ?, ?, ?, 'local', 'admin', 'dinkes_operator', TRUE, NOW(), NOW(), NOW())
+    `INSERT INTO users (openId, name, email, passwordHash, loginMethod, role, accountType, organizationRole, facilityKind, facilityId, isActive, isApproved, createdAt, updatedAt, lastSignedIn)
+     VALUES (?, ?, ?, ?, 'local', 'admin', 'dinkes_operator', 'dinkes_admin', NULL, NULL, TRUE, TRUE, NOW(), NOW(), NOW())
      ON DUPLICATE KEY UPDATE
        name = VALUES(name),
        email = VALUES(email),
@@ -30,6 +30,10 @@ try {
        loginMethod = 'local',
        role = 'admin',
        accountType = 'dinkes_operator',
+       organizationRole = 'dinkes_admin',
+       facilityKind = NULL,
+       facilityId = NULL,
+       isActive = TRUE,
        isApproved = TRUE,
        updatedAt = NOW()`,
     [openId, "Admin Dinkes Jepara", email, passwordHash]

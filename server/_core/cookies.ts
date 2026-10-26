@@ -43,6 +43,9 @@ export function getSessionCookieOptions(
     httpOnly: true,
     path: "/",
     sameSite: "none",
-    secure: isSecureRequest(req),
+    // The managed deployment terminates TLS at a reverse proxy. Force the
+    // Secure attribute in production so browsers accept SameSite=None cookies
+    // even when the internal Express hop reports HTTP.
+    secure: process.env.NODE_ENV === "production" || isSecureRequest(req),
   };
 }

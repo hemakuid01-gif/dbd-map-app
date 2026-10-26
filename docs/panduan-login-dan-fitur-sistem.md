@@ -58,12 +58,12 @@ Pengguna juga dapat mengganti kata sandi dengan memasukkan kata sandi saat ini d
 | Kontrol keamanan | Fungsi |
 |---|---|
 | Hash kata sandi | Kata sandi tidak disimpan dalam bentuk teks biasa. |
-| Pembatasan percobaan login | Mengurangi percobaan login berulang pada satu email. |
+| Pembatasan percobaan login | Mengurangi percobaan login berulang berdasarkan akun dan alamat IP; state disimpan bersama di database. |
 | Audit autentikasi | Mencatat login berhasil, login gagal, pembatasan login, logout, perubahan profil, dan perubahan kata sandi. |
 | Reset kata sandi admin | Admin Dinkes dapat mereset kata sandi akun yang dikelola bila diperlukan. |
 | Enkripsi data pasien | Identitas pasien tertentu disimpan menggunakan AES-256-GCM. |
 
-> **Catatan operasional:** pembatasan login saat ini disimpan di memori server. Untuk deployment multi-server berskala besar, pembatasan sebaiknya dipindahkan ke penyimpanan bersama seperti Redis atau database.
+> **Catatan operasional:** pembatasan login menggunakan tabel `login_rate_limits` di database bersama. Key akun dan IP disimpan sebagai HMAC, bukan email atau IP mentah. Redis masih dapat dipertimbangkan bila trafik login meningkat sangat besar.
 
 ## 5. Portal dan menu Admin Dinkes
 
