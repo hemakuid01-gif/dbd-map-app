@@ -87,6 +87,16 @@ describe("admin.resetData", () => {
     }
   });
 
+  it("should require backup before destructive reset", async () => {
+    const { ctx } = createAdminContext();
+    const caller = appRouter.createCaller(ctx);
+
+    await expect(caller.admin.resetData({
+      confirmText: "RESET_ALL_DATA",
+      includeBackup: false,
+    })).rejects.toThrow("Backup wajib dibuat");
+  });
+
   it("should allow admin with correct confirmation text", async () => {
     const { ctx } = createAdminContext();
     const caller = appRouter.createCaller(ctx);

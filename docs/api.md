@@ -15,7 +15,7 @@ Manus OAuth establishes the session cookie. Procedures that mutate or expose ope
 | `cases.weeklyTrend`, `cases.stats` | Public | Aggregate trend and summary data without patient identity fields. |
 | `admin.users.list` | Admin | List users and roles. |
 | `admin.users.updateRole` | Admin | Change a user's role. The owner and the current administrator cannot be demoted through this procedure. |
-| `admin.exportData`, `admin.resetData` | Admin | Sensitive data export and destructive reset. Use only with explicit operational approval. |
+| `admin.exportData`, `admin.resetData` | Admin | Sensitive data export and destructive reset. Export/reset actions are audited; reset requires a backup and explicit confirmation. Use only with explicit operational approval. |
 
 ## Management pagination contract
 

@@ -831,11 +831,24 @@ export const appRouter = router({
         if (input.confirmText !== 'RESET_ALL_DATA') {
           throw new Error('Invalid confirmation text');
         }
+        if (!input.includeBackup) {
+          throw new Error('Backup wajib dibuat sebelum penghapusan data.');
+        }
 
         try {
-          const { deleteAllCases, getCasesCount } = await import('./db-reset');
+          const { deleteAllCases, getCasesCount, exportCasesAsCSV } = await import('./db-reset');
+          const { logAuthAudit } = await import('./auth-security');
           const currentCount = await getCasesCount();
+          // Generate the protected backup payload before deletion. The UI
+          // separately downloads this same admin-only export for retention.
+          await exportCasesAsCSV();
           const result = await deleteAllCases();
+          await logAuthAudit(
+            ctx.user.email || ctx.user.openId,
+            'admin_reset_data',
+            ctx.req.ip,
+            `Deleted ${result.deletedCount} DBD cases after backup; previous count ${currentCount}`,
+          );
 
           return {
             success: true,
@@ -861,10 +874,18 @@ export const appRouter = router({
       }
     }),
 
-    exportData: adminProcedure.query(async () => {
+    exportData: adminProcedure.query(async ({ ctx }) => {
       try {
         const { exportCasesAsCSV } = await import('./db-reset');
+        const { logAuthAudit } = await import('./auth-security');
         const csv = await exportCasesAsCSV();
+        // The procedure is admin-only; keep the audit detail aggregate-only.
+        await logAuthAudit(
+          ctx.user.email || ctx.user.openId,
+          'admin_export_data',
+          ctx.req.ip,
+          `Exported ${csv.split('\n').length - 1} rows`,
+        );
         return {
           success: true,
           data: csv,

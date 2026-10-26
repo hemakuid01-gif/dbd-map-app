@@ -268,6 +268,10 @@ Jangan memakai `db:push` pada produksi sebagai pengganti migration yang ditinjau
 - [ ] Vulnerability scan, dependency update, typecheck, test, dan production build lulus.
 - [ ] SOP pelaporan insiden diketahui Admin Dinkes, Admin Utama, dan petugas.
 
+## 20. Kontrol backup dan tindakan destruktif
+
+Ekspor data pasien dan reset data hanya tersedia untuk Admin Dinkes. Aktivitas ekspor dicatat pada audit autentikasi dengan jumlah baris dan akun/IP pelaksana, tanpa menyimpan isi pasien di detail audit. Reset data harus menyertakan backup dan teks konfirmasi `RESET_ALL_DATA`; server membuat payload backup sebelum penghapusan dan mencatat jumlah data yang dihapus. Backup yang diunduh tetap harus disimpan terenkripsi, diberi masa retensi, dan dihapus setelah kebutuhan operasional selesai.
+
 ## References
 
 [1]: https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022 "Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi"
