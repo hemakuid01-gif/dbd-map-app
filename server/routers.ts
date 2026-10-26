@@ -40,6 +40,7 @@ import {
 } from "./db";
 import { getFacilityRegistrationPolicy } from "./facility-registration-policy";
 import { CASE_EXPORT_MAX_ROWS, createPatientReportCsv } from "./case-export";
+import { toPublicCase } from "./public-case";
 
 function assertFacilityAccess(user: NonNullable<import("./_core/context").TrpcContext["user"]>) {
   const scope = getUserFacilityScope(user);
@@ -452,7 +453,7 @@ export const appRouter = router({
       )
       .query(async ({ input }) => {
         const cases = await getDBDCases(input);
-        return cases.map(({ patientName: _patientName, dateOfBirth: _dateOfBirth, age: _age, weight: _weight, gender: _gender, identityNumber: _identityNumber, address: _address, travelHistory: _travelHistory, puskesmasId: _puskesmasId, fasyankesId: _fasyankesId, ...publicCase }) => publicCase);
+        return cases.map((caseRow) => toPublicCase(caseRow as Record<string, unknown>));
       }),
 
     managementList: protectedProcedure

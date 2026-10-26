@@ -272,6 +272,10 @@ Jangan memakai `db:push` pada produksi sebagai pengganti migration yang ditinjau
 
 Ekspor data pasien dan reset data hanya tersedia untuk Admin Dinkes. Aktivitas ekspor dicatat pada audit autentikasi dengan jumlah baris dan akun/IP pelaksana, tanpa menyimpan isi pasien di detail audit. Reset data harus menyertakan backup dan teks konfirmasi `RESET_ALL_DATA`; server membuat payload backup sebelum penghapusan dan mencatat jumlah data yang dihapus. Backup yang diunduh tetap harus disimpan terenkripsi, diberi masa retensi, dan dihapus setelah kebutuhan operasional selesai.
 
+## 21. Response publik dan minimisasi data
+
+Endpoint peta publik menggunakan allowlist yang hanya memuat ID wilayah, koordinat laporan, jumlah kasus/kematian, tingkat keparahan, status klinis agregat, tanggal laporan, dan level risiko. Field pasien, blind index, ID fasilitas, pelapor, catatan bebas, dan timestamp internal tidak dikirim ke browser publik. Kontrol ini diuji melalui regression test agar perubahan query tidak dapat membocorkan field baru secara tidak sengaja.
+
 ## References
 
 [1]: https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022 "Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi"
