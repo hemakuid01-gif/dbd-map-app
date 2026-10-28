@@ -280,6 +280,10 @@ Endpoint peta publik menggunakan allowlist yang hanya memuat ID wilayah, koordin
 
 Procedure Admin Dinkes harus memvalidasi `role=admin` dan `organizationRole=dinkes_admin`. Akun fasilitas tidak boleh memperoleh akses global hanya karena salah konfigurasi pada role teknis. Admin Utama dibatasi pada `facilityKind` dan `facilityId` miliknya, sedangkan Petugas dibatasi pada laporan yang dibuatnya. Aksi ubah/hapus wajib memeriksa ulang kepemilikan di server, bukan hanya menyembunyikan tombol di frontend.
 
+## 23. Impor massal
+
+Impor CSV/Excel hanya tersedia untuk Admin Dinkes dan dibatasi maksimal 5.000 baris per permintaan. Validasi ukuran dilakukan di server sebelum proses database, sehingga pembatasan tidak dapat dilewati hanya dengan memanipulasi frontend. Setelah proses selesai, audit hanya mencatat jumlah baris berhasil/gagal dan akun/IP pelaksana, bukan isi pasien.
+
 ## References
 
 [1]: https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022 "Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi"

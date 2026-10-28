@@ -42,6 +42,8 @@ import { getFacilityRegistrationPolicy } from "./facility-registration-policy";
 import { CASE_EXPORT_MAX_ROWS, createPatientReportCsv } from "./case-export";
 import { toPublicCase } from "./public-case";
 
+export const MAX_BULK_IMPORT_ROWS = 5_000;
+
 function assertFacilityAccess(user: NonNullable<import("./_core/context").TrpcContext["user"]>) {
   const scope = getUserFacilityScope(user);
   if (!scope) throw new Error("Akun Anda belum aktif atau belum terhubung ke fasilitas kesehatan.");
@@ -717,10 +719,11 @@ export const appRouter = router({
             travelhistory: z.string().optional(),
             description: z.string().optional(),
           })
-        )
+        ).max(MAX_BULK_IMPORT_ROWS, `Impor dibatasi maksimal ${MAX_BULK_IMPORT_ROWS.toLocaleString("id-ID")} baris.`)
       )
       .mutation(async ({ input, ctx }) => {
         const { createDBDCase } = await import("./db");
+        const { logAuthAudit } = await import("./auth-security");
         const results = { success: 0, failed: 0, errors: [] as string[] };
 
         for (let i = 0; i < input.length; i++) {
@@ -757,6 +760,12 @@ export const appRouter = router({
           }
         }
 
+        await logAuthAudit(
+          ctx.user!.email || ctx.user!.openId,
+          "admin_import_data",
+          ctx.req.ip,
+          `Imported ${input.length} rows; success ${results.success}; failed ${results.failed}`,
+        );
         return results;
       }),
   }),
