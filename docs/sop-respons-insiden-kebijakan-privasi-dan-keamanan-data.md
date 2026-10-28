@@ -276,6 +276,10 @@ Ekspor data pasien dan reset data hanya tersedia untuk Admin Dinkes. Aktivitas e
 
 Endpoint peta publik menggunakan allowlist yang hanya memuat ID wilayah, koordinat laporan, jumlah kasus/kematian, tingkat keparahan, status klinis agregat, tanggal laporan, dan level risiko. Field pasien, blind index, ID fasilitas, pelapor, catatan bebas, dan timestamp internal tidak dikirim ke browser publik. Kontrol ini diuji melalui regression test agar perubahan query tidak dapat membocorkan field baru secara tidak sengaja.
 
+## 22. RBAC lintas fasilitas
+
+Procedure Admin Dinkes harus memvalidasi `role=admin` dan `organizationRole=dinkes_admin`. Akun fasilitas tidak boleh memperoleh akses global hanya karena salah konfigurasi pada role teknis. Admin Utama dibatasi pada `facilityKind` dan `facilityId` miliknya, sedangkan Petugas dibatasi pada laporan yang dibuatnya. Aksi ubah/hapus wajib memeriksa ulang kepemilikan di server, bukan hanya menyembunyikan tombol di frontend.
+
 ## References
 
 [1]: https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022 "Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi"

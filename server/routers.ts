@@ -48,8 +48,12 @@ function assertFacilityAccess(user: NonNullable<import("./_core/context").TrpcCo
   return scope;
 }
 
+function isDinkesAdmin(user: NonNullable<import("./_core/context").TrpcContext["user"]>) {
+  return user.role === "admin" && (!user.organizationRole || user.organizationRole === "dinkes_admin");
+}
+
 function canManageFacilityCase(user: NonNullable<import("./_core/context").TrpcContext["user"]>, caseData: { puskesmasId: number | null; fasyankesId: number | null; reportedBy: number }) {
-  if (user.role === "admin") return true;
+  if (isDinkesAdmin(user)) return true;
   const scope = getUserFacilityScope(user);
   if (!scope) return false;
   const belongsToFacility = scope.facilityKind === "puskesmas"
@@ -178,8 +182,8 @@ export const appRouter = router({
         const { eq } = await import("drizzle-orm");
         const database = await getDb();
         if (!database) throw new Error("Database tidak tersedia");
-        await database.update(users).set({ name: input.name }).where(eq(users.id, ctx.user.id));
-        await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_name_updated", ctx.req.ip);
+        await database.update(users).set({ name: input.name }).where(eq(users.id, ctx.user!.id));
+        await logAuthAudit(ctx.user!.email || ctx.user!.openId, "profile_name_updated", ctx.req.ip);
         return { name: input.name };
       }),
 
@@ -195,15 +199,15 @@ export const appRouter = router({
 
         const photo = parseProfilePhotoDataUrl(input.imageData);
         const { url } = await storagePut(
-          `profile-photos/${ctx.user.id}/avatar.${photo.extension}`,
+          `profile-photos/${ctx.user!.id}/avatar.${photo.extension}`,
           photo.bytes,
           photo.mimeType,
         );
         const database = await getDb();
         if (!database) throw new Error("Database tidak tersedia");
 
-        await database.update(users).set({ profilePhotoUrl: url, avatarPreset: null }).where(eq(users.id, ctx.user.id));
-        await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_photo_updated", ctx.req.ip);
+        await database.update(users).set({ profilePhotoUrl: url, avatarPreset: null }).where(eq(users.id, ctx.user!.id));
+        await logAuthAudit(ctx.user!.email || ctx.user!.openId, "profile_photo_updated", ctx.req.ip);
         return { url };
       }),
 
@@ -217,8 +221,8 @@ export const appRouter = router({
 
         const database = await getDb();
         if (!database) throw new Error("Database tidak tersedia");
-        await database.update(users).set({ avatarPreset: input.preset, profilePhotoUrl: null }).where(eq(users.id, ctx.user.id));
-        await logAuthAudit(ctx.user.email || ctx.user.openId, "avatar_preset_selected", ctx.req.ip, input.preset || "initials");
+        await database.update(users).set({ avatarPreset: input.preset, profilePhotoUrl: null }).where(eq(users.id, ctx.user!.id));
+        await logAuthAudit(ctx.user!.email || ctx.user!.openId, "avatar_preset_selected", ctx.req.ip, input.preset || "initials");
         return { preset: input.preset };
       }),
 
@@ -230,8 +234,8 @@ export const appRouter = router({
 
       const database = await getDb();
       if (!database) throw new Error("Database tidak tersedia");
-      await database.update(users).set({ profilePhotoUrl: null, avatarPreset: null }).where(eq(users.id, ctx.user.id));
-      await logAuthAudit(ctx.user.email || ctx.user.openId, "profile_photo_removed", ctx.req.ip);
+      await database.update(users).set({ profilePhotoUrl: null, avatarPreset: null }).where(eq(users.id, ctx.user!.id));
+      await logAuthAudit(ctx.user!.email || ctx.user!.openId, "profile_photo_removed", ctx.req.ip);
       return { success: true };
     }),
 
@@ -257,7 +261,7 @@ export const appRouter = router({
         const success = await resetUserPasswordByAdmin(input.userId, input.newPassword);
         if (!success) throw new Error("Gagal mereset kata sandi");
 
-        await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_reset_password", ctx.req.ip, `Target user: ${targetUser.email}`);
+        await logAuthAudit(ctx.user!.email || ctx.user!.openId, "admin_reset_password", ctx.req.ip, `Target user: ${targetUser.email}`);
         return { success: true };
       }),
 
@@ -355,33 +359,33 @@ export const appRouter = router({
 
         if (input.approve) {
           await db.update(users).set({ isApproved: true }).where(eq(users.id, input.userId));
-          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_approve_user", ctx.req.ip, `Approved: ${target.email}`);
+          await logAuthAudit(ctx.user!.email || ctx.user!.openId, "admin_approve_user", ctx.req.ip, `Approved: ${target.email}`);
         } else {
           // Delete or reject unapproved user
           await db.delete(users).where(eq(users.id, input.userId));
-          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_reject_user", ctx.req.ip, `Rejected: ${target.email}`);
+          await logAuthAudit(ctx.user!.email || ctx.user!.openId, "admin_reject_user", ctx.req.ip, `Rejected: ${target.email}`);
         }
 
         return { success: true };
       }),
 
     myFacility: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.role === "admin") return null;
+      if (ctx.user!.role === "admin") return null;
       const scope = assertFacilityAccess(ctx.user);
       const facility = await getFacilityDetails(scope.facilityKind, scope.facilityId);
       if (!facility) throw new Error("Fasilitas pada akun ini tidak ditemukan.");
-      return { ...facility, organizationRole: ctx.user.organizationRole };
+      return { ...facility, organizationRole: ctx.user!.organizationRole };
     }),
 
     staffMembers: protectedProcedure.query(async ({ ctx }) => {
       const scope = assertFacilityAccess(ctx.user);
-      if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat melihat daftar petugas.");
+      if (ctx.user!.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat melihat daftar petugas.");
       return getFacilityStaffMembers(scope.facilityKind, scope.facilityId);
     }),
 
     pendingFacilityStaff: protectedProcedure.query(async ({ ctx }) => {
       const scope = assertFacilityAccess(ctx.user);
-      if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat melihat pendaftaran petugas.");
+      if (ctx.user!.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat melihat pendaftaran petugas.");
       return getFacilityPendingStaff(scope.facilityKind, scope.facilityId);
     }),
 
@@ -391,10 +395,10 @@ export const appRouter = router({
       .input(z.object({ staffId: z.number().int().positive(), approve: z.boolean() }))
       .mutation(async ({ input, ctx }) => {
         const scope = assertFacilityAccess(ctx.user);
-        if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat memproses pendaftaran petugas.");
+        if (ctx.user!.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat memproses pendaftaran petugas.");
         const staff = await setFacilityStaffApproval({ ...input, facilityKind: scope.facilityKind, facilityId: scope.facilityId });
         const { logAuthAudit } = await import("./auth-security");
-        await logAuthAudit(ctx.user.email || ctx.user.openId, input.approve ? "facility_admin_approve_staff" : "facility_admin_reject_staff", ctx.req.ip, `Staff: ${staff.email || staff.id}`);
+        await logAuthAudit(ctx.user!.email || ctx.user!.openId, input.approve ? "facility_admin_approve_staff" : "facility_admin_reject_staff", ctx.req.ip, `Staff: ${staff.email || staff.id}`);
         return { success: true };
       }),
 
@@ -402,7 +406,7 @@ export const appRouter = router({
       .input(z.object({ name: z.string().trim().min(2).max(160), email: z.string().email(), password: z.string().min(6).max(128) }))
       .mutation(async ({ input, ctx }) => {
         const scope = assertFacilityAccess(ctx.user);
-        if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat menambahkan petugas.");
+        if (ctx.user!.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat menambahkan petugas.");
         const { getUserByOpenId, upsertUser } = await import("./db");
         const { hashPassword } = await import("./auth-crypto");
         const { logAuthAudit } = await import("./auth-security");
@@ -420,11 +424,11 @@ export const appRouter = router({
           organizationRole: "facility_staff",
           facilityKind: scope.facilityKind,
           facilityId: scope.facilityId,
-          createdBy: ctx.user.id,
+          createdBy: ctx.user!.id,
           isApproved: true,
           isActive: true,
         });
-        await logAuthAudit(ctx.user.email || ctx.user.openId, "facility_admin_create_staff", ctx.req.ip, `Staff: ${email}; Facility: ${scope.facilityKind}:${scope.facilityId}`);
+        await logAuthAudit(ctx.user!.email || ctx.user!.openId, "facility_admin_create_staff", ctx.req.ip, `Staff: ${email}; Facility: ${scope.facilityKind}:${scope.facilityId}`);
         return { success: true };
       }),
 
@@ -432,10 +436,10 @@ export const appRouter = router({
       .input(z.object({ staffId: z.number().int().positive(), isActive: z.boolean() }))
       .mutation(async ({ input, ctx }) => {
         const scope = assertFacilityAccess(ctx.user);
-        if (ctx.user.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat mengubah status petugas.");
+        if (ctx.user!.organizationRole !== "facility_admin") throw new Error("Hanya Admin Utama yang dapat mengubah status petugas.");
         const staff = await setFacilityStaffActive({ ...input, facilityKind: scope.facilityKind, facilityId: scope.facilityId });
         const { logAuthAudit } = await import("./auth-security");
-        await logAuthAudit(ctx.user.email || ctx.user.openId, input.isActive ? "facility_admin_activate_staff" : "facility_admin_deactivate_staff", ctx.req.ip, `Staff: ${staff.email || staff.id}`);
+        await logAuthAudit(ctx.user!.email || ctx.user!.openId, input.isActive ? "facility_admin_activate_staff" : "facility_admin_deactivate_staff", ctx.req.ip, `Staff: ${staff.email || staff.id}`);
         return { success: true };
       }),
   }),
@@ -475,12 +479,12 @@ export const appRouter = router({
         })
       )
       .query(({ input, ctx }) => {
-        if (ctx.user.role === "admin") return getDBDCasesPaginated(input);
+        if (isDinkesAdmin(ctx.user)) return getDBDCasesPaginated(input);
         const scope = assertFacilityAccess(ctx.user);
         return getDBDCasesPaginated({
           ...input,
           ...scope,
-          reportedBy: ctx.user.organizationRole === "facility_staff" ? ctx.user.id : undefined,
+          reportedBy: ctx.user!.organizationRole === "facility_staff" ? ctx.user!.id : undefined,
         });
       }),
 
@@ -494,9 +498,9 @@ export const appRouter = router({
         search: z.string().trim().max(100).optional(),
       }).refine((input) => !input.startDate || !input.endDate || input.startDate <= input.endDate, { message: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.", path: ["endDate"] }))
       .query(({ input, ctx }) => {
-        if (ctx.user.role === "admin") return getFilteredPatientSummary(input);
+        if (isDinkesAdmin(ctx.user)) return getFilteredPatientSummary(input);
         const scope = assertFacilityAccess(ctx.user);
-        return getFilteredPatientSummary({ ...input, ...scope, reportedBy: ctx.user.organizationRole === "facility_staff" ? ctx.user.id : undefined });
+        return getFilteredPatientSummary({ ...input, ...scope, reportedBy: ctx.user!.organizationRole === "facility_staff" ? ctx.user!.id : undefined });
       }),
 
     stats: publicProcedure.query(() => getDBDStats()),
@@ -592,7 +596,7 @@ export const appRouter = router({
         const { createDBDCase } = await import("./db");
         const { logCaseCreated } = await import("./db-audit");
 
-        const scope = ctx.user.role === "admin" ? null : assertFacilityAccess(ctx.user);
+        const scope = isDinkesAdmin(ctx.user) ? null : assertFacilityAccess(ctx.user);
         const fasyankesId = scope?.facilityKind === "fasyankes"
           ? scope.facilityId
           : input.fasyankesName
@@ -607,7 +611,7 @@ export const appRouter = router({
           casesCount: 1,
           deathsCount: input.clinicalStatus === "deceased" ? 1 : 0,
           severity: "medium",
-          reportedBy: ctx.user.id,
+          reportedBy: ctx.user!.id,
           weight: input.weight === undefined ? undefined : String(input.weight),
         });
         
@@ -617,7 +621,7 @@ export const appRouter = router({
           if (caseId) {
             await logCaseCreated(
               Number(caseId),
-              ctx.user.id,
+              ctx.user!.id,
               input
             );
           }
@@ -651,7 +655,7 @@ export const appRouter = router({
         if (previousData && ctx.user?.id) {
           await logCaseUpdated(
             id,
-            ctx.user.id,
+            ctx.user!.id,
             previousData,
             updates
           );
@@ -668,7 +672,7 @@ export const appRouter = router({
         
         // Get case data before deletion for audit
         const caseData = await getDBDCaseById(input);
-        if (!caseData || !canManageFacilityCase(ctx.user, caseData) || (ctx.user.role !== "admin" && ctx.user.organizationRole !== "facility_admin")) {
+        if (!caseData || !canManageFacilityCase(ctx.user, caseData) || (!isDinkesAdmin(ctx.user) && ctx.user!.organizationRole !== "facility_admin")) {
           throw new Error("Hanya Admin Dinkes atau Admin Utama fasilitas yang dapat menghapus laporan ini.");
         }
         
@@ -678,7 +682,7 @@ export const appRouter = router({
         if (caseData && ctx.user?.id) {
           await logCaseDeleted(
             input,
-            ctx.user.id,
+            ctx.user!.id,
             caseData
           );
         }
@@ -845,7 +849,7 @@ export const appRouter = router({
           await exportCasesAsCSV();
           const result = await deleteAllCases();
           await logAuthAudit(
-            ctx.user.email || ctx.user.openId,
+            ctx.user!.email || ctx.user!.openId,
             'admin_reset_data',
             ctx.req.ip,
             `Deleted ${result.deletedCount} DBD cases after backup; previous count ${currentCount}`,
@@ -882,7 +886,7 @@ export const appRouter = router({
         const csv = await exportCasesAsCSV();
         // The procedure is admin-only; keep the audit detail aggregate-only.
         await logAuthAudit(
-          ctx.user.email || ctx.user.openId,
+          ctx.user!.email || ctx.user!.openId,
           'admin_export_data',
           ctx.req.ip,
           `Exported ${csv.split('\n').length - 1} rows`,
@@ -932,7 +936,7 @@ export const appRouter = router({
           role: z.enum(["user", "admin"]),
         }))
         .mutation(({ input, ctx }) => {
-          if (input.userId === ctx.user.id && input.role === "user") {
+          if (input.userId === ctx.user!.id && input.role === "user") {
             throw new Error("You cannot remove your own admin access");
           }
           return updateUserRole(input.userId, input.role);
@@ -945,20 +949,20 @@ export const appRouter = router({
           role: z.enum(["user", "admin"]),
         }))
         .mutation(async ({ input, ctx }) => {
-          if (input.userId === ctx.user.id && input.role !== "admin") {
+          if (input.userId === ctx.user!.id && input.role !== "admin") {
             throw new Error("You cannot remove your own admin access");
           }
           const result = await updateManagedUser(input);
           const { logAuthAudit } = await import("./auth-security");
-          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_update_user", ctx.req.ip, `Updated: ${result.email}`);
+          await logAuthAudit(ctx.user!.email || ctx.user!.openId, "admin_update_user", ctx.req.ip, `Updated: ${result.email}`);
           return result;
         }),
       delete: adminProcedure
         .input(z.object({ userId: z.number().int().positive() }))
         .mutation(async ({ input, ctx }) => {
-          const result = await deleteManagedUser(input.userId, ctx.user.id);
+          const result = await deleteManagedUser(input.userId, ctx.user!.id);
           const { logAuthAudit } = await import("./auth-security");
-          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_delete_user", ctx.req.ip, `Deleted: ${result.email}`);
+          await logAuthAudit(ctx.user!.email || ctx.user!.openId, "admin_delete_user", ctx.req.ip, `Deleted: ${result.email}`);
           return result;
         }),
     }),

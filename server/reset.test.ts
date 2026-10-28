@@ -54,7 +54,42 @@ function createUserContext(): { ctx: TrpcContext } {
   return { ctx };
 }
 
+function createFacilityAdminContext(): { ctx: TrpcContext } {
+  const user: AuthenticatedAdmin = {
+    id: 3,
+    openId: "facility-admin",
+    email: "facility-admin@example.com",
+    name: "Facility Admin",
+    loginMethod: "test",
+    role: "admin",
+    organizationRole: "facility_admin",
+    facilityKind: "puskesmas",
+    facilityId: 9,
+    isApproved: true,
+    isActive: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    lastSignedIn: new Date(),
+  };
+
+  return {
+    ctx: {
+      user,
+      req: { protocol: "https", headers: {} } as TrpcContext["req"],
+      res: {} as TrpcContext["res"],
+    },
+  };
+}
+
 describe("admin.resetData", () => {
+  it("should reject a facility admin even if its technical role is admin", async () => {
+    const caller = appRouter.createCaller(createFacilityAdminContext().ctx);
+    await expect(caller.admin.resetData({
+      confirmText: "RESET_ALL_DATA",
+      includeBackup: true,
+    })).rejects.toThrow("required permission");
+  });
+
   it("should reject non-admin users", async () => {
     const { ctx } = createUserContext();
     const caller = appRouter.createCaller(ctx);
