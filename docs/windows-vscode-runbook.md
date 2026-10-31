@@ -81,6 +81,29 @@ VITE_APP_ID=dbd-jepara-local
 
 Simpan lalu tutup Notepad. File ini tidak boleh diunggah ke GitHub. Bila memakai karakter seperti `@`, `:`, `/`, atau `?` dalam password MySQL, URL database harus disandikan; agar langkah pertama lebih mudah, gunakan password kuat yang hanya berisi huruf dan angka.
 
+#### Membuat secret lokal dengan aman
+
+Jangan memakai teks contoh untuk `JWT_SECRET` atau `PATIENT_DATA_ENCRYPTION_KEY_B64`. Dari terminal VS Code, jalankan dua perintah berikut lalu salin hasilnya ke `.env.local`. Jangan membagikan hasilnya di chat, screenshot, GitHub, atau tiket dukungan.
+
+```powershell
+node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(48).toString('hex'))"
+node -e "console.log('PATIENT_DATA_ENCRYPTION_KEY_B64=' + require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Contoh `.env.local` yang benar untuk database kosong:
+
+```dotenv
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=mysql://dbd_local_user:PasswordLokalKuat123@127.0.0.1:3306/dbd_jepara_local
+JWT_SECRET=hasil-perintah-random-pertama
+PATIENT_DATA_ENCRYPTION_KEY_B64=hasil-perintah-random-kedua
+LOCAL_ADMIN_INITIAL_PASSWORD=PasswordAdminLokalYangKuat
+VITE_APP_ID=dbd-jepara-local
+```
+
+`PATIENT_DATA_ENCRYPTION_KEY_B64` harus tepat berasal dari 32 byte acak. Jangan menggantinya setelah database lokal berisi data pasien, kecuali menjalankan prosedur rotasi kunci yang terencana; kunci berbeda membuat ciphertext lama tidak dapat dibaca.
+
 ### Langkah 5 — Buat tabel, akun admin, lalu jalankan website
 
 Masih dari terminal VS Code di folder proyek, jalankan perintah ini **berurutan**:
@@ -93,6 +116,42 @@ pnpm dev:local
 ```
 
 Setelah muncul `Server running on http://localhost:3000/`, buka alamat tersebut di browser. Masuk menggunakan email **`admin.jepara@dinkes.go.id`** dan password yang Anda isi pada `LOCAL_ADMIN_INITIAL_PASSWORD`. Website, akun, dan tabel database sekarang berjalan dari laptop Anda. Untuk menghentikan server, tekan `Ctrl + C` pada terminal.
+
+### Langkah 6 — Pemeriksaan bahwa aplikasi benar-benar memakai database lokal
+
+Sebelum memasukkan data apa pun, pastikan terminal berada di folder proyek dan jalankan:
+
+```powershell
+Get-Location
+pnpm db:verify:local
+```
+
+Output pemeriksa harus menyatakan koneksi berhasil dan tabel inti tersedia. Jika ingin memastikan layanan MySQL aktif, gunakan:
+
+```powershell
+Get-Service MySQL*
+```
+
+Status service yang dipakai harus `Running`. Nama service dapat berupa `MySQL80` atau variasi lain tergantung installer.
+
+### Langkah 7 — Checklist uji fungsi lokal
+
+Gunakan data dummy, bukan NIK atau identitas pasien asli. Jalankan checklist ini secara berurutan:
+
+1. Login sebagai `admin.jepara@dinkes.go.id`.
+2. Buka Dashboard dan pastikan halaman tidak menampilkan error koneksi.
+3. Buat satu laporan pasien dummy dari **Report New Case**.
+4. Pastikan jumlah kasus, grafik, tren, dan tabel berubah setelah penyimpanan.
+5. Buka **Daftar Pasien DBD**, coba pencarian, status klinis, rentang tanggal, wilayah, pagination, dan pengurutan.
+6. Uji ekspor CSV, Excel, PDF individu, dan PDF laporan; pastikan file dapat dibuka.
+7. Buka peta publik dalam jendela private/incognito; pastikan tidak ada nama, NIK, alamat, atau tanggal lahir.
+8. Buat akun Admin Utama dummy, lalu cek bahwa akun tersebut belum dapat masuk sebelum disetujui Admin Dinkes.
+9. Setujui akun Admin Utama, masuk sebagai Admin Utama, dan pastikan hanya fasilitasnya yang terlihat.
+10. Buat akun Petugas dummy dari alur pendaftaran atau Kelola Petugas; uji persetujuan, login, dan pembatasan laporan.
+11. Uji ganti password, logout, login ulang, foto/avatar, dan pesan error password salah.
+12. Jalankan `pnpm test` dan `pnpm check` sebelum menyimpulkan setup berhasil.
+
+Setelah selesai, hapus data dummy bila diperlukan. Jangan menguji dengan data pasien sungguhan di laptop pribadi sebelum ada persetujuan, enkripsi disk, kontrol akses Windows, backup, dan prosedur penghapusan.
 
 > **Catatan fitur:** login lokal dan database berjalan di PC. Layanan yang memang dikelola dari server produksi—seperti penyimpanan foto profil, notifikasi ke pemilik proyek, dan proxy Google Maps—membutuhkan konfigurasi layanan terpisah untuk bekerja penuh di luar platform. Jangan menyalin token produksi ke laptop.
 

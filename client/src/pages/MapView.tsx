@@ -79,7 +79,6 @@ export default function MapViewPage() {
     async () => {
       await Promise.all([refetchCases(), refetchStats(), refetchNotifications()]);
       setLastUpdate(new Date());
-      toast.info("Data updated", { duration: 2000 });
     },
     {
       interval: 5 * 60 * 1000, // 5 minutes
