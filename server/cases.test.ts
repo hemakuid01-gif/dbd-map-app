@@ -9,6 +9,8 @@ const adminUser = {
   name: "Admin User",
   loginMethod: "test",
   role: "admin" as const,
+  organizationRole: "dinkes_admin" as const,
+  isPrimaryAdmin: true,
   createdAt: new Date(),
   updatedAt: new Date(),
   lastSignedIn: new Date(),

@@ -142,6 +142,10 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.isApproved = true;
       updateSet.isApproved = true;
     }
+    if (user.isPrimaryAdmin !== undefined) {
+      values.isPrimaryAdmin = user.isPrimaryAdmin;
+      updateSet.isPrimaryAdmin = user.isPrimaryAdmin;
+    }
 
     if (!values.lastSignedIn) {
       values.lastSignedIn = new Date();
@@ -188,6 +192,7 @@ export async function getUsersForAdmin() {
     facilityId: users.facilityId,
     isActive: users.isActive,
     isApproved: users.isApproved,
+    isPrimaryAdmin: users.isPrimaryAdmin,
     createdAt: users.createdAt,
     updatedAt: users.updatedAt,
     lastSignedIn: users.lastSignedIn,
@@ -228,6 +233,7 @@ const accountSelect = {
   facilityId: users.facilityId,
   isActive: users.isActive,
   isApproved: users.isApproved,
+  isPrimaryAdmin: users.isPrimaryAdmin,
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
   lastSignedIn: users.lastSignedIn,

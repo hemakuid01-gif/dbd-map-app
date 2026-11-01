@@ -46,3 +46,20 @@ export const adminProcedure = t.procedure.use(
     });
   }),
 );
+
+export const primaryAdminProcedure = adminProcedure.use(
+  t.middleware(async opts => {
+    const { ctx, next } = opts;
+
+    if (!ctx.user || !ctx.user.isPrimaryAdmin) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Hanya Admin Dinkes Utama yang dapat melakukan tindakan ini." });
+    }
+
+    return next({
+      ctx: {
+        ...ctx,
+        user: ctx.user,
+      },
+    });
+  }),
+);

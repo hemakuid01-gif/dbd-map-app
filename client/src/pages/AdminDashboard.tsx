@@ -3,7 +3,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart3, Table2, Brain, RotateCcw, ArrowRight, ClipboardPlus, ShieldCheck, Activity, CircleAlert, MapPinned } from "lucide-react";
+import { BarChart3, Table2, Brain, RotateCcw, ArrowRight, ClipboardPlus, ShieldCheck, Activity, CircleAlert, MapPinned, UsersRound } from "lucide-react";
 import CaseTable from "@/components/admin/CaseTable";
 import DashboardStats from "@/components/admin/DashboardStats";
 import TrendChart from "@/components/admin/TrendChart";
@@ -12,6 +12,7 @@ import PatientRecap from "@/components/admin/PatientRecap";
 import MonthlyResponsePriority from "@/components/admin/MonthlyResponsePriority";
 import LoginSecurityAlert from "@/components/admin/LoginSecurityAlert";
 import { ResetDataModal } from "@/components/admin/ResetDataModal";
+import DinkesAdminPanel from "@/components/admin/DinkesAdminPanel";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Link } from "wouter";
@@ -27,6 +28,7 @@ export default function AdminDashboard() {
   const stats = statsQuery.data;
   const pendingCount = pendingQuery.data?.length ?? 0;
   const pendingStaffCount = pendingStaffQuery.data ?? 0;
+  const isPrimaryAdmin = user?.role === "admin" && user.isPrimaryAdmin;
 
   return (
     <DashboardLayout>
@@ -70,7 +72,7 @@ export default function AdminDashboard() {
             <h2 className="text-xl font-bold text-foreground">Operasional Surveilans</h2>
             <p className="mt-1 text-sm text-muted-foreground">Data aktif diperbarui otomatis selama dashboard terbuka.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {isPrimaryAdmin ? <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => setShowResetModal(true)}
               variant="outline"
@@ -79,11 +81,11 @@ export default function AdminDashboard() {
               <RotateCcw className="w-4 h-4" />
               Reset Data
             </Button>
-          </div>
+          </div> : null}
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className={`grid w-full ${isPrimaryAdmin ? "grid-cols-5" : "grid-cols-4"}`}>
             <TabsTrigger value="overview" className="gap-2">
               <BarChart3 className="w-4 h-4" />
               Overview
@@ -100,6 +102,7 @@ export default function AdminDashboard() {
               <Brain className="w-4 h-4" />
               Prediction
             </TabsTrigger>
+            {isPrimaryAdmin ? <TabsTrigger value="dinkes-admins" className="gap-2"><UsersRound className="h-4 w-4" /> Admin Dinkes</TabsTrigger> : null}
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6" key={`overview-${refreshTrigger}`}>
@@ -120,6 +123,8 @@ export default function AdminDashboard() {
           <TabsContent value="prediction" className="space-y-6" key={`prediction-${refreshTrigger}`}>
             <PredictionAnalytics refreshTrigger={refreshTrigger} key={`prediction-${refreshTrigger}`} />
           </TabsContent>
+
+          {isPrimaryAdmin ? <TabsContent value="dinkes-admins" className="space-y-6"><DinkesAdminPanel /></TabsContent> : null}
         </Tabs>
 
         <ResetDataModal

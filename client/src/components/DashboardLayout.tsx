@@ -48,7 +48,7 @@ const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/admin", adminOnly: true },
   { icon: FilePlus2, label: "Report New Case", path: "/admin/report", adminOnly: true },
   { icon: ShieldCheck, label: "Account Approvals", path: "/admin/approvals", adminOnly: true },
-  { icon: Users, label: "User Management", path: "/admin/users", adminOnly: true },
+  { icon: Users, label: "User Management", path: "/admin/users", adminOnly: true, primaryAdminOnly: true },
   { icon: History, label: "Activity History", path: "/admin/activity", adminOnly: true },
   { icon: LayoutDashboard, label: "Portal Fasilitas", path: "/facility", facilityOnly: true },
   { icon: FilePlus2, label: "Catat Pasien DBD", path: "/facility/report", facilityOnly: true },
@@ -211,6 +211,7 @@ function DashboardLayoutContent({
     knownPendingStaffIds.current = currentIds;
   }, [pendingStaffQuery.data]);
   const visibleMenuItems = menuItems.filter((item) => {
+    if (item.primaryAdminOnly) return user?.role === "admin" && user.isPrimaryAdmin;
     if (item.adminOnly) return user?.role === "admin";
     if (item.facilityOnly) return user?.role !== "admin" && (user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff");
     if (item.facilityAdminOnly) return user?.role !== "admin" && user?.organizationRole === "facility_admin";

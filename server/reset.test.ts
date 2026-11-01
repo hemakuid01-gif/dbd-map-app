@@ -12,6 +12,8 @@ function createAdminContext(): { ctx: TrpcContext } {
     name: "Admin User",
     loginMethod: "test",
     role: "admin",
+    organizationRole: "dinkes_admin",
+    isPrimaryAdmin: true,
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),

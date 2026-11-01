@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router, adminProcedure, protectedProcedure } from "./_core/trpc";
+import { publicProcedure, router, adminProcedure, primaryAdminProcedure, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import {
   getDBDCases,
@@ -241,7 +241,7 @@ export const appRouter = router({
       return { success: true };
     }),
 
-    adminResetPassword: adminProcedure
+    adminResetPassword: primaryAdminProcedure
       .input(
         z.object({
           userId: z.number(),
@@ -834,7 +834,7 @@ export const appRouter = router({
 
   // Data Reset & Management
   admin: router({
-    resetData: adminProcedure
+    resetData: primaryAdminProcedure
       .input(
         z.object({
           confirmText: z.string(),
@@ -888,7 +888,7 @@ export const appRouter = router({
       }
     }),
 
-    exportData: adminProcedure.query(async ({ ctx }) => {
+    exportData: primaryAdminProcedure.query(async ({ ctx }) => {
       try {
         const { exportCasesAsCSV } = await import('./db-reset');
         const { logAuthAudit } = await import('./auth-security');
@@ -914,8 +914,49 @@ export const appRouter = router({
     }),
 
     users: router({
-      list: adminProcedure.query(() => getUsersForAdmin()),
-      page: adminProcedure
+      createDinkesAdmin: primaryAdminProcedure
+        .input(z.object({
+          name: z.string().trim().min(2).max(160),
+          email: z.string().email(),
+          password: z.string().min(8).max(128),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          const { getDb, getUserByOpenId, upsertUser } = await import("./db");
+          const { users } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const { hashPassword } = await import("./auth-crypto");
+          const { logAuthAudit } = await import("./auth-security");
+
+          const email = input.email.toLowerCase().trim();
+          const openId = `local_${email.replace(/[^a-z0-9]/g, "_")}`;
+          const db = await getDb();
+          if (!db) throw new Error("Database tidak tersedia");
+          if (await getUserByOpenId(openId)) throw new Error("Email sudah terdaftar. Gunakan email lain.");
+          const existingEmail = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+          if (existingEmail[0]) throw new Error("Email sudah terdaftar. Gunakan email lain.");
+
+          await upsertUser({
+            openId,
+            name: input.name,
+            email,
+            passwordHash: await hashPassword(input.password),
+            loginMethod: "local",
+            role: "admin",
+            accountType: "dinkes_operator",
+            organizationRole: "dinkes_admin",
+            facilityKind: null,
+            facilityId: null,
+            createdBy: ctx.user.id,
+            isActive: true,
+            isApproved: true,
+            isPrimaryAdmin: false,
+          });
+
+          await logAuthAudit(ctx.user.email || ctx.user.openId, "admin_create_dinkes_admin", ctx.req.ip, `Created: ${email}`);
+          return { success: true, email, name: input.name } as const;
+        }),
+      list: primaryAdminProcedure.query(() => getUsersForAdmin()),
+      page: primaryAdminProcedure
         .input(z.object({
           limit: z.number().int().min(1).max(100).default(10),
           offset: z.number().int().min(0).default(0),
@@ -923,7 +964,7 @@ export const appRouter = router({
           accountType: z.enum(["puskesmas", "rs_fasyankes", "dinkes_operator"]).optional(),
         }))
         .query(({ input }) => getUsersForAdminPaginated({ ...input, isApproved: true })),
-      export: adminProcedure
+      export: primaryAdminProcedure
         .input(z.object({
           status: z.enum(["approved", "pending"]),
           search: z.string().trim().max(100).optional(),
@@ -939,7 +980,7 @@ export const appRouter = router({
             total: rows.length,
           };
         }),
-      updateRole: adminProcedure
+      updateRole: primaryAdminProcedure
         .input(z.object({
           userId: z.number().int().positive(),
           role: z.enum(["user", "admin"]),
@@ -950,7 +991,7 @@ export const appRouter = router({
           }
           return updateUserRole(input.userId, input.role);
         }),
-      updateAccount: adminProcedure
+      updateAccount: primaryAdminProcedure
         .input(z.object({
           userId: z.number().int().positive(),
           name: z.string().trim().min(2).max(160),
@@ -966,7 +1007,7 @@ export const appRouter = router({
           await logAuthAudit(ctx.user!.email || ctx.user!.openId, "admin_update_user", ctx.req.ip, `Updated: ${result.email}`);
           return result;
         }),
-      delete: adminProcedure
+      delete: primaryAdminProcedure
         .input(z.object({ userId: z.number().int().positive() }))
         .mutation(async ({ input, ctx }) => {
           const result = await deleteManagedUser(input.userId, ctx.user!.id);

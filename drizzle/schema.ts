@@ -33,6 +33,7 @@ export const users = mysqlTable("users", {
   createdBy: int("createdBy"),
   isActive: boolean("isActive").default(true).notNull(),
   isApproved: boolean("isApproved").default(false).notNull(),
+  isPrimaryAdmin: boolean("isPrimaryAdmin").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
