@@ -211,7 +211,7 @@ function DashboardLayoutContent({
     knownPendingStaffIds.current = currentIds;
   }, [pendingStaffQuery.data]);
   const visibleMenuItems = menuItems.filter((item) => {
-    if (item.primaryAdminOnly) return user?.role === "admin" && user.isPrimaryAdmin;
+    if (item.primaryAdminOnly) return user?.role === "admin" && user.organizationRole === "dinkes_admin" && user.isPrimaryAdmin;
     if (item.adminOnly) return user?.role === "admin";
     if (item.facilityOnly) return user?.role !== "admin" && (user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff");
     if (item.facilityAdminOnly) return user?.role !== "admin" && user?.organizationRole === "facility_admin";

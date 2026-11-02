@@ -29,6 +29,10 @@ type PatientEncryptedColumns = {
   travelHistoryEncrypted: unknown;
 };
 
+export function canBePrimaryAdmin(user: Pick<User, "role" | "organizationRole"> | null | undefined): boolean {
+  return user?.role === "admin" && user.organizationRole === "dinkes_admin";
+}
+
 function decryptPatientRow<T extends PatientEncryptedColumns>(row: T): Omit<T, keyof PatientEncryptedColumns> & PatientDecryptedFields {
   const {
     patientNameEncrypted,
@@ -81,6 +85,13 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
 
   try {
+    const existingRows = await db.select({ role: users.role, organizationRole: users.organizationRole })
+      .from(users)
+      .where(eq(users.openId, user.openId))
+      .limit(1);
+    const existing = existingRows[0];
+    const isOwnerBootstrap = user.openId === ENV.ownerOpenId;
+
     const values: InsertUser = {
       openId: user.openId,
     };
@@ -106,9 +117,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     if (user.role !== undefined) {
       values.role = user.role;
       updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
+    } else if (isOwnerBootstrap && !existing) {
       values.role = 'admin';
-      updateSet.role = 'admin';
     }
 
     if (user.accountType !== undefined) {
@@ -118,6 +128,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     if (user.organizationRole !== undefined) {
       values.organizationRole = user.organizationRole;
       updateSet.organizationRole = user.organizationRole;
+    } else if (isOwnerBootstrap && !existing) {
+      values.organizationRole = "dinkes_admin";
     }
     if (user.facilityKind !== undefined) {
       values.facilityKind = user.facilityKind;
@@ -138,13 +150,19 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     if (user.isApproved !== undefined) {
       values.isApproved = user.isApproved;
       updateSet.isApproved = user.isApproved;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.isApproved = true;
-      updateSet.isApproved = true;
     }
-    if (user.isPrimaryAdmin !== undefined) {
-      values.isPrimaryAdmin = user.isPrimaryAdmin;
-      updateSet.isPrimaryAdmin = user.isPrimaryAdmin;
+
+    if (isOwnerBootstrap && !existing) {
+      values.isApproved = true;
+    }
+
+    const effectiveRole = user.role ?? existing?.role ?? (isOwnerBootstrap ? "admin" : undefined);
+    const effectiveOrganizationRole = user.organizationRole ?? existing?.organizationRole ?? (isOwnerBootstrap ? "dinkes_admin" : undefined);
+    const requestedPrimary = isOwnerBootstrap ? true : user.isPrimaryAdmin;
+    if (requestedPrimary !== undefined) {
+      const eligible = canBePrimaryAdmin({ role: effectiveRole, organizationRole: effectiveOrganizationRole });
+      values.isPrimaryAdmin = eligible && requestedPrimary;
+      updateSet.isPrimaryAdmin = eligible && requestedPrimary;
     }
 
     if (!values.lastSignedIn) {

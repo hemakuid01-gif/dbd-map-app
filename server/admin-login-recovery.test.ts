@@ -24,6 +24,7 @@ describe("auth.localLogin admin recovery", () => {
       organizationRole: "dinkes_admin",
       isApproved: true,
       isActive: true,
+      isPrimaryAdmin: true,
     });
     const ctx: TrpcContext = {
       user: null,
@@ -38,6 +39,7 @@ describe("auth.localLogin admin recovery", () => {
       const result = await caller.auth.localLogin({ email, password });
       expect(result.role).toBe("admin");
       expect(result.isApproved).toBe(true);
+      expect(result.isPrimaryAdmin).toBe(true);
       expect(cookieCalls).toHaveLength(1);
     } finally {
       const db = await getDb();

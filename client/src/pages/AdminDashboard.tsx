@@ -22,13 +22,25 @@ export default function AdminDashboard() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [showResetModal, setShowResetModal] = useState(false);
   const { user } = useAuth();
-  const statsQuery = trpc.cases.stats.useQuery(undefined, { refetchInterval: 30000, refetchIntervalInBackground: false });
-  const pendingQuery = trpc.auth.getPendingUsers.useQuery(undefined, { enabled: user?.role === "admin", refetchInterval: 30000, refetchIntervalInBackground: false });
-  const pendingStaffQuery = trpc.auth.pendingFacilityStaffCount.useQuery(undefined, { enabled: user?.role === "admin", refetchInterval: 30000, refetchIntervalInBackground: false });
+  const isDinkesAdmin = user?.role === "admin" && user.organizationRole === "dinkes_admin";
+  const statsQuery = trpc.cases.stats.useQuery(undefined, { enabled: isDinkesAdmin, refetchInterval: 30000, refetchIntervalInBackground: false });
+  const pendingQuery = trpc.auth.getPendingUsers.useQuery(undefined, { enabled: isDinkesAdmin, refetchInterval: 30000, refetchIntervalInBackground: false });
+  const pendingStaffQuery = trpc.auth.pendingFacilityStaffCount.useQuery(undefined, { enabled: isDinkesAdmin, refetchInterval: 30000, refetchIntervalInBackground: false });
   const stats = statsQuery.data;
   const pendingCount = pendingQuery.data?.length ?? 0;
   const pendingStaffCount = pendingStaffQuery.data ?? 0;
-  const isPrimaryAdmin = user?.role === "admin" && user.isPrimaryAdmin;
+  const isPrimaryAdmin = isDinkesAdmin && Boolean(user?.isPrimaryAdmin);
+
+  if (!isDinkesAdmin) {
+    return (
+      <DashboardLayout>
+        <Card className="p-8">
+          <h1 className="text-2xl font-bold">Akses Ditolak</h1>
+          <p className="mt-2 text-muted-foreground">Dashboard ini hanya tersedia untuk akun Admin Dinkes.</p>
+        </Card>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

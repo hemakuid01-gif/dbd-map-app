@@ -51,7 +51,12 @@ export const primaryAdminProcedure = adminProcedure.use(
   t.middleware(async opts => {
     const { ctx, next } = opts;
 
-    if (!ctx.user || !ctx.user.isPrimaryAdmin) {
+    if (
+      !ctx.user ||
+      ctx.user.role !== "admin" ||
+      ctx.user.organizationRole !== "dinkes_admin" ||
+      !ctx.user.isPrimaryAdmin
+    ) {
       throw new TRPCError({ code: "FORBIDDEN", message: "Hanya Admin Dinkes Utama yang dapat melakukan tindakan ini." });
     }
 
