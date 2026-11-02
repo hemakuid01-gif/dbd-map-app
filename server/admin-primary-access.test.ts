@@ -33,6 +33,7 @@ const primaryAdmin: TestUser = {
 const additionalAdmin: TestUser = { ...primaryAdmin, id: 5430002, openId: "additional-admin-test", isPrimaryAdmin: false };
 const facilityAdmin: TestUser = { ...primaryAdmin, id: 5430003, openId: "facility-admin-test", role: "user", organizationRole: "facility_admin", accountType: "puskesmas", isPrimaryAdmin: false, facilityKind: "puskesmas", facilityId: 1 };
 const facilityStaffWithAdminRole: TestUser = { ...primaryAdmin, id: 5430004, openId: "facility-staff-admin-role-test", role: "admin", organizationRole: "facility_staff", accountType: "puskesmas", isPrimaryAdmin: true, facilityKind: "puskesmas", facilityId: 1 };
+const adminWithoutOrganization: TestUser = { ...primaryAdmin, id: 5430005, openId: "admin-without-organization-test", organizationRole: null, isPrimaryAdmin: false };
 
 describe("Stage 4 primary Admin protection", () => {
   it("only considers an admin with dinkes_admin organization metadata eligible", () => {
@@ -66,6 +67,11 @@ describe("Stage 4 primary Admin protection", () => {
 
   it("rejects a facility_staff account even when its technical role is admin and flag is primary", async () => {
     const caller = appRouter.createCaller(context(facilityStaffWithAdminRole));
+    await expect(caller.admin.users.page({ limit: 10, offset: 0 })).rejects.toThrow("required permission");
+  });
+
+  it("rejects a technical admin without Dinkes organization metadata", async () => {
+    const caller = appRouter.createCaller(context(adminWithoutOrganization));
     await expect(caller.admin.users.page({ limit: 10, offset: 0 })).rejects.toThrow("required permission");
   });
 

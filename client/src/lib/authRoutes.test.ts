@@ -12,4 +12,9 @@ describe("local authentication routing", () => {
     expect(getPostLoginPath({ role: "user", organizationRole: "facility_staff" })).toBe("/facility");
     expect(getPostLoginPath({ role: "user", organizationRole: null })).toBe("/map");
   });
+
+  it("keeps facility metadata scoped to the facility portal even if the technical role is admin", () => {
+    expect(getPostLoginPath({ role: "admin", organizationRole: "facility_staff" })).toBe("/facility");
+    expect(getPostLoginPath({ role: "admin", organizationRole: "facility_admin" })).toBe("/facility");
+  });
 });

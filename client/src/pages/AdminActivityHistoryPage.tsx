@@ -34,9 +34,9 @@ export default function AdminActivityHistoryPage() {
   const [search, setSearch] = useState("");
   const [actionFilter, setActionFilter] = useState<"all" | ActivityAction>("all");
   const action = actionFilter === "all" ? undefined : actionFilter;
-  const historyQuery = trpc.admin.accountOperations.activityHistory.useQuery({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, search: search || undefined, action }, { enabled: user?.role === "admin", refetchInterval: 30000, refetchIntervalInBackground: false });
+  const historyQuery = trpc.admin.accountOperations.activityHistory.useQuery({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, search: search || undefined, action }, { enabled: user?.role === "admin" && user.organizationRole === "dinkes_admin", refetchInterval: 30000, refetchIntervalInBackground: false });
 
-  if (user?.role !== "admin") return <DashboardLayout><Card className="p-8"><h1 className="text-2xl font-bold">Akses Ditolak</h1><p className="mt-2 text-muted-foreground">Halaman riwayat aktivitas hanya tersedia untuk Admin Dinkes.</p></Card></DashboardLayout>;
+  if (user?.role !== "admin" || user.organizationRole !== "dinkes_admin") return <DashboardLayout><Card className="p-8"><h1 className="text-2xl font-bold">Akses Ditolak</h1><p className="mt-2 text-muted-foreground">Halaman riwayat aktivitas hanya tersedia untuk Admin Dinkes.</p></Card></DashboardLayout>;
 
   const items = historyQuery.data?.items ?? [];
   const total = historyQuery.data?.total ?? 0;

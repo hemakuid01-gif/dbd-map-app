@@ -7,7 +7,7 @@ import { ArrowLeft } from "lucide-react";
 
 export default function ReportCasePage() {
   const { user } = useAuth();
-  const portalPath = user?.role === "admin" ? "/admin" : "/facility";
+  const portalPath = user?.organizationRole === "dinkes_admin" ? "/admin" : "/facility";
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-6xl space-y-4">

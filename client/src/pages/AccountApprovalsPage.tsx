@@ -50,7 +50,7 @@ export default function AccountApprovalsPage() {
     offset: page * PAGE_SIZE,
     search: search || undefined,
     accountType,
-  }, { enabled: user?.role === "admin", refetchInterval: 30000, refetchIntervalInBackground: false });
+  }, { enabled: user?.role === "admin" && user.organizationRole === "dinkes_admin", refetchInterval: 30000, refetchIntervalInBackground: false });
   const exportQuery = trpc.admin.users.export.useQuery({ status: "pending", search: search || undefined, accountType }, { enabled: false });
 
   const setApproval = trpc.auth.setApproval.useMutation({
@@ -83,7 +83,7 @@ export default function AccountApprovalsPage() {
     }
   };
 
-  if (user?.role !== "admin") {
+  if (user?.role !== "admin" || user.organizationRole !== "dinkes_admin") {
     return <DashboardLayout><Card className="p-8"><h1 className="text-2xl font-bold">Akses Ditolak</h1><p className="mt-2 text-muted-foreground">Halaman persetujuan akun hanya tersedia untuk Admin Dinkes.</p></Card></DashboardLayout>;
   }
 

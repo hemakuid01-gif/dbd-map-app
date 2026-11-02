@@ -34,7 +34,7 @@ export const adminProcedure = t.procedure.use(
     if (!ctx.user || ctx.user.role !== "admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
-    if (ctx.user.organizationRole && ctx.user.organizationRole !== "dinkes_admin") {
+    if (ctx.user.organizationRole !== "dinkes_admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
 

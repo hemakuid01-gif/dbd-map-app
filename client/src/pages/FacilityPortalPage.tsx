@@ -19,11 +19,12 @@ function formatDate(value: Date | string) {
 
 export default function FacilityPortalPage() {
   const { user } = useAuth();
-  const facilityQuery = trpc.auth.myFacility.useQuery(undefined, { enabled: user?.role !== "admin" });
-  const casesQuery = trpc.cases.managementList.useQuery({ limit: 8, offset: 0 }, { enabled: user?.role !== "admin" });
+  const isDinkesAdmin = user?.role === "admin" && user.organizationRole === "dinkes_admin";
+  const facilityQuery = trpc.auth.myFacility.useQuery(undefined, { enabled: !isDinkesAdmin });
+  const casesQuery = trpc.cases.managementList.useQuery({ limit: 8, offset: 0 }, { enabled: !isDinkesAdmin });
   const utils = trpc.useUtils();
   const [pendingDecision, setPendingDecision] = useState<PendingDecision | null>(null);
-  const isFacilityAdmin = user?.role !== "admin" && user?.organizationRole === "facility_admin";
+  const isFacilityAdmin = user?.organizationRole === "facility_admin";
   const pendingStaffQuery = trpc.auth.pendingFacilityStaff.useQuery(undefined, { enabled: isFacilityAdmin, refetchInterval: 30000, refetchIntervalInBackground: false });
   const pendingStaff = pendingStaffQuery.data ?? [];
   const setStaffApproval = trpc.auth.setFacilityStaffApproval.useMutation({
@@ -35,7 +36,7 @@ export default function FacilityPortalPage() {
     onError: (error) => toast.error(error.message || "Keputusan pendaftaran belum dapat disimpan."),
   });
 
-  if (user?.role === "admin") {
+  if (isDinkesAdmin) {
     return <DashboardLayout><Card className="p-6"><h1 className="text-xl font-bold">Portal fasilitas</h1><p className="mt-2 text-muted-foreground">Gunakan Dashboard Admin untuk pengawasan lintas fasilitas.</p></Card></DashboardLayout>;
   }
 

@@ -51,7 +51,7 @@ function assertFacilityAccess(user: NonNullable<import("./_core/context").TrpcCo
 }
 
 function isDinkesAdmin(user: NonNullable<import("./_core/context").TrpcContext["user"]>) {
-  return user.role === "admin" && (!user.organizationRole || user.organizationRole === "dinkes_admin");
+  return user.role === "admin" && user.organizationRole === "dinkes_admin";
 }
 
 function canManageFacilityCase(user: NonNullable<import("./_core/context").TrpcContext["user"]>, caseData: { puskesmasId: number | null; fasyankesId: number | null; reportedBy: number }) {
@@ -372,7 +372,7 @@ export const appRouter = router({
       }),
 
     myFacility: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user!.role === "admin") return null;
+      if (isDinkesAdmin(ctx.user)) return null;
       const scope = assertFacilityAccess(ctx.user);
       const facility = await getFacilityDetails(scope.facilityKind, scope.facilityId);
       if (!facility) throw new Error("Fasilitas pada akun ini tidak ditemukan.");

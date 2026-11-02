@@ -168,13 +168,13 @@ function DashboardLayoutContent({
   const knownPendingApprovalIds = useRef<Set<number> | null>(null);
   const knownPendingStaffIds = useRef<Set<number> | null>(null);
   const pendingApprovalsQuery = trpc.auth.getPendingUsers.useQuery(undefined, {
-    enabled: user?.role === "admin",
+    enabled: user?.role === "admin" && user.organizationRole === "dinkes_admin",
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
   const pendingApprovals = pendingApprovalsQuery.data?.length ?? 0;
   const pendingStaffQuery = trpc.auth.pendingFacilityStaff.useQuery(undefined, {
-    enabled: user?.role !== "admin" && user?.organizationRole === "facility_admin",
+    enabled: user?.organizationRole === "facility_admin",
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
@@ -212,9 +212,9 @@ function DashboardLayoutContent({
   }, [pendingStaffQuery.data]);
   const visibleMenuItems = menuItems.filter((item) => {
     if (item.primaryAdminOnly) return user?.role === "admin" && user.organizationRole === "dinkes_admin" && user.isPrimaryAdmin;
-    if (item.adminOnly) return user?.role === "admin";
-    if (item.facilityOnly) return user?.role !== "admin" && (user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff");
-    if (item.facilityAdminOnly) return user?.role !== "admin" && user?.organizationRole === "facility_admin";
+    if (item.adminOnly) return user?.role === "admin" && user.organizationRole === "dinkes_admin";
+    if (item.facilityOnly) return user?.organizationRole === "facility_admin" || user?.organizationRole === "facility_staff";
+    if (item.facilityAdminOnly) return user?.organizationRole === "facility_admin";
     return true;
   });
   const activeMenuItem = visibleMenuItems.find(item => item.path === location);
