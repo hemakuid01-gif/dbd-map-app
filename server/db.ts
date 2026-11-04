@@ -97,7 +97,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     };
     const updateSet: Record<string, unknown> = {};
 
-    const textFields = ["name", "email", "loginMethod", "passwordHash"] as const;
+    const textFields = ["name", "email", "username", "loginMethod", "passwordHash"] as const;
     type TextField = (typeof textFields)[number];
 
     const assignNullable = (field: TextField) => {
@@ -190,6 +190,21 @@ export async function getUserByOpenId(openId: string) {
   }
 
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserByLoginIdentifier(identifier: string) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get user by login identifier: database not available");
+    return undefined;
+  }
+
+  const normalized = identifier.trim().toLowerCase();
+  const result = await db.select().from(users)
+    .where(or(eq(users.email, normalized), eq(users.username, normalized)))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }

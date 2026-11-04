@@ -7,16 +7,18 @@ import { users } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 
 describe("auth.localLogin admin recovery", () => {
-  it("authenticates an approved Admin Dinkes account using local credentials", async () => {
+  it("authenticates an approved Admin Dinkes account using email or username", async () => {
     const cookieCalls: Array<{ name: string; value: string }> = [];
     const nonce = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const email = `admin-recovery-${nonce}@dinkes.test`;
     const openId = `local_${email.replace(/[^a-z0-9]/g, "_")}`;
     const password = "AdminRecoveryTest!2026";
+    const username = `admin-recovery-${nonce}`;
     await upsertUser({
       openId,
       name: "Admin Dinkes Test",
       email,
+      username,
       passwordHash: await hashPassword(password),
       loginMethod: "local",
       role: "admin",
@@ -36,11 +38,14 @@ describe("auth.localLogin admin recovery", () => {
 
     try {
       const caller = appRouter.createCaller(ctx);
-      const result = await caller.auth.localLogin({ email, password });
+      const result = await caller.auth.localLogin({ email: username, password });
       expect(result.role).toBe("admin");
       expect(result.isApproved).toBe(true);
       expect(result.isPrimaryAdmin).toBe(true);
       expect(cookieCalls).toHaveLength(1);
+      const emailResult = await caller.auth.localLogin({ email, password });
+      expect(emailResult.id).toBe(result.id);
+      expect(cookieCalls).toHaveLength(2);
     } finally {
       const db = await getDb();
       if (db) await db.delete(users).where(eq(users.openId, openId));

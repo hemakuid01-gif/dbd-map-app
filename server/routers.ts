@@ -79,58 +79,57 @@ export const appRouter = router({
     localLogin: publicProcedure
       .input(
         z.object({
-          email: z.string().email(),
+          email: z.string().trim().min(1, "Email atau username wajib diisi.").max(320),
           password: z.string().min(1),
         })
       )
       .mutation(async ({ input, ctx }) => {
-        const { getUserByOpenId } = await import("./db");
+        const { getUserByLoginIdentifier } = await import("./db");
         const { sdk } = await import("./_core/sdk");
         const { verifyPassword } = await import("./auth-crypto");
         const { checkRateLimit, recordLoginAttempt, logAuthAudit } = await import("./auth-security");
         const { getSessionCookieOptions } = await import("./_core/cookies");
         const { COOKIE_NAME } = await import("@shared/const");
 
-        const emailLower = input.email.toLowerCase().trim();
+        const identifier = input.email.toLowerCase().trim();
         const ip = ctx.req.ip || "unknown";
 
-        const rate = await checkRateLimit(emailLower, ip);
+        const rate = await checkRateLimit(identifier, ip);
         if (!rate.allowed) {
-          await logAuthAudit(emailLower, "login_rate_limited", ip, `Locked for ${rate.retryAfterSeconds}s`);
+          await logAuthAudit(identifier, "login_rate_limited", ip, `Locked for ${rate.retryAfterSeconds}s`);
           throw new Error(`Terlalu banyak percobaan gagal. Coba lagi dalam ${rate.retryAfterSeconds} detik.`);
         }
 
-        const openId = `local_${emailLower.replace(/[^a-z0-9]/g, "_")}`;
-        const user = await getUserByOpenId(openId);
+        const user = await getUserByLoginIdentifier(identifier);
 
         if (!user) {
-          await recordLoginAttempt(emailLower, ip, false);
-          await logAuthAudit(emailLower, "login_failed_not_found", ip);
-          throw new Error("Email tidak terdaftar dalam sistem.");
+          await recordLoginAttempt(identifier, ip, false);
+          await logAuthAudit(identifier, "login_failed_not_found", ip);
+          throw new Error("Username atau email tidak terdaftar dalam sistem.");
         }
 
         if (!user.isApproved) {
-          await logAuthAudit(emailLower, "login_failed_pending_approval", ip);
+          await logAuthAudit(user.email || identifier, "login_failed_pending_approval", ip);
           const approver = user.organizationRole === "facility_staff" ? "Admin Utama fasilitas" : "Admin Dinkes";
           throw new Error(`Akun Anda sedang menunggu konfirmasi/persetujuan dari ${approver}.`);
         }
 
         if (!user.isActive) {
-          await logAuthAudit(emailLower, "login_failed_inactive_account", ip);
+          await logAuthAudit(user.email || identifier, "login_failed_inactive_account", ip);
           throw new Error("Akun petugas ini sedang dinonaktifkan oleh Admin Utama fasilitas.");
         }
 
         const isValid = await verifyPassword(input.password, user.passwordHash);
         if (!isValid) {
-          await recordLoginAttempt(emailLower, ip, false);
-          await logAuthAudit(emailLower, "login_failed_wrong_password", ip);
+          await recordLoginAttempt(identifier, ip, false);
+          await logAuthAudit(user.email || identifier, "login_failed_wrong_password", ip);
           throw new Error("Kata sandi salah.");
         }
 
-        await recordLoginAttempt(emailLower, ip, true);
-        await logAuthAudit(emailLower, "login_success", ip);
+        await recordLoginAttempt(identifier, ip, true);
+        await logAuthAudit(user.email || identifier, "login_success", ip);
 
-        const sessionToken = await sdk.createSessionToken(openId, {
+        const sessionToken = await sdk.createSessionToken(user.openId, {
           name: user.name || "Operator",
           expiresInMs: 30 * 24 * 60 * 60 * 1000,
         });
