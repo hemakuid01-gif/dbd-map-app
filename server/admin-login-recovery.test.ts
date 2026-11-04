@@ -46,6 +46,8 @@ describe("auth.localLogin admin recovery", () => {
       const emailResult = await caller.auth.localLogin({ email, password });
       expect(emailResult.id).toBe(result.id);
       expect(cookieCalls).toHaveLength(2);
+      const me = await appRouter.createCaller({ ...ctx, user: result }).auth.me();
+      expect(me).not.toHaveProperty("passwordHash");
     } finally {
       const db = await getDb();
       if (db) await db.delete(users).where(eq(users.openId, openId));
