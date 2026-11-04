@@ -34,7 +34,7 @@ export default function Home() {
             {isAuthenticated ? (
               <>
                 <span className="text-sm text-muted-foreground">Welcome, {user?.name}</span>
-                {user?.role === "admin" && (
+                {user?.role === "admin" && user.organizationRole === "dinkes_admin" && (
                   <Link href="/admin">
                     <Button variant="default">Admin Dashboard</Button>
                   </Link>
