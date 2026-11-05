@@ -222,7 +222,7 @@ export default function LoginPage() {
                     className="w-full h-9 rounded-md border border-slate-800 bg-slate-950 px-3 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500"
                   >
                     <option value="puskesmas">Puskesmas (Fasilitas Kesehatan Tingkat Pertama)</option>
-                    <option value="fasyankes">Rumah Sakit / Fasyankes Rujukan</option>
+                    <option value="fasyankes">Rumah Sakit</option>
                   </select>
                 </div>
 
