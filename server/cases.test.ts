@@ -277,41 +277,63 @@ describe("DBD Cases API", () => {
   });
 
   describe("alerts.getActive", () => {
-    it("should return active alerts", async () => {
+    it("should reject an unauthenticated caller", async () => {
+      const caller = appRouter.createCaller(createContext(null));
+      await expect(caller.alerts.getActive()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+
+    it("should return only the required fields for an Admin Dinkes", async () => {
       const caller = appRouter.createCaller(createContext(adminUser));
-      try {
-        const result = await caller.alerts.getActive();
-        expect(Array.isArray(result)).toBe(true);
-      } catch (error: any) {
-        // Expected if no alerts exist
-        expect(error).toBeDefined();
+      const result = await caller.alerts.getActive();
+      expect(Array.isArray(result)).toBe(true);
+      if (result[0]) {
+        expect(Object.keys(result[0]).sort()).toEqual([
+          "id",
+          "isActive",
+          "lastTriggeredAt",
+          "regencyId",
+          "regencyName",
+          "thresholdCases",
+        ]);
       }
     });
   });
 
-  describe("notifications.getRecent", () => {
-    it("should return recent notifications", async () => {
+  describe("alerts.getRecentNotifications", () => {
+    it("should reject an unauthenticated caller", async () => {
+      const caller = appRouter.createCaller(createContext(null));
+      await expect(caller.alerts.getRecentNotifications()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+
+    it("should return only the required fields for an Admin Dinkes", async () => {
       const caller = appRouter.createCaller(createContext(adminUser));
-      try {
-        const result = await caller.notifications.getRecent();
-        expect(Array.isArray(result)).toBe(true);
-      } catch (error: any) {
-        // Expected if no notifications exist
-        expect(error).toBeDefined();
+      const result = await caller.alerts.getRecentNotifications();
+      expect(Array.isArray(result)).toBe(true);
+      if (result[0]) {
+        expect(Object.keys(result[0]).sort()).toEqual([
+          "alertId",
+          "caseCount",
+          "createdAt",
+          "id",
+          "isRead",
+          "regencyName",
+          "severity",
+          "threshold",
+        ]);
       }
     });
   });
 
-  describe("notifications.getUnreadCount", () => {
-    it("should return unread count", async () => {
+  describe("alerts.getUnreadCount", () => {
+    it("should reject an unauthenticated caller", async () => {
+      const caller = appRouter.createCaller(createContext(null));
+      await expect(caller.alerts.getUnreadCount()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+
+    it("should return a number for an Admin Dinkes", async () => {
       const caller = appRouter.createCaller(createContext(adminUser));
-      try {
-        const result = await caller.notifications.getUnreadCount();
-        expect(typeof result).toBe("number");
-      } catch (error: any) {
-        // Expected if no notifications exist
-        expect(error).toBeDefined();
-      }
+      const result = await caller.alerts.getUnreadCount();
+      expect(typeof result).toBe("number");
     });
   });
 

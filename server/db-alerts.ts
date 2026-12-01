@@ -10,7 +10,14 @@ export async function getActiveAlerts() {
   if (!db) return [];
 
   return db
-    .select()
+    .select({
+      id: alerts.id,
+      regencyId: alerts.regencyId,
+      regencyName: alerts.regencyName,
+      thresholdCases: alerts.thresholdCases,
+      isActive: alerts.isActive,
+      lastTriggeredAt: alerts.lastTriggeredAt,
+    })
     .from(alerts)
     .where(eq(alerts.isActive, true));
 }
@@ -167,7 +174,16 @@ export async function getRecentNotifications(limit = 20) {
     oneDayAgo.setDate(oneDayAgo.getDate() - 1);
 
     return db
-      .select()
+      .select({
+        id: notifications.id,
+        alertId: notifications.alertId,
+        regencyName: notifications.regencyName,
+        caseCount: notifications.caseCount,
+        threshold: notifications.threshold,
+        severity: notifications.severity,
+        isRead: notifications.isRead,
+        createdAt: notifications.createdAt,
+      })
       .from(notifications)
       .where(gt(notifications.createdAt, oneDayAgo))
       .orderBy(

@@ -1037,17 +1037,17 @@ export const appRouter = router({
 
   // Alerts & Notifications
   alerts: router({
-    getActive: publicProcedure.query(async () => {
+    getActive: adminProcedure.query(async () => {
       const { getActiveAlerts } = await import("./db-alerts");
       return getActiveAlerts();
     }),
 
-    getRecentNotifications: publicProcedure.query(async () => {
+    getRecentNotifications: adminProcedure.query(async () => {
       const { getRecentNotifications } = await import("./db-alerts");
       return getRecentNotifications(20);
     }),
 
-    getUnreadCount: publicProcedure.query(async () => {
+    getUnreadCount: adminProcedure.query(async () => {
       const { getUnreadNotificationCount } = await import("./db-alerts");
       return getUnreadNotificationCount();
     }),

@@ -14,7 +14,6 @@ import {
   MapPin,
   AlertTriangle,
   Users,
-  Zap,
   Download,
   ArrowLeft,
   Info,
@@ -70,14 +69,10 @@ export default function MapViewPage() {
     severity: (selectedSeverity as any) || undefined,
   });
   const { data: stats, refetch: refetchStats } = trpc.cases.stats.useQuery();
-  const { data: notifications, refetch: refetchNotifications } =
-    trpc.alerts.getRecentNotifications.useQuery();
-  const { data: unreadCount } = trpc.alerts.getUnreadCount.useQuery();
-
   // Real-time polling hook
   const { refetch: pollData } = usePolling(
     async () => {
-      await Promise.all([refetchCases(), refetchStats(), refetchNotifications()]);
+      await Promise.all([refetchCases(), refetchStats()]);
       setLastUpdate(new Date());
     },
     {
@@ -234,31 +229,9 @@ export default function MapViewPage() {
           </p>
         </div>
 
-        {/* Alerts Section */}
-        {notifications && notifications.length > 0 && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <h3 className="font-semibold text-red-900 mb-2">
-                  Active Alerts ({notifications.length})
-                </h3>
-                <div className="space-y-1">
-                  {notifications.slice(0, 3).map((notif: any) => (
-                    <p key={notif.id} className="text-sm text-red-800">
-                      {notif.regencyName}: {notif.caseCount} cases (threshold:{" "}
-                      {notif.threshold})
-                    </p>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Stats Cards */}
         {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
             <Card className="p-6 bg-white border-0 shadow-sm hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
@@ -297,17 +270,6 @@ export default function MapViewPage() {
               </div>
             </Card>
 
-            <Card className="p-6 bg-white border-0 shadow-sm hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-slate-600 mb-1">Unread Alerts</p>
-                  <p className="text-3xl font-bold text-blue-600">
-                    {(unreadCount as any) || 0}
-                  </p>
-                </div>
-                <Zap className="w-10 h-10 text-blue-500 opacity-20" />
-              </div>
-            </Card>
           </div>
         )}
 

@@ -23,18 +23,15 @@ interface NotificationCenterProps {
 
 export default function NotificationCenter({ refreshTrigger = 0 }: NotificationCenterProps) {
   const { data: user } = trpc.auth.me.useQuery();
+  const utils = trpc.useUtils();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-
-  // Only show notifications for admins
-  if (!user || user.role !== "admin") {
-    return null;
-  }
 
   const { data: recentNotifications } = trpc.alerts.getRecentNotifications.useQuery(
     undefined,
     {
       refetchInterval: 30000, // Poll every 30 seconds
+      enabled: user?.role === "admin" && user.organizationRole === "dinkes_admin",
     }
   );
 
@@ -42,13 +39,13 @@ export default function NotificationCenter({ refreshTrigger = 0 }: NotificationC
     undefined,
     {
       refetchInterval: 30000, // Poll every 30 seconds
+      enabled: user?.role === "admin" && user.organizationRole === "dinkes_admin",
     }
   );
 
   const markAsReadMutation = trpc.alerts.markAsRead.useMutation({
     onSuccess: () => {
       // Refetch notifications
-      const utils = trpc.useUtils();
       utils.alerts.getRecentNotifications.invalidate();
       utils.alerts.getUnreadCount.invalidate();
     },
@@ -63,11 +60,15 @@ export default function NotificationCenter({ refreshTrigger = 0 }: NotificationC
   // Invalidate on refresh trigger
   useEffect(() => {
     if (refreshTrigger > 0) {
-      const utils = trpc.useUtils();
       utils.alerts.getRecentNotifications.invalidate();
       utils.alerts.getUnreadCount.invalidate();
     }
   }, [refreshTrigger]);
+
+  // Only show notifications for Admin Dinkes.
+  if (!user || user.role !== "admin" || user.organizationRole !== "dinkes_admin") {
+    return null;
+  }
 
   const handleMarkAsRead = async (notificationId: number) => {
     try {
