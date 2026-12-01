@@ -3,9 +3,11 @@ import mysql from "mysql2/promise";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { assertDestructiveScriptAllowed } from "./destructive-script-guard.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL tidak tersedia.");
+assertDestructiveScriptAllowed({ databaseUrl });
 
 const migrationsDir = resolve(process.cwd(), "drizzle");
 const journal = JSON.parse(await readFile(resolve(migrationsDir, "meta/_journal.json"), "utf8"));

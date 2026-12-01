@@ -1,9 +1,11 @@
 import { createHash, randomBytes, scryptSync } from "node:crypto";
 import mysql from "mysql2/promise";
+import { assertDestructiveScriptAllowed } from "./destructive-script-guard.mjs";
 
 const email = "admin.jepara@dinkes.go.id";
 const password = process.env.LOCAL_ADMIN_INITIAL_PASSWORD;
 const databaseUrl = process.env.DATABASE_URL;
+assertDestructiveScriptAllowed({ databaseUrl });
 
 if (!password || password.length < 6) {
   throw new Error("LOCAL_ADMIN_INITIAL_PASSWORD must be set and at least 6 characters long.");

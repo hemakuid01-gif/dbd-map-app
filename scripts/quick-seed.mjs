@@ -1,4 +1,7 @@
 import mysql from 'mysql2/promise';
+import { assertDestructiveScriptAllowed } from './destructive-script-guard.mjs';
+
+assertDestructiveScriptAllowed();
 
 const JEPARA_PROVINCE_ID = 9;
 const JEPARA_PROVINCE_CODE = 'JEP';

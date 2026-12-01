@@ -2,6 +2,9 @@ import mysql from 'mysql2/promise';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { assertDestructiveScriptAllowed } from './destructive-script-guard.mjs';
+
+assertDestructiveScriptAllowed();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

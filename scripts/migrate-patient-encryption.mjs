@@ -1,7 +1,9 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import mysql from "mysql2/promise";
+import { assertDestructiveScriptAllowed } from "./destructive-script-guard.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
+assertDestructiveScriptAllowed({ databaseUrl });
 const legacySecret = process.env.JWT_SECRET;
 const patientKeyBase64 = process.env.PATIENT_DATA_ENCRYPTION_KEY_B64;
 if (!databaseUrl || !legacySecret || !patientKeyBase64) {
