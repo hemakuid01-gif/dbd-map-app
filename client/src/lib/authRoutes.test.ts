@@ -6,15 +6,15 @@ describe("local authentication routing", () => {
     expect(LOCAL_LOGIN_PATH).toBe("/login");
   });
 
-  it("routes Dinkes, facility administrators, and staff to their correct workspace", () => {
-    expect(getPostLoginPath({ role: "admin", organizationRole: "dinkes_admin" })).toBe("/admin");
-    expect(getPostLoginPath({ role: "user", organizationRole: "facility_admin" })).toBe("/facility");
-    expect(getPostLoginPath({ role: "user", organizationRole: "facility_staff" })).toBe("/facility");
-    expect(getPostLoginPath({ role: "user", organizationRole: null })).toBe("/map");
+  it("routes every successful login to Home", () => {
+    expect(getPostLoginPath({ role: "admin", organizationRole: "dinkes_admin" })).toBe("/");
+    expect(getPostLoginPath({ role: "user", organizationRole: "facility_admin" })).toBe("/");
+    expect(getPostLoginPath({ role: "user", organizationRole: "facility_staff" })).toBe("/");
+    expect(getPostLoginPath({ role: "user", organizationRole: null })).toBe("/");
   });
 
-  it("keeps facility metadata scoped to the facility portal even if the technical role is admin", () => {
-    expect(getPostLoginPath({ role: "admin", organizationRole: "facility_staff" })).toBe("/facility");
-    expect(getPostLoginPath({ role: "admin", organizationRole: "facility_admin" })).toBe("/facility");
+  it("keeps all technical role combinations on Home", () => {
+    expect(getPostLoginPath({ role: "admin", organizationRole: "facility_staff" })).toBe("/");
+    expect(getPostLoginPath({ role: "admin", organizationRole: "facility_admin" })).toBe("/");
   });
 });
