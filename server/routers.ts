@@ -41,6 +41,7 @@ import {
 import { getFacilityRegistrationPolicy } from "./facility-registration-policy";
 import { CASE_EXPORT_MAX_ROWS, createPatientReportCsv } from "./case-export";
 import { toPublicCase } from "./public-case";
+import { toSafeUser } from "./auth-response";
 
 export const MAX_BULK_IMPORT_ROWS = 5_000;
 
@@ -70,8 +71,7 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query(opts => {
       if (!opts.ctx.user) return null;
-      const { passwordHash: _passwordHash, ...safeUser } = opts.ctx.user;
-      return safeUser;
+      return toSafeUser(opts.ctx.user);
     }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -144,7 +144,7 @@ export const appRouter = router({
           maxAge: 30 * 24 * 60 * 60 * 1000,
         });
 
-        return user;
+        return toSafeUser(user);
       }),
 
     changePassword: protectedProcedure

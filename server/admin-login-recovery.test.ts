@@ -40,7 +40,8 @@ describe("auth.localLogin admin recovery", () => {
       const caller = appRouter.createCaller(ctx);
       const result = await caller.auth.localLogin({ email: username, password });
       expect(result.role).toBe("admin");
-      expect(result.isApproved).toBe(true);
+      expect(result.organizationRole).toBe("dinkes_admin");
+      expect(result).not.toHaveProperty("isApproved");
       expect(result.isPrimaryAdmin).toBe(true);
       expect(cookieCalls).toHaveLength(1);
       const emailResult = await caller.auth.localLogin({ email, password });
