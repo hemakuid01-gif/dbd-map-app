@@ -515,8 +515,6 @@ export async function getPuskesmas(regencyId?: number) {
       id: puskesmas.id,
       name: puskesmas.name,
       regencyId: puskesmas.regencyId,
-      address: puskesmas.address,
-      phone: puskesmas.phone,
     }).from(puskesmas);
     return regencyId === undefined
       ? await query.orderBy(asc(puskesmas.name))
@@ -537,8 +535,6 @@ export async function getFasyankes(regencyId?: number) {
       name: fasyankes.name,
       type: fasyankes.type,
       regencyId: fasyankes.regencyId,
-      address: fasyankes.address,
-      phone: fasyankes.phone,
     }).from(fasyankes);
     return regencyId === undefined
       ? await query.orderBy(asc(fasyankes.name))

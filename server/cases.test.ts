@@ -160,6 +160,23 @@ describe("DBD Cases API", () => {
     });
   });
 
+  describe("facilities public lists", () => {
+    it("should return only the minimum facility fields needed by public forms", async () => {
+      const caller = appRouter.createCaller(createContext(null));
+      const [puskesmas, fasyankes] = await Promise.all([
+        caller.facilities.puskesmas(),
+        caller.facilities.fasyankes(),
+      ]);
+
+      for (const facility of puskesmas) {
+        expect(Object.keys(facility).sort()).toEqual(["id", "name", "regencyId"]);
+      }
+      for (const facility of fasyankes) {
+        expect(Object.keys(facility).sort()).toEqual(["id", "name", "regencyId", "type"]);
+      }
+    });
+  });
+
   describe("cases.weeklyTrend", () => {
     it("should reject unauthenticated callers", async () => {
       const caller = appRouter.createCaller(createContext(null));
