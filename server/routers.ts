@@ -517,7 +517,7 @@ export const appRouter = router({
 
     stats: publicProcedure.query(() => getDBDStats()),
 
-    weeklyTrend: publicProcedure
+    weeklyTrend: adminProcedure
       .input(
         z.object({
           days: z.number().optional(),
@@ -527,7 +527,7 @@ export const appRouter = router({
       )
       .query(({ input }) => getWeeklyTrend(input)),
 
-    patientRecap: publicProcedure
+    patientRecap: adminProcedure
       .input(z.object({ year: z.number().int().min(2000).max(2100).optional() }).optional())
       .query(({ input }) => getPatientRecap(input?.year)),
 
@@ -799,7 +799,7 @@ export const appRouter = router({
 
   // Prediction Analytics (Apriori + K-Means)
   prediction: router({
-    jeparaAnalysis: publicProcedure.query(async () => {
+    jeparaAnalysis: adminProcedure.query(async () => {
       try {
         const { generateJeparaAnalysis } = await import("./db");
         return await generateJeparaAnalysis();
@@ -818,7 +818,7 @@ export const appRouter = router({
 
   // Risk Assessment (K-Means Clustering & Apriori)
   risk: router({
-    assessments: publicProcedure.query(async () => {
+    assessments: adminProcedure.query(async () => {
       try {
         const { getRiskAssessments } = await import("./db-risk");
         return await getRiskAssessments();

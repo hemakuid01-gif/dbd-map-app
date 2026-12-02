@@ -28,7 +28,16 @@ const publicUser = {
   lastSignedIn: new Date(),
 };
 
-function createContext(user: typeof adminUser | typeof publicUser | null): TrpcContext {
+const facilityUser = {
+  ...publicUser,
+  id: 3,
+  organizationRole: "facility_staff" as const,
+  accountType: "puskesmas" as const,
+  facilityKind: "puskesmas" as const,
+  facilityId: 1,
+};
+
+function createContext(user: typeof adminUser | typeof publicUser | typeof facilityUser | null): TrpcContext {
   return {
     user: user || undefined,
     req: {
@@ -148,14 +157,24 @@ describe("DBD Cases API", () => {
   });
 
   describe("cases.weeklyTrend", () => {
-    it("should return weekly trend data", async () => {
+    it("should reject unauthenticated callers", async () => {
       const caller = appRouter.createCaller(createContext(null));
+      await expect(caller.cases.weeklyTrend({})).rejects.toBeDefined();
+    });
+
+    it("should reject non-Dinkes users", async () => {
+      const caller = appRouter.createCaller(createContext(facilityUser));
+      await expect(caller.cases.weeklyTrend({})).rejects.toThrow("required permission");
+    });
+
+    it("should return weekly trend data for Admin Dinkes", async () => {
+      const caller = appRouter.createCaller(createContext(adminUser));
       const result = await caller.cases.weeklyTrend({});
       expect(Array.isArray(result)).toBe(true);
     });
 
     it("should filter by date range", async () => {
-      const caller = appRouter.createCaller(createContext(null));
+      const caller = appRouter.createCaller(createContext(adminUser));
       const startDate = new Date(2023, 0, 1); // Jan 1, 2023
       const endDate = new Date(2023, 11, 31); // Dec 31, 2023
       const result = await caller.cases.weeklyTrend({ startDate, endDate });
@@ -164,8 +183,18 @@ describe("DBD Cases API", () => {
   });
 
   describe("cases.patientRecap", () => {
-    it("should return monthly and annual recaps without manual aggregate input", async () => {
+    it("should reject unauthenticated callers", async () => {
       const caller = appRouter.createCaller(createContext(null));
+      await expect(caller.cases.patientRecap({ year: 2026 })).rejects.toBeDefined();
+    });
+
+    it("should reject non-Dinkes users", async () => {
+      const caller = appRouter.createCaller(createContext(facilityUser));
+      await expect(caller.cases.patientRecap({ year: 2026 })).rejects.toThrow("required permission");
+    });
+
+    it("should return monthly and annual recaps for Admin Dinkes", async () => {
+      const caller = appRouter.createCaller(createContext(adminUser));
       const result = await caller.cases.patientRecap({ year: 2026 });
       expect(result).toHaveProperty("year", 2026);
       expect(Array.isArray(result.monthly)).toBe(true);
