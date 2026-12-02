@@ -124,20 +124,73 @@ export async function getRiskAssessments() {
 
   try {
     const result = await db.execute(
-      sql`SELECT * FROM risk_assessments ORDER BY riskScore DESC`
+      sql`SELECT
+        ra.regencyId,
+        ra.regencyName,
+        reg.latitude AS latitude,
+        reg.longitude AS longitude,
+        ra.riskLevel,
+        ra.riskScore,
+        ra.casesCount,
+        ra.deathsCount,
+        ra.riskCluster,
+        ra.frequentItems,
+        ra.predictedTrend
+      FROM risk_assessments AS ra
+      LEFT JOIN regencies AS reg ON reg.id = ra.regencyId
+      ORDER BY ra.riskScore DESC`
     );
-    
+
     const [rows] = result as unknown as [Array<Record<string, unknown>>, unknown];
-    return rows.map((assessment) => ({
-      ...assessment,
-      frequentItems: typeof assessment.frequentItems === "string"
-        ? JSON.parse(assessment.frequentItems)
-        : [],
-    }));
+    return rows.map(toPublicRiskAssessment);
   } catch (error) {
     console.error("Error fetching risk assessments:", error);
     return [];
   }
+}
+
+export const RISK_ASSESSMENT_FIELDS = [
+  "regencyId",
+  "regencyName",
+  "latitude",
+  "longitude",
+  "riskLevel",
+  "riskScore",
+  "casesCount",
+  "deathsCount",
+  "riskCluster",
+  "frequentItems",
+  "predictedTrend",
+] as const;
+
+export function toPublicRiskAssessment(assessment: Record<string, unknown>) {
+  let frequentItems: string[] = [];
+  if (Array.isArray(assessment.frequentItems)) {
+    frequentItems = assessment.frequentItems.filter((item): item is string => typeof item === "string");
+  } else if (typeof assessment.frequentItems === "string") {
+    try {
+      const parsed: unknown = JSON.parse(assessment.frequentItems);
+      if (Array.isArray(parsed)) {
+        frequentItems = parsed.filter((item): item is string => typeof item === "string");
+      }
+    } catch {
+      frequentItems = [];
+    }
+  }
+
+  return {
+    regencyId: assessment.regencyId,
+    regencyName: assessment.regencyName,
+    latitude: assessment.latitude,
+    longitude: assessment.longitude,
+    riskLevel: assessment.riskLevel,
+    riskScore: assessment.riskScore,
+    casesCount: assessment.casesCount,
+    deathsCount: assessment.deathsCount,
+    riskCluster: assessment.riskCluster,
+    frequentItems,
+    predictedTrend: assessment.predictedTrend,
+  };
 }
 
 /**
