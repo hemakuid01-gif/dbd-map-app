@@ -64,7 +64,7 @@ export default function CaseTable({ refreshTrigger }: CaseTableProps) {
   const totalPatients = paginatedCases?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalPatients / pageSize));
 
-  const refreshPatientData = async () => { await Promise.all([utils.cases.stats.invalidate(), utils.cases.weeklyTrend.invalidate(), utils.cases.patientRecap.invalidate(), utils.prediction.jeparaAnalysis.invalidate()]); await refetch(); };
+  const refreshPatientData = async () => { await Promise.all([utils.cases.stats.invalidate(), utils.cases.dashboardStats.invalidate(), utils.cases.weeklyTrend.invalidate(), utils.cases.patientRecap.invalidate(), utils.prediction.jeparaAnalysis.invalidate()]); await refetch(); };
   const deleteMutation = trpc.cases.delete.useMutation({ onSuccess: () => { toast.success("Data pasien berhasil dihapus."); void refreshPatientData(); }, onError: (error) => toast.error(error.message || "Data pasien gagal dihapus.") });
   const updateStatusMutation = trpc.cases.update.useMutation({ onSuccess: () => { setPendingDeceased(null); toast.success("Status klinis pasien diperbarui."); void refreshPatientData(); }, onError: (error) => toast.error(error.message || "Status klinis belum dapat diperbarui.") });
 

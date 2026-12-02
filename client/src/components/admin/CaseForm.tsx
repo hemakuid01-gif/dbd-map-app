@@ -84,6 +84,7 @@ export default function CaseForm({ onSuccess }: CaseFormProps) {
         utils.cases.list.invalidate(),
         utils.cases.managementList.invalidate(),
         utils.cases.stats.invalidate(),
+        utils.cases.dashboardStats.invalidate(),
         utils.cases.weeklyTrend.invalidate(),
         utils.cases.patientRecap.invalidate(),
         utils.prediction.jeparaAnalysis.invalidate(),

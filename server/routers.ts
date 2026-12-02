@@ -515,7 +515,16 @@ export const appRouter = router({
         return getFilteredPatientSummary({ ...input, ...scope, reportedBy: ctx.user!.organizationRole === "facility_staff" ? ctx.user!.id : undefined });
       }),
 
-    stats: publicProcedure.query(() => getDBDStats()),
+    stats: publicProcedure.query(async () => {
+      const stats = await getDBDStats();
+      return {
+        totalCases: stats.totalCases,
+        totalDeaths: stats.totalDeaths,
+        affectedRegencies: stats.affectedRegencies,
+      };
+    }),
+
+    dashboardStats: adminProcedure.query(() => getDBDStats()),
 
     weeklyTrend: adminProcedure
       .input(

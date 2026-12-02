@@ -9,7 +9,7 @@ interface DashboardStatsProps {
 
 export default function DashboardStats({ refreshTrigger = 0 }: DashboardStatsProps) {
   const utils = trpc.useUtils();
-  const { data: stats, isLoading } = trpc.cases.stats.useQuery(undefined, {
+  const { data: stats, isLoading } = trpc.cases.dashboardStats.useQuery(undefined, {
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
@@ -17,7 +17,7 @@ export default function DashboardStats({ refreshTrigger = 0 }: DashboardStatsPro
   // Invalidate and refetch when refreshTrigger changes
   React.useEffect(() => {
     if (refreshTrigger > 0) {
-      utils.cases.stats.invalidate();
+      utils.cases.dashboardStats.invalidate();
     }
   }, [refreshTrigger, utils]);
 

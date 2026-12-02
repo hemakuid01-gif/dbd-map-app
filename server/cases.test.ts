@@ -145,14 +145,18 @@ describe("DBD Cases API", () => {
   });
 
   describe("cases.stats", () => {
-    it("should return statistics", async () => {
+    it("should return only map card statistics publicly", async () => {
       const caller = appRouter.createCaller(createContext(null));
       const result = await caller.cases.stats();
-      expect(result).toHaveProperty("totalCases");
-      expect(result).toHaveProperty("totalDeaths");
+      expect(Object.keys(result).sort()).toEqual(["affectedRegencies", "totalCases", "totalDeaths"]);
+    });
+
+    it("should protect full dashboard statistics", async () => {
+      await expect(appRouter.createCaller(createContext(null)).cases.dashboardStats()).rejects.toBeDefined();
+      await expect(appRouter.createCaller(createContext(publicUser)).cases.dashboardStats()).rejects.toThrow("required permission");
+      const result = await appRouter.createCaller(createContext(adminUser)).cases.dashboardStats();
       expect(result).toHaveProperty("activePatients");
       expect(result).toHaveProperty("recoveredPatients");
-      expect(result).toHaveProperty("affectedRegencies");
     });
   });
 
