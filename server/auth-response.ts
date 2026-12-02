@@ -32,3 +32,27 @@ export function toSafeUser(user: User): SafeUser {
     avatarPreset: user.avatarPreset,
   };
 }
+
+export const PENDING_USER_FIELDS = [
+  "id",
+  "name",
+  "email",
+  "role",
+  "accountType",
+  "createdAt",
+  "isApproved",
+] as const;
+
+export type PendingUser = Pick<User, (typeof PENDING_USER_FIELDS)[number]>;
+
+export function toPendingUser(user: User): PendingUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    accountType: user.accountType,
+    createdAt: user.createdAt,
+    isApproved: user.isApproved,
+  };
+}

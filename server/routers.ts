@@ -330,8 +330,15 @@ export const appRouter = router({
 
       const db = await getDb();
       if (!db) return [];
-      const pending = await db.select().from(users).where(and(eq(users.isApproved, false), inArray(users.organizationRole, ["facility_admin", "dinkes_admin"])));
-      return pending;
+      return db.select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        accountType: users.accountType,
+        createdAt: users.createdAt,
+        isApproved: users.isApproved,
+      }).from(users).where(and(eq(users.isApproved, false), inArray(users.organizationRole, ["facility_admin", "dinkes_admin"])));
     }),
 
     pendingAccounts: adminProcedure

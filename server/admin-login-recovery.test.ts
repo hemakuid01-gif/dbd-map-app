@@ -5,9 +5,13 @@ import { getDb, upsertUser } from "./db";
 import { hashPassword } from "./auth-crypto";
 import { users } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { describeRealDatabaseTestSkip } from "./test-database-guard";
+
+const skipReason = describeRealDatabaseTestSkip();
+if (skipReason) console.warn(`[admin-login-recovery.test] ${skipReason}`);
 
 describe("auth.localLogin admin recovery", () => {
-  it("authenticates an approved Admin Dinkes account using email or username", async () => {
+  it.skipIf(Boolean(skipReason))("authenticates an approved Admin Dinkes account using email or username", async () => {
     const cookieCalls: Array<{ name: string; value: string }> = [];
     const nonce = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const email = `admin-recovery-${nonce}@dinkes.test`;

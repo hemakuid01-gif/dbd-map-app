@@ -4,9 +4,13 @@ import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb, getUserByOpenId, upsertUser } from "./db";
 import { appRouter } from "./routers";
+import { describeRealDatabaseTestSkip } from "./test-database-guard";
+
+const skipReason = describeRealDatabaseTestSkip();
+if (skipReason) console.warn(`[profile-account.test] ${skipReason}`);
 
 describe("auth.updateProfile", () => {
-  it("allows an authenticated facility staff account to update its own display name", async () => {
+  it.skipIf(Boolean(skipReason))("allows an authenticated facility staff account to update its own display name", async () => {
     const nonce = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const openId = `profile_test_${nonce}`;
     await upsertUser({

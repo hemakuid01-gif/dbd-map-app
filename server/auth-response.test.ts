@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { User } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
-import { SAFE_USER_FIELDS } from "./auth-response";
+import { SAFE_USER_FIELDS, toPendingUser } from "./auth-response";
 
 const mocks = vi.hoisted(() => ({
   getUserByLoginIdentifier: vi.fn(),
@@ -69,6 +69,16 @@ function createContext(currentUser: User | null): TrpcContext {
 }
 
 describe("auth response sanitization", () => {
+  it("keeps pending approval responses to the fields used by the approval UI", () => {
+    const result = toPendingUser(user);
+
+    expect(Object.keys(result)).toEqual(["id", "name", "email", "role", "accountType", "createdAt", "isApproved"]);
+    expect(result).toMatchObject({ id: user.id, name: user.name, email: user.email, role: user.role, accountType: user.accountType, isApproved: user.isApproved });
+    expect(result).not.toHaveProperty("passwordHash");
+    expect(result).not.toHaveProperty("facilityId");
+    expect(result).not.toHaveProperty("organizationRole");
+  });
+
   it("auth.me returns exactly the browser allowlist", async () => {
     const caller = appRouter.createCaller(createContext(user));
 
