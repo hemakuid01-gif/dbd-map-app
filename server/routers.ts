@@ -869,6 +869,8 @@ export const appRouter = router({
         }
 
         try {
+          const { assertDataResetAllowed } = await import("./data-reset-guard");
+          assertDataResetAllowed();
           const { deleteAllCases, getCasesCount, exportCasesAsCSV } = await import('./db-reset');
           const { logAuthAudit } = await import('./auth-security');
           const currentCount = await getCasesCount();

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
@@ -134,24 +134,19 @@ describe("admin.resetData", () => {
     })).rejects.toThrow("Backup wajib dibuat");
   });
 
-  it("should allow admin with correct confirmation text", async () => {
+  it("should require the explicit environment guard before any reset", async () => {
     const { ctx } = createAdminContext();
     const caller = appRouter.createCaller(ctx);
 
+    vi.stubEnv("DATABASE_URL", "mysql://test:test@127.0.0.1:3306/dbd_jepara_local");
+    vi.stubEnv("ALLOW_DATA_RESET", "no");
     try {
-      const result = await caller.admin.resetData({
+      await expect(caller.admin.resetData({
         confirmText: "RESET_ALL_DATA",
         includeBackup: true,
-      });
-
-      expect(result).toBeDefined();
-      expect(result.success).toBe(true);
-      expect(result.deletedCount).toBeGreaterThanOrEqual(0);
-      expect(result.message).toContain("Successfully deleted");
-    } catch (error) {
-      // Expected to potentially fail if database not available in test
-      // But the authorization check should pass
-      expect((error as Error).message).not.toContain("Only admins");
+      })).rejects.toThrow("ALLOW_DATA_RESET=yes");
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 });
