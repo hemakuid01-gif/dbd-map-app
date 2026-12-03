@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.0.46
+    container_name: dbd-jepara-mysql-local
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: dbd_jepara_local
+      MYSQL_USER: dbd_app
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:-CHANGE_ME_LOCAL_ONLY}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CHANGE_ME_ROOT_LOCAL_ONLY}
+      TZ: Asia/Jakarta
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+07:00
+      - --sql-mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+    ports:
+      - "3306:3306"
+    volumes:
+      - dbd-jepara-mysql-data:/var/lib/mysql
+
+volumes:
+  dbd-jepara-mysql-data:
